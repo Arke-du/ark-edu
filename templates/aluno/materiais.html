@@ -1,0 +1,7 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}Materiais | ARK EDUS{% endblock %}
+{% block conteudo %}
+<div class="aluno-titulo"><div><span class="aluno-etiqueta">Estudos</span><h1>Meus materiais</h1><p>Conteúdos compartilhados com suas turmas pelos professores.</p></div></div>
+{% if materiais %}<div class="aluno-lista">{% for material in materiais %}<article class="aluno-lista-item"><small>{{ material.turma }} · {{ material.publicado_em[:10] }}</small><strong>{{ material.titulo }}</strong><p style="white-space:pre-wrap">{{ material.descricao or '' }}</p>{% if material.link %}<a class="aluno-btn aluno-btn-sec" href="{{ material.link }}" target="_blank" rel="noopener noreferrer">Abrir material</a>{% endif %}</article>{% endfor %}</div>
+{% else %}<div class="aluno-card aluno-vazio"><strong>Nenhum material publicado ainda</strong><p>Os materiais adicionados pelos professores aparecerão aqui.</p></div>{% endif %}
+{% endblock %}

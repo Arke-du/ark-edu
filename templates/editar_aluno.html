@@ -1,245 +1,47 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Editar Aluno</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6fb;
-            margin: 0;
-            color: #0f172a;
-        }
-
-        header {
-            background: linear-gradient(135deg, #1e3a8a, #2563eb);
-            color: white;
-            padding: 40px 55px;
-            border-bottom-left-radius: 28px;
-            border-bottom-right-radius: 28px;
-            box-shadow: 0 8px 25px rgba(30, 58, 138, 0.25);
-        }
-
-        header h1 {
-            margin: 0;
-            font-size: 38px;
-        }
-
-        header p {
-            margin-top: 10px;
-            font-size: 18px;
-            opacity: 0.9;
-        }
-
-        .container {
-            padding: 32px;
-        }
-
-        .voltar {
-            display: inline-block;
-            margin-bottom: 22px;
-            color: #1e3a8a;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .card {
-            background: white;
-            padding: 35px;
-            border-radius: 20px;
-            max-width: 900px;
-            margin: auto;
-            box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
-            border: 1px solid #e5e7eb;
-        }
-
-        .card h2 {
-            margin-top: 0;
-            margin-bottom: 10px;
-            font-size: 28px;
-            color: #111827;
-        }
-
-        .card p {
-            margin-top: 0;
-            margin-bottom: 30px;
-            color: #64748b;
-            font-size: 16px;
-        }
-
-        label {
-            display: block;
-            margin-top: 16px;
-            margin-bottom: 8px;
-            font-size: 15px;
-            font-weight: 600;
-            color: #334155;
-        }
-
-        input,
-        select {
-            width: 100%;
-            padding: 14px;
-            font-size: 16px;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            outline: none;
-            transition: 0.2s;
-        }
-
-        input:focus,
-        select:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
-        }
-
-        .acoes {
-            display: flex;
-            gap: 12px;
-            margin-top: 35px;
-        }
-
-        .btn {
-            flex: 1;
-            padding: 15px;
-            border-radius: 14px;
-            font-size: 16px;
-            font-weight: bold;
-            text-align: center;
-            text-decoration: none;
-            transition: 0.2s;
-            cursor: pointer;
-        }
-
-        .btn-salvar {
-            background: linear-gradient(135deg, #1e3a8a, #2563eb);
-            color: white;
-            border: none;
-            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.25);
-        }
-
-        .btn-salvar:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
-        }
-
-        .btn-cancelar {
-            background: white;
-            color: #1e3a8a;
-            border: 1px solid #cbd5e1;
-        }
-
-        .btn-cancelar:hover {
-            background: #f8fafc;
-        }
-
-        @media (max-width: 768px) {
-
-            header {
-                padding: 35px 25px;
-            }
-
-            header h1 {
-                font-size: 32px;
-            }
-
-            .container {
-                padding: 22px;
-            }
-
-            .card {
-                padding: 25px;
-            }
-
-            .acoes {
-                flex-direction: column;
-            }
-        }
-    </style>
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-design-system.css') }}">
-</head>
-
-<body class="ark-legacy-page">
-
-<header>
-    <h1>Editar Aluno</h1>
-    <p>Atualize as informações do estudante cadastrado.</p>
-</header>
-
-<div class="container">
-
-    <a href="/alunos" class="voltar">
-        ← Voltar para alunos
-    </a>
-
-    <div class="card">
-
-        <h2>Dados do aluno</h2>
-
-        <p>
-            Altere as informações abaixo e clique em
-            <strong>Salvar Alterações</strong>.
-        </p>
-
-        <form action="/atualizar_aluno/{{ aluno[0] }}" method="POST">
-
-            <label>Nome do aluno:</label>
-
-            <input
-                type="text"
-                name="nome"
-                value="{{ aluno[1] }}"
-                required
-            >
-
-            <label>Matrícula:</label>
-
-            <input
-                type="text"
-                name="matricula"
-                value="{{ aluno[2] }}"
-            >
-
-            <label>Turma:</label>
-
-            <select name="turma_id" required>
-
-                {% for turma in turmas %}
-
-                <option
-                    value="{{ turma[0] }}"
-                    {% if turma[0] == aluno[3] %}selected{% endif %}
-                >
-                    {{ turma[1] }} - {{ turma[2] }} - {{ turma[3] }}
-                </option>
-
-                {% endfor %}
-
-            </select>
-
-            <p><a href="{{ url_for('gerenciar_acesso_aluno', aluno_id=aluno[0]) }}">Gerenciar login e senha do aluno</a></p><div class="acoes">
-
-                <a href="/alunos" class="btn btn-cancelar">
-                    Cancelar
-                </a>
-
-                <button type="submit" class="btn btn-salvar">
-                    Salvar Alterações
-                </button>
-
-            </div>
-
-        </form>
-
-    </div>
-
+{% extends "layout/base.html" %}
+{% block titulo %}Editar aluno | ARK EDUS{% endblock %}
+{% block estilos %}
+<style>
+.editar-pagina{max-width:900px;margin:0 auto;display:grid;gap:20px}
+.editar-cabecalho{display:flex;justify-content:space-between;align-items:start;gap:18px;flex-wrap:wrap}
+.editar-cabecalho h1{font-size:28px;color:#123b82;margin:6px 0 4px}
+.editar-cabecalho p{color:#64748b;margin:0}
+.editar-card{background:#fff;border:1px solid #dbe4f0;border-radius:18px;padding:26px;box-shadow:0 10px 30px #0f172a09}
+.editar-card h2{font-size:19px;color:#123b82;margin:0 0 6px}
+.editar-card p{font-size:13px;color:#64748b;margin:0 0 15px}
+.editar-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.editar-campo{display:grid;gap:7px}
+.editar-campo label{color:#334155;font-size:13px;font-weight:800}
+.editar-campo input,.editar-campo select{width:100%;min-height:45px;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;background:white;font:inherit;color:#172554}
+.editar-campo small{color:#64748b;font-size:12px}
+.editar-span{grid-column:1/-1}
+.editar-acesso{border-top:1px solid #e5eaf3;margin-top:23px;padding-top:23px}
+.editar-acesso-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.editar-switch{display:flex;align-items:center;gap:8px;color:#123b82;font-weight:800;font-size:13px;cursor:pointer}
+.editar-switch input{width:18px;height:18px;accent-color:#1763b8}
+.editar-acoes{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
+.editar-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #cbd5e1;border-radius:11px;padding:0 17px;color:#123b82;background:#fff;text-decoration:none;font:inherit;font-weight:800;cursor:pointer}
+.editar-btn-principal{background:linear-gradient(135deg,#123b82,#2563eb);border:0;color:#fff}
+@media(max-width:650px){.editar-grid{grid-template-columns:1fr}.editar-span{grid-column:auto}.editar-card{padding:19px}.editar-acoes>*{flex:1}}
+</style>
+{% endblock %}
+{% block conteudo %}
+<div class="editar-pagina">
+ <div class="editar-cabecalho"><div><span style="color:#1763b8;font-weight:800;font-size:12px;text-transform:uppercase">Gestão de alunos</span><h1>Editar cadastro</h1><p>Atualize os dados e o acesso de {{ aluno['nome'] }} em uma única tela.</p></div><a class="editar-btn" href="{{ url_for('alunos') }}">← Voltar para alunos</a></div>
+ <form action="{{ url_for('atualizar_aluno', aluno_id=aluno['id']) }}" method="post" class="editar-card">
+ <input type="hidden" name="portal_csrf" value="{{ portal_csrf }}">
+ <h2>Dados do aluno</h2><p>Informações do cadastro e da turma.</p>
+ <div class="editar-grid">
+  <div class="editar-campo editar-span"><label for="nome-editar">Nome completo</label><input id="nome-editar" name="nome" value="{{ aluno['nome'] }}" required></div>
+  <div class="editar-campo"><label for="matricula-editar">Matrícula</label><input id="matricula-editar" name="matricula" value="{{ aluno['matricula'] or '' }}"></div>
+  <div class="editar-campo"><label for="turma-editar">Turma</label><select id="turma-editar" name="turma_id" required>{% for turma in turmas %}<option value="{{ turma['id'] }}" {% if turma['id']==aluno['turma_id'] %}selected{% endif %}>{{ turma['nome'] }} — {{ turma['ano'] }} — {{ turma['turno'] }}</option>{% endfor %}</select></div>
+ </div>
+ <div class="editar-acesso"><div class="editar-acesso-topo"><div><h2>Acesso à plataforma</h2><p>Login único da Arkedus para estudantes e equipe.</p></div><label class="editar-switch"><input id="acesso-habilitado" name="acesso_habilitado" type="checkbox" value="1" {% if acesso and acesso['ativo'] %}checked{% endif %}> Acesso ativo</label></div>
+ <div class="editar-grid"><div class="editar-campo"><label for="login-editar">Login do aluno</label><input id="login-editar" name="login_aluno" value="{{ acesso['login'] if acesso else '' }}" autocomplete="off" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._@-]{2,79}" placeholder="Ex.: joao.silva"></div>
+ <div class="editar-campo"><label for="senha-editar">{{ 'Redefinir senha' if acesso else 'Senha inicial' }}</label><input id="senha-editar" name="senha_aluno" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="{{ 'Deixe vazia para manter a senha atual' if acesso else 'Mínimo de 8 caracteres' }}"><small>{{ 'Deixe em branco se não quiser alterar a senha.' if acesso else 'Para habilitar o acesso, informe uma senha.' }}</small></div></div>
+ </div>
+ <div class="editar-acoes"><a class="editar-btn" href="{{ url_for('alunos') }}">Cancelar</a><button class="editar-btn editar-btn-principal">Salvar alterações</button></div>
+ </form>
 </div>
-
-</body>
-</html>
+<script>(()=>{const t=document.getElementById('acesso-habilitado'),l=document.getElementById('login-editar'),s=document.getElementById('senha-editar');function f(){l.required=t.checked;s.required=t.checked&&!{{ 'true' if acesso else 'false' }};}t.addEventListener('change',f);f()})();</script>
+{% endblock %}

@@ -1100,6 +1100,7 @@ body.vt-modal-aberto {
                         </svg>
                         Imprimir lista
                     </button>
+                    <a href="{{ url_for('publicar_material_aluno', turma_id=turma['id']) }}" class="vt-btn-adicionar" style="text-decoration:none">Materiais da turma</a>
                     {% if pode_editar %}
                     <a href="{{ url_for('importar_alunos_pagina', turma_id=turma['id']) }}" class="vt-btn-adicionar" style="text-decoration:none">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
@@ -1578,6 +1579,7 @@ body.vt-modal-aberto {
 <div class="vt-modal-fundo" id="modal-matricular-aluno" aria-hidden="true">
     <div class="vt-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-matricular-aluno">
         <form method="POST" action="{{ url_for('cadastrar_aluno') }}">
+            <input type="hidden" name="portal_csrf" value="{{ session.get('portal_csrf', '') }}">
 
             <input type="hidden" name="turma_id" value="{{ turma['id'] }}">
             <input type="hidden" name="escola_id" value="{{ turma['escola_id'] }}">
@@ -1633,6 +1635,16 @@ body.vt-modal-aberto {
                     >
                 </div>
 
+                <div class="vt-campo" style="padding:15px;border:1px solid #dbe7f3;border-radius:12px;background:#f8fbff">
+                    <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><input type="checkbox" name="acesso_habilitado" value="1" id="vt-habilitar-acesso" style="width:18px;height:18px;accent-color:#0891b2"> Criar acesso à plataforma</label>
+                    <small class="vt-ajuda-campo">Opcional. O aluno utilizará o login da Arkedus.</small>
+                    <div id="vt-campos-acesso" hidden style="margin-top:12px;display:grid;gap:10px">
+                        <label for="vt-login-aluno">Login</label><input id="vt-login-aluno" name="login_aluno" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._@-]{2,79}" autocomplete="off" placeholder="Ex.: joao.silva">
+                        <label for="vt-senha-aluno">Senha inicial</label><input id="vt-senha-aluno" name="senha_aluno" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres">
+                    </div>
+                </div>
+                <script>(()=>{const t=document.getElementById('vt-habilitar-acesso'),c=document.getElementById('vt-campos-acesso');const campos=c.querySelectorAll('input');function alterar(){c.hidden=!t.checked;c.style.display=t.checked?'grid':'none';campos.forEach(x=>x.required=t.checked)}t.addEventListener('change',alterar);alterar()})();</script>
+
                 <div class="vt-dado">
                     <span>Turma selecionada</span>
                     <strong>
@@ -1651,7 +1663,7 @@ body.vt-modal-aberto {
                 </button>
             </div>
 
-        <fieldset style="padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:8px"><legend>Acesso ao Portal do Aluno (opcional)</legend><label>Login do aluno <input name="login_aluno" autocomplete="off" maxlength="80"></label><label>Senha inicial <input type="password" name="senha_aluno" autocomplete="new-password" minlength="8" maxlength="128"></label><small>Deixe ambos vazios para configurar depois.</small></fieldset></form>
+        </form>
     </div>
 </div>
 

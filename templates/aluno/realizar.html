@@ -1,0 +1,112 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}{{ prova.prova_nome }} | Avaliação digital{% endblock %}
+{% block conteudo %}
+<div class="aluno-prova-grid">
+ <div class="aluno-prova-coluna">
+  <div class="aluno-card aluno-prova-topo"><div><span class="aluno-etiqueta">Avaliação digital</span><h1>{{ prova.prova_nome }}</h1><p>{{ prova.disciplina or '' }} · {{ aluno.turma or '' }}</p></div><div class="aluno-cronometro" id="cronometro"><span>Tempo restante</span><strong id="tempoRestante" aria-live="off">--:--</strong></div></div>
+  <div class="aluno-card"><div class="aluno-progresso-topo"><span>Seu progresso</span><span id="progressoTexto">0 de {{ questoes|length }} respondidas</span></div><div class="aluno-trilha"><div id="barraProgresso" class="aluno-barra"></div></div></div>
+  <section class="aluno-card" aria-label="Questão da avaliação">
+   <div class="aluno-questao-titulo"><strong id="questaoNumero">QUESTÃO 01</strong><small id="questaoPeso"></small></div>
+   <div id="questaoEnunciado" class="aluno-enunciado"></div>
+   <div id="questaoImagem"></div>
+   <div id="questaoAlternativas" class="aluno-opcoes"></div>
+   <label class="aluno-revisar"><input type="checkbox" id="marcarRevisao"> Marcar para revisar depois</label>
+   <div id="statusSalvamento" class="aluno-salvamento" role="status" aria-live="polite">As respostas são salvas automaticamente.</div>
+   <div class="aluno-questao-acoes"><button type="button" class="aluno-btn aluno-btn-sec" id="questaoAnterior">← Anterior</button><button type="button" class="aluno-btn" id="questaoProxima">Próxima →</button></div>
+  </section>
+ </div>
+ <aside class="aluno-prova-coluna">
+  <div class="aluno-card"><h2 style="color:#123b82;font-size:18px;margin:0 0 16px">Mapa de questões</h2>
+  <div class="aluno-mapa" id="mapaQuestoes"></div>
+  <div class="aluno-legenda"><span>Respondida</span><span>Pendente</span><span>Revisar</span></div>
+  <form id="formFinalizar" action="{{ url_for('aluno_finalizar_prova',aplicacao_id=prova.id) }}" method="post"><input type="hidden" name="portal_csrf" value="{{ csrf }}"><button type="submit" class="aluno-btn aluno-btn-sec aluno-exam-fim">Finalizar avaliação</button></form></div>
+  <div class="aluno-card"><h2 style="font-size:17px;color:#123b82;margin:0 0 13px">Informações da avaliação</h2>
+  <div class="aluno-lista-item"><strong>Quantidade de questões</strong><p>{{ questoes|length }}</p><strong>Tempo de realização</strong><p>{{ prova.duracao_minutos }} minutos</p><strong>Aplicação até</strong><p>{{ prova.fim_em|replace('T',' ') }}</p></div>
+  <p style="background:#eefafb;border-radius:10px;padding:12px;color:#087b99;font-size:12px;line-height:1.5;margin-bottom:0">✓ Suas respostas são gravadas automaticamente, enquanto houver conexão e tempo disponível.</p></div>
+ </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+'use strict';
+const questoes={{ questoes|tojson }};
+const respostasIniciais={{ respostas|tojson }};
+const urlSalvar={{ url_for('aluno_salvar_resposta',aplicacao_id=prova.id)|tojson }};
+const token={{ csrf|tojson }};
+const segundosIniciais={{ segundos|int }};
+let respostas={},atual=0,fechando=false,fila=Promise.resolve(),debounce=null;
+const $=id=>document.getElementById(id);
+questoes.forEach(q=>{const a=respostasIniciais[String(q.id)]||{};respostas[q.id]={resposta:a.resposta||'',revisar:!!a.revisar};});
+function respondeu(q){return !!(respostas[q.id].resposta||'').trim();}
+function atualizarMapa(){
+ const mapa=$('mapaQuestoes');mapa.replaceChildren();
+ questoes.forEach((q,n)=>{const botao=document.createElement('button');botao.type='button';botao.textContent=String(n+1).padStart(2,'0');botao.className=(respostas[q.id].revisar?'revisar':(respondeu(q)?'respondida':''))+(n===atual?' atual':'');botao.setAttribute('aria-label','Ir para questão '+(n+1));botao.addEventListener('click',()=>ir(n));mapa.append(botao);});
+ const total=questoes.filter(respondeu).length;
+ $('progressoTexto').textContent=`${total} de ${questoes.length} respondidas`;
+ $('barraProgresso').style.width=(questoes.length?total/questoes.length*100:0)+'%';
+}
+function imagemUrl(caminho){
+ if(!caminho || !String(caminho).trim())return '';
+ let p=String(caminho).replace(/\\/g,'/').split('?')[0].split('#')[0];
+ p=p.replace(/^\/?static\/uploads\//,'').replace(/^\/?uploads\//,'');
+ return '/uploads/'+encodeURIComponent(p.split('/').pop());
+}
+function exibir(){
+ if(!questoes.length){$('questaoEnunciado').textContent='Nenhuma questão cadastrada nesta avaliação.';return;}
+ const q=questoes[atual],r=respostas[q.id];
+ $('questaoNumero').textContent='QUESTÃO '+String(atual+1).padStart(2,'0');
+ $('questaoPeso').textContent=q.peso?'Valor: '+q.peso.toLocaleString('pt-BR')+' ponto(s)':'';
+ $('questaoEnunciado').textContent=q.enunciado||'';
+ const cont=$('questaoImagem');cont.replaceChildren();
+ if(q.imagem){const img=document.createElement('img');img.src=imagemUrl(q.imagem);img.alt='Imagem da questão';img.className='aluno-imagem';cont.append(img);}
+ const op=$('questaoAlternativas');op.replaceChildren();
+ if(q.discursiva){const area=document.createElement('textarea');area.id='respostaEscrita';area.className='aluno-texto-resposta';area.maxLength=10000;area.placeholder='Escreva sua resposta aqui...';area.value=r.resposta;area.addEventListener('input',()=>{r.resposta=area.value;atualizarMapa();agendarSalvar();});op.append(area);}
+ else {q.alternativas.forEach(a=>{
+  const rotulo=document.createElement('label');rotulo.className='aluno-alternativa'+(r.resposta===a.letra?' selecionada':'');
+  const radio=document.createElement('input');radio.type='radio';radio.name='alternativaQuestao';radio.value=a.letra;radio.checked=r.resposta===a.letra;
+  const letra=document.createElement('span');letra.className='aluno-letra';letra.textContent=a.letra;
+  const conteudo=document.createElement('span');conteudo.textContent=a.texto||'';
+  if(a.imagem){const img=document.createElement('img');img.src=imagemUrl(a.imagem);img.alt='Imagem da alternativa '+a.letra;conteudo.append(img);}
+  rotulo.append(radio,letra,conteudo);
+  radio.addEventListener('change',()=>{r.resposta=a.letra;exibir();enfileirar(q);});
+  op.append(rotulo);
+ });}
+ $('marcarRevisao').checked=r.revisar;
+ $('questaoAnterior').disabled=atual===0;
+ $('questaoProxima').disabled=atual===questoes.length-1;
+ atualizarMapa();
+}
+function enviar(q,valor,revisar){
+ $('statusSalvamento').textContent='Salvando resposta...';
+ return fetch(urlSalvar,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({numero:q.numero,resposta:valor,revisar:revisar})})
+ .then(async resp=>{if(!resp.ok){const e=await resp.json().catch(()=>({}));if(e.encerrada){location.reload();}throw new Error(e.erro||'Não foi possível salvar. Verifique a conexão.');}return resp.json();})
+ .then(()=>{$('statusSalvamento').textContent='✓ Resposta salva.';})
+ .catch(e=>{$('statusSalvamento').textContent='⚠ '+e.message;throw e;});
+}
+function enfileirar(q){clearTimeout(debounce);const r={...respostas[q.id]};fila=fila.catch(()=>{}).then(()=>enviar(q,r.resposta,r.revisar));return fila;}
+function agendarSalvar(){clearTimeout(debounce);debounce=setTimeout(()=>{if(!fechando)enfileirar(questoes[atual]).catch(()=>{});},450);}
+function ir(n){if(n<0||n>=questoes.length||fechando)return;clearTimeout(debounce);const q=questoes[atual];enfileirar(q).catch(()=>{});atual=n;exibir();}
+$('questaoAnterior').addEventListener('click',()=>ir(atual-1));
+$('questaoProxima').addEventListener('click',()=>ir(atual+1));
+$('marcarRevisao').addEventListener('change',()=>{const q=questoes[atual];respostas[q.id].revisar=$('marcarRevisao').checked;atualizarMapa();enfileirar(q).catch(()=>{});});
+$('formFinalizar').addEventListener('submit',async e=>{
+ e.preventDefault();if(fechando)return;
+ const pendentes=questoes.length-questoes.filter(respondeu).length;
+ if(pendentes && !confirm(`Você ainda tem ${pendentes} questão(ões) sem resposta. Deseja entregar mesmo assim?`))return;
+ if(!confirm('Confirmar a entrega? Você não poderá alterar suas respostas depois.'))return;
+ fechando=true;clearTimeout(debounce);$('statusSalvamento').textContent='Enviando respostas finais...';
+ try{await enfileirar(questoes[atual]);await fila;for(const q of questoes){const r=respostas[q.id];await enviar(q,r.resposta,r.revisar);}$('formFinalizar').submit();}
+ catch(e){fechando=false;alert('Não foi possível sincronizar todas as respostas. Verifique a conexão e tente novamente.');}
+});
+const limite=Date.now()+segundosIniciais*1000;
+let tempoEsgotado=false;
+function tick(){const restante=Math.max(0,Math.ceil((limite-Date.now())/1000)),min=Math.floor(restante/60),seg=restante%60;
+ $('tempoRestante').textContent=String(min).padStart(2,'0')+':'+String(seg).padStart(2,'0');
+ $('cronometro').classList.toggle('urgente',restante<=300);
+ if(!restante&&!tempoEsgotado){tempoEsgotado=true;fechando=true;clearTimeout(debounce);fila.catch(()=>{}).finally(()=>$('formFinalizar').submit());}}
+if(!questoes.length){$('questaoProxima').disabled=true;$('questaoAnterior').disabled=true;}else exibir();
+tick();setInterval(tick,1000);
+})();
+</script>
+{% endblock %}

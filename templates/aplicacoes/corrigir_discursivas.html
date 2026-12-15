@@ -739,6 +739,11 @@
                     <div class="cd-bloco-conteudo" id="enunciadoQuestao"></div>
                 </div>
 
+                <div class="cd-bloco" id="blocoRespostaDigital" style="display:none">
+                    <h3>Resposta digitada pelo aluno</h3>
+                    <div class="cd-bloco-conteudo" id="textoRespostaDigital" style="white-space:pre-wrap"></div>
+                </div>
+
                 <div class="cd-bloco" id="blocoRespostaEsperada">
                     <h3>Resposta esperada</h3>
                     <div class="cd-bloco-conteudo" id="respostaEsperada"></div>
@@ -836,6 +841,8 @@ const alunoAtual = document.getElementById("alunoAtual");
 const questaoAtual = document.getElementById("questaoAtual");
 const enunciadoQuestao = document.getElementById("enunciadoQuestao");
 const respostaEsperada = document.getElementById("respostaEsperada");
+const blocoRespostaDigital=document.getElementById('blocoRespostaDigital');
+const textoRespostaDigital=document.getElementById('textoRespostaDigital');
 const criteriosCorrecao = document.getElementById("criteriosCorrecao");
 const blocoRespostaEsperada = document.getElementById("blocoRespostaEsperada");
 const blocoCriterios = document.getElementById("blocoCriterios");
@@ -986,6 +993,8 @@ function renderizar(){
         !String(r.criterios_correcao || "").trim()
     );
 
+    blocoRespostaDigital.style.display = r.texto_resposta !== null && r.texto_resposta !== undefined ? 'block' : 'none';
+    textoRespostaDigital.textContent = r.texto_resposta || '(Resposta em branco)';
     imagemResposta.src = r.imagem_url || "";
     imagemResposta.style.display = r.imagem_url ? "inline-block" : "none";
     semImagemResposta.style.display = r.imagem_url ? "none" : "block";

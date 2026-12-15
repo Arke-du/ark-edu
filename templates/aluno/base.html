@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block titulo %}Portal do Aluno | ARK EDUS{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static',filename='img/logo-arkedus.png') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/menu.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/botoes.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/cards.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/formularios.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-design-system.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/aluno-portal.css') }}">
+{% block estilos %}{% endblock %}
+</head>
+<body>
+<button type="button" id="alunoMenuAbrir" class="aluno-menu-toggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
+<div id="alunoMenuFundo" class="aluno-menu-fundo" hidden></div>
+<div class="app">
+<aside class="sidebar" id="alunoSidebar">
+ <div class="sidebar-logo"><a href="{{ url_for('portal_aluno') }}"><img src="{{ url_for('static',filename='img/logo.png') }}" alt="ARK EDUS"></a></div>
+ <nav class="menu" aria-label="Menu do estudante">
+ {% set itens=[('portal_aluno','Início','M3 11L12 3L21 11 M5 10V21H19V10 M9 21V15H15V21'),('aluno_avaliacoes','Avaliações','M6 4h12v17H6z M9 3h6 M9 9h6 M9 13h6 M9 17h4'),('aluno_resultados','Resultados','M4 20V12h4v8 M10 20V5h4v15 M16 20V9h4v11'),('aluno_materiais','Materiais','M12 5C9 3 6 3 3 4v16c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1z'),('aluno_turmas','Minhas turmas','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-3c0-3 3-5 7-5s7 2 7 5v3 M17 5c4 0 4 6 0 6 M18 14c3 0 4 2 4 5v2')] %}
+ {% for destino,nome,desenho in itens %}
+ <a href="{{ url_for(destino) }}" {% if request.endpoint==destino or (request.endpoint in ('aluno_prova','aluno_iniciar_prova') and destino=='aluno_avaliacoes') %}class="ativo-menu" aria-current="page"{% endif %}>
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ desenho }}"/></svg><span>{{ nome }}</span></a>
+ {% endfor %}
+ </nav>
+ <div class="aluno-sidebar-rodape"><strong>{{ aluno.nome }}</strong><small>Estudante · {{ aluno.turma or 'Turma não informada' }}</small>
+ <form method="post" action="{{ url_for('sair_aluno') }}"><input type="hidden" name="portal_csrf" value="{{ csrf }}"><button type="submit" class="aluno-btn-sair">Sair da plataforma</button></form></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="topbar-conteudo"><div class="topbar-title">Área do estudante</div><small class="aluno-topbar-sub">{{ aluno.nome_instituicao or 'ARK EDUS' }}</small></div>
+<div class="aluno-topbar-usuario"><span class="aluno-avatar">{{ aluno.nome[:1]|upper }}</span><div><strong>{{ aluno.nome }}</strong><small>Aluno(a)</small></div></div></header>
+<section class="content aluno-conteudo">
+{% with mensagens=get_flashed_messages(with_categories=true) %}{% for tipo,mensagem in mensagens %}<div class="aluno-alerta" role="alert">{{ mensagem }}</div>{% endfor %}{% endwith %}
+{% block conteudo %}{% endblock %}
+</section>
+<footer class="aluno-rodape">ARK EDUS © 2026 · Plataforma Educacional</footer>
+</main>
+</div>
+<script>(function(){const b=document.getElementById('alunoMenuAbrir'),s=document.getElementById('alunoSidebar'),f=document.getElementById('alunoMenuFundo');function alternar(ativo){s.classList.toggle('aberta',ativo);f.hidden=!ativo;b.setAttribute('aria-expanded',String(ativo));}b.addEventListener('click',()=>alternar(!s.classList.contains('aberta')));f.addEventListener('click',()=>alternar(false));s.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>alternar(false)));})();</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

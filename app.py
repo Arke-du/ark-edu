@@ -3,6 +3,7 @@ import csv
 import json
 import os
 import sqlite3
+import secrets
 import uuid
 import re
 import unicodedata
@@ -3890,6 +3891,7 @@ def cadastrar_turma():
 
 @app.route("/turmas/<int:turma_id>")
 def visualizar_turma(turma_id):
+    session.setdefault('portal_csrf', secrets.token_hex(32))
 
     if not permissao_modulo("Turmas"):
         return redirect("/acesso_negado")
@@ -5008,7 +5010,9 @@ def alunos():
     lista_alunos = []
 
     def renderizar(**extras):
+        session.setdefault('portal_csrf', secrets.token_hex(32))
         dados = {
+            "portal_csrf": session['portal_csrf'],
             "alunos": lista_alunos,
             "turmas": lista_turmas,
             "escolas": lista_escolas,
@@ -6542,6 +6546,14 @@ def confirmar_importacao_alunos():
 # CADASTRAR ALUNO E CRIAR MATRÍCULA ANUAL
 # =========================================================
 
+def _validar_token_aluno():
+    """Evita alterações nas credenciais estudantis por POST de outros sites."""
+    import hmac
+    token = session.get('portal_csrf', '')
+    if not token or not hmac.compare_digest(token, request.form.get('portal_csrf', '')):
+        abort(400)
+
+
 @app.route("/cadastrar_aluno", methods=["POST"])
 def cadastrar_aluno():
 
@@ -6554,6 +6566,7 @@ def cadastrar_aluno():
     ]):
         return redirect("/acesso_negado")
 
+    _validar_token_aluno()
     nome = request.form.get("nome", "").strip()
     modo_matricula = request.form.get(
         "modo_matricula",
@@ -6775,8 +6788,10 @@ def cadastrar_aluno():
             turma_id
         ))
 
-        if request.form.get("login_aluno", "").strip() or request.form.get("senha_aluno", ""):
-            salvar_acesso(cursor, aluno_id, request.form.get("login_aluno", ""), request.form.get("senha_aluno", ""))
+        if request.form.get('acesso_habilitado') == '1':
+            salvar_acesso(cursor, aluno_id,
+                          request.form.get('login_aluno', ''),
+                          request.form.get('senha_aluno', ''), True)
         banco.commit()
 
         flash(
@@ -13564,66 +13579,71 @@ def excluir_aluno(aluno_id):
 
 @app.route("/editar_aluno/<int:aluno_id>")
 def editar_aluno(aluno_id):
-
     if not cargo_permitido([
-        "Administrador Geral",
-        "Administrador da Instituição",
-        "Coordenador",
-        "Secretaria"
+        "Administrador Geral", "Administrador da Instituição", "Coordenador", "Secretaria"
     ]):
-        return redirect("/login")
+        return redirect('/acesso_negado')
+    with conectar_banco() as banco:
+        banco.row_factory = sqlite3.Row
+        aluno = banco.execute('SELECT * FROM alunos WHERE id = ?', (aluno_id,)).fetchone()
+        if not aluno:
+            abort(404)
+        if (session.get('usuario_cargo') != 'Administrador Geral'
+                and aluno['escola_id'] != obter_escola_usuario()):
+            abort(403)
+        turmas = banco.execute('''SELECT * FROM turmas WHERE escola_id = ?
+            ORDER BY nome''', (aluno['escola_id'],)).fetchall()
+        acesso = banco.execute('SELECT login, ativo FROM acessos_alunos WHERE aluno_id=?',
+                               (aluno_id,)).fetchone()
+    session.setdefault('portal_csrf', secrets.token_hex(32))
+    return render_template('editar_aluno.html', aluno=aluno, turmas=turmas,
+                           acesso=acesso, portal_csrf=session['portal_csrf'])
 
-    banco = conectar_banco()
-    cursor = banco.cursor()
-
-    cursor.execute(
-        "SELECT * FROM alunos WHERE id = ?",
-        (aluno_id,)
-    )
-    aluno = cursor.fetchone()
-
-    cursor.execute(
-        "SELECT * FROM turmas ORDER BY nome"
-    )
-    turmas = cursor.fetchall()
-
-    banco.close()
-
-    return render_template(
-        "editar_aluno.html",
-        aluno=aluno,
-        turmas=turmas
-    )
-
-# ==========================
-# SALVAR EDIÇÃO ALUNO
-# ==========================
 
 @app.route("/atualizar_aluno/<int:aluno_id>", methods=["POST"])
 def atualizar_aluno(aluno_id):
+    if not cargo_permitido([
+        "Administrador Geral", "Administrador da Instituição", "Coordenador", "Secretaria"
+    ]):
+        abort(403)
+    _validar_token_aluno()
+    nome = request.form.get('nome', '').strip()
+    matricula = request.form.get('matricula', '').strip()
+    turma_id = request.form.get('turma_id', type=int)
+    if not nome or not turma_id:
+        flash('Informe o nome e a turma do aluno.', 'erro')
+        return redirect(url_for('editar_aluno', aluno_id=aluno_id))
+    with conectar_banco() as banco:
+        banco.row_factory = sqlite3.Row
+        aluno = banco.execute('SELECT * FROM alunos WHERE id=?', (aluno_id,)).fetchone()
+        if not aluno:
+            abort(404)
+        if (session.get('usuario_cargo') != 'Administrador Geral'
+                and aluno['escola_id'] != obter_escola_usuario()):
+            abort(403)
+        turma = banco.execute('SELECT escola_id FROM turmas WHERE id=?', (turma_id,)).fetchone()
+        if not turma or turma['escola_id'] != aluno['escola_id']:
+            flash('Turma inválida para a instituição do aluno.', 'erro')
+            return redirect(url_for('editar_aluno', aluno_id=aluno_id))
+        try:
+            banco.execute('''UPDATE alunos SET nome=?,matricula=?,turma_id=?
+                WHERE id=?''', (nome, matricula, turma_id, aluno_id))
+            acesso = banco.execute('SELECT login FROM acessos_alunos WHERE aluno_id=?',
+                                   (aluno_id,)).fetchone()
+            login = request.form.get('login_aluno', '').strip()
+            senha = request.form.get('senha_aluno', '')
+            ativo = request.form.get('acesso_habilitado') == '1'
+            if acesso or ativo:
+                salvar_acesso(banco.cursor(), aluno_id, login or (acesso['login'] if acesso else ''),
+                              senha, ativo)
+            banco.commit()
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            banco.rollback()
+            flash(str(exc) if isinstance(exc, ValueError) else 'Matrícula ou login já em uso.', 'erro')
+            return redirect(url_for('editar_aluno', aluno_id=aluno_id))
+    flash('Cadastro e acesso atualizados com sucesso.', 'sucesso')
+    return redirect('/alunos')
 
-    nome = request.form["nome"]
-    matricula = request.form["matricula"]
-    turma_id = request.form["turma_id"]
-
-    banco = conectar_banco()
-    cursor = banco.cursor()
-
-    cursor.execute("""
-        UPDATE alunos
-        SET nome = ?, matricula = ?, turma_id = ?
-        WHERE id = ?
-    """, (
-        nome,
-        matricula,
-        turma_id,
-        aluno_id
-    ))
-
-    banco.commit()
-    banco.close()
-
-    return redirect("/alunos")
 
 # ==========================
 # ATUALIZAR TURMA
@@ -22178,6 +22198,46 @@ def _garantir_tabelas_aplicacoes():
             "ADD COLUMN modo_alunos TEXT NOT NULL DEFAULT 'turma'"
         )
 
+    # Aplicações digitais: apenas novas colunas, preservando todas as impressas.
+    for campo, definicao in (
+        ('tipo_aplicacao', "TEXT NOT NULL DEFAULT 'impressa'"),
+        ('inicio_em', 'TEXT'),
+        ('fim_em', 'TEXT'),
+        ('duracao_minutos', 'INTEGER NOT NULL DEFAULT 45'),
+        ('divulgar_resultados', 'INTEGER NOT NULL DEFAULT 0'),
+    ):
+        if campo not in colunas_aplicacoes:
+            cursor.execute(f'ALTER TABLE aplicacoes ADD COLUMN {campo} {definicao}')
+
+    cursor.executescript("""
+        CREATE TABLE IF NOT EXISTS avaliacoes_digitais_tentativas (
+            aplicacao_id INTEGER NOT NULL,
+            aluno_id INTEGER NOT NULL,
+            iniciada_em TEXT NOT NULL,
+            enviada_em TEXT,
+            PRIMARY KEY (aplicacao_id, aluno_id),
+            FOREIGN KEY (aplicacao_id) REFERENCES aplicacoes(id) ON DELETE CASCADE,
+            FOREIGN KEY (aluno_id) REFERENCES alunos(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS avaliacoes_digitais_respostas (
+            aplicacao_id INTEGER NOT NULL,
+            aluno_id INTEGER NOT NULL,
+            questao_id INTEGER NOT NULL,
+            numero_questao INTEGER NOT NULL,
+            resposta TEXT NOT NULL DEFAULT '',
+            revisar INTEGER NOT NULL DEFAULT 0,
+            atualizado_em TEXT DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (aplicacao_id, aluno_id, questao_id),
+            FOREIGN KEY (aplicacao_id) REFERENCES aplicacoes(id) ON DELETE CASCADE,
+            FOREIGN KEY (aluno_id) REFERENCES alunos(id) ON DELETE CASCADE,
+            FOREIGN KEY (questao_id) REFERENCES questoes(id) ON DELETE CASCADE
+        );
+    """)
+    cursor.execute('PRAGMA table_info(respostas_discursivas_aplicacao)')
+    if 'texto_resposta' not in {reg[1] for reg in cursor.fetchall()}:
+        cursor.execute('ALTER TABLE respostas_discursivas_aplicacao ADD COLUMN texto_resposta TEXT')
+
+
     # Classificação pedagógica das discursivas em avaliações sem nota.
     cursor.execute("PRAGMA table_info(respostas_discursivas_aplicacao)")
     colunas_rd = {linha[1] for linha in cursor.fetchall()}
@@ -22819,6 +22879,23 @@ def nova_aplicacao(prova_id):
         alunos = cursor.fetchall()
 
         if request.method == "POST":
+            tipo_aplicacao = request.form.get('tipo_aplicacao', 'impressa')
+            if tipo_aplicacao not in ('impressa', 'digital'):
+                flash('Tipo de aplicação inválido.', 'erro')
+                return render_template('aplicacoes/nova.html', prova=prova, alunos=alunos)
+            inicio_em = fim_em = None
+            duracao_minutos = 45
+            if tipo_aplicacao == 'digital':
+                try:
+                    inicio = datetime.strptime(request.form.get('inicio_em', ''), '%Y-%m-%dT%H:%M')
+                    fim = datetime.strptime(request.form.get('fim_em', ''), '%Y-%m-%dT%H:%M')
+                    duracao_minutos = int(request.form.get('duracao_minutos', '45'))
+                    if fim <= inicio or not (5 <= duracao_minutos <= 240):
+                        raise ValueError()
+                    inicio_em, fim_em = inicio.isoformat(timespec='minutes'), fim.isoformat(timespec='minutes')
+                except (ValueError, TypeError):
+                    flash('Defina o início e fim válidos e duração entre 5 e 240 minutos.', 'erro')
+                    return render_template('aplicacoes/nova.html', prova=prova, alunos=alunos)
             quantidade_modelos = "1"
             try:
                 quantidade_modelos = max(1, min(4, int(quantidade_modelos)))
@@ -22857,6 +22934,12 @@ def nova_aplicacao(prova_id):
                 "selecionados" if modo_alunos == "selecionados" else "turma"
             ))
             aplicacao_id = cursor.lastrowid
+            cursor.execute("""UPDATE aplicacoes
+                SET tipo_aplicacao=?, inicio_em=?, fim_em=?,
+                    duracao_minutos=?, divulgar_resultados=? WHERE id=?""",
+                (tipo_aplicacao, inicio_em, fim_em, duracao_minutos,
+                 1 if request.form.get('divulgar_resultados') == '1' else 0,
+                 aplicacao_id))
 
             for indice, aluno_id in enumerate(selecionados):
                 modelo = (indice % quantidade_modelos) + 1
@@ -25573,6 +25656,7 @@ def corrigir_discursivas_aplicacao(aplicacao_id):
                 rd.questao_id,
                 rd.numero_exibicao,
                 rd.imagem_resposta,
+                rd.texto_resposta,
                 rd.nota,
                 rd.conceito,
                 rd.comentario,
@@ -26636,7 +26720,9 @@ from horarios_novo import init_horarios
 init_horarios(app, conectar_banco)
 
 from portal_aluno import init_portal, salvar_acesso
-init_portal(app, conectar_banco, cargo_permitido, obter_escola_usuario)
+init_portal(app, conectar_banco, cargo_permitido, obter_escola_usuario,
+            _garantir_tabelas_aplicacoes, _questoes_modelo_aplicacao,
+            _tipo_discursivo_aplicacao, _sincronizar_status_aplicacao)
 
 if __name__ == "__main__":
     app.run(

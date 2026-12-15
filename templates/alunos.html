@@ -354,6 +354,17 @@
 
 
 .alunos-coluna-selecao{width:42px;text-align:center}.aluno-check,.aluno-check-todos{width:18px;height:18px;accent-color:#123b82;cursor:pointer}.acoes-lote{display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px solid #cfe0f5;border-radius:14px;background:#f5f9ff}.acoes-lote.ativo{display:flex}.acoes-lote strong{color:#123b82;margin-right:auto}.acoes-lote select{min-width:230px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}.acoes-lote button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer}.btn-lote-mover{background:#123b82;color:#fff}.btn-lote-excluir{background:#fff1f2;color:#b91c1c;border:1px solid #fecdd3!important}
+
+    .alunos-acesso {padding:17px 18px;border:1px solid #dbe7f3;border-radius:15px;background:#f8fbff;margin:7px 0;}
+    .alunos-acesso-topo {display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
+    .alunos-acesso-topo strong {display:block;color:#123b82;font-size:15px;margin-bottom:5px;}
+    .alunos-acesso-topo small,.alunos-acesso-campos>small {display:block;color:#64748b;font-size:12px;line-height:1.5;}
+    .alunos-acesso-switch {display:flex!important;align-items:center;gap:9px;cursor:pointer;font-weight:700;color:#123b82;font-size:13px;}
+    .alunos-acesso-switch input {width:18px;height:18px;accent-color:#1763b8;}
+    .alunos-acesso-campos {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+    .alunos-acesso-campos[hidden] {display:none!important;}
+    .alunos-acesso-campos>small {grid-column:1/-1;}
+    @media(max-width:650px){.alunos-acesso-campos{grid-template-columns:1fr}}
 </style>
 {% endblock %}
 
@@ -432,6 +443,7 @@
                 method="POST"
                 class="alunos-formulario"
             >
+                <input type="hidden" name="portal_csrf" value="{{ portal_csrf }}">
 
                 {% if session.get("usuario_cargo") == "Administrador Geral" %}
 
@@ -570,6 +582,23 @@
                 </div>
 
 
+                <section class="alunos-acesso alunos-campo-completo" aria-label="Acesso do aluno">
+                    <div class="alunos-acesso-topo">
+                        <div><strong>Acesso à plataforma</strong><small>Opcional · Configure o login junto com a matrícula.</small></div>
+                        <label class="alunos-acesso-switch"><input type="checkbox" name="acesso_habilitado" value="1" id="habilitarAcessoAluno" {% if consultando_ano_antigo %}disabled{% endif %}>
+                            Criar acesso</label>
+                    </div>
+                    <div class="alunos-acesso-campos" id="camposAcessoAluno" hidden>
+                        <div class="alunos-campo"><label for="loginNovoAluno">Login do aluno</label>
+                            <input id="loginNovoAluno" name="login_aluno" maxlength="80" autocomplete="off" placeholder="Ex.: joao.silva" pattern="[A-Za-z0-9][A-Za-z0-9._@-]{2,79}">
+                        </div>
+                        <div class="alunos-campo"><label for="senhaNovoAluno">Senha inicial</label>
+                            <input id="senhaNovoAluno" type="password" name="senha_aluno" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
+                        </div>
+                        <small>O estudante utilizará essas credenciais na tela de login comum da Arkedus.</small>
+                    </div>
+                </section>
+
                 <div class="alunos-formulario-rodape">
 
                     <span>
@@ -596,7 +625,14 @@
 
                 {% endif %}
 
-            <fieldset style="padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:8px"><legend>Acesso ao Portal do Aluno (opcional)</legend><label>Login do aluno <input name="login_aluno" autocomplete="off" maxlength="80"></label><label>Senha inicial <input type="password" name="senha_aluno" autocomplete="new-password" minlength="8" maxlength="128"></label><small>Deixe ambos vazios para configurar depois.</small></fieldset></form>
+</form>
+            <script>
+            (()=>{const s=document.getElementById('habilitarAcessoAluno'),
+              c=document.getElementById('camposAcessoAluno');if(!s||!c)return;
+              const campos=[...c.querySelectorAll('input')];
+              function mudar(){c.hidden=!s.checked;campos.forEach(el=>el.required=s.checked)}
+              s.addEventListener('change',mudar);mudar();})();
+            </script>
 
         </section>
 

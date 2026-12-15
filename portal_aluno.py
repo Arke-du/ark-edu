@@ -1,9 +1,19 @@
-"""Autenticação estudantil independente da sessão administrativa."""
-import sqlite3
+"""Portal estudantil integrado às aplicações e ao login único da ARK EDUS.
+
+Não expõe endpoints administrativos ao estudante. As respostas e os prazos de
+prova são confirmados no servidor; o JavaScript apenas melhora a experiência.
+"""
 import secrets
+import sqlite3
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+from urllib.parse import urlsplit
+from flask import (request, session, redirect, url_for, render_template,
+                   flash, abort, jsonify)
+from werkzeug.security import generate_password_hash
 import re
-from flask import request, session, redirect, url_for, render_template, flash, abort
-from werkzeug.security import generate_password_hash, check_password_hash
+
+FUSO = ZoneInfo('America/Araguaina')
 
 
 def salvar_acesso(cursor, aluno_id, login, senha, ativo=True):
@@ -26,62 +36,428 @@ def salvar_acesso(cursor, aluno_id, login, senha, ativo=True):
         (aluno_id,login,senha_hash,int(ativo),secrets.token_hex(24)))
 
 
-def init_portal(app, conectar, cargo_permitido, obter_escola):
+def init_portal(app, conectar, cargo_permitido, obter_escola,
+                garantir_aplicacoes, questoes_aplicacao, tipo_discursivo,
+                sincronizar_status):
     with conectar() as db:
         db.execute('''CREATE TABLE IF NOT EXISTS acessos_alunos(
             aluno_id INTEGER PRIMARY KEY REFERENCES alunos(id) ON DELETE CASCADE,
             login TEXT NOT NULL UNIQUE COLLATE NOCASE, senha_hash TEXT NOT NULL,
             ativo INTEGER NOT NULL DEFAULT 1, versao TEXT NOT NULL)''')
-        # Reserva o identificador em ambos os cadastros, inclusive contas inativas.
-        for tabela, coluna, outra, outra_coluna in [('acessos_alunos','login','usuarios','email'),('usuarios','email','acessos_alunos','login')]:
+        for tabela, coluna, outra, outra_coluna in [
+            ('acessos_alunos','login','usuarios','email'),
+            ('usuarios','email','acessos_alunos','login')
+        ]:
             for evento in ('INSERT','UPDATE OF '+coluna):
-                nome = 'login_unico_'+tabela+('_insert' if evento=='INSERT' else '_update')
-                db.execute(f"""CREATE TRIGGER IF NOT EXISTS {nome} BEFORE {evento} ON {tabela}
+                nome = 'login_unico_'+tabela+('_insert' if evento == 'INSERT' else '_update')
+                db.execute(f'''CREATE TRIGGER IF NOT EXISTS {nome} BEFORE {evento} ON {tabela}
                     WHEN EXISTS (SELECT 1 FROM {outra} WHERE LOWER(TRIM({outra_coluna}))=LOWER(TRIM(NEW.{coluna})))
-                    BEGIN SELECT RAISE(ABORT,'Login indisponível'); END""")
+                    BEGIN SELECT RAISE(ABORT,'Login indisponível'); END''')
+        db.execute('''CREATE TABLE IF NOT EXISTS materiais_alunos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            escola_id INTEGER NOT NULL,
+            turma_id INTEGER NOT NULL,
+            titulo TEXT NOT NULL,
+            descricao TEXT,
+            link TEXT,
+            criado_por INTEGER,
+            publicado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (turma_id) REFERENCES turmas(id) ON DELETE CASCADE
+        )''')
+        db.commit()
+
     def csrf():
         return session.setdefault('portal_csrf', secrets.token_hex(32))
+
     def validar_csrf():
-        if not session.get('portal_csrf') or not secrets.compare_digest(session['portal_csrf'], request.form.get('portal_csrf','')):
+        token = session.get('portal_csrf', '')
+        recebido = request.headers.get('X-CSRF-Token', '') or request.form.get('portal_csrf', '')
+        if not token or not secrets.compare_digest(token, recebido):
             abort(400)
-    def estudante():
-        with conectar() as db:
-            db.row_factory=sqlite3.Row
-            return db.execute('''SELECT a.id,a.nome,a.matricula,t.nome AS turma,e.nome_instituicao
-                FROM acessos_alunos x JOIN alunos a ON a.id=x.aluno_id
-                LEFT JOIN turmas t ON t.id=a.turma_id LEFT JOIN escolas e ON e.id=a.escola_id
-                WHERE x.aluno_id=? AND x.versao=? AND x.ativo=1''',
-                (session.get('aluno_id'),session.get('aluno_versao'))).fetchone()
+
+    def estudante(db):
+        if not session.get('aluno_id'):
+            return None
+        aluno = db.execute('''SELECT a.id,a.nome,a.matricula,a.escola_id,a.turma_id,
+            t.nome AS turma,e.nome_instituicao
+            FROM acessos_alunos x JOIN alunos a ON a.id=x.aluno_id
+            LEFT JOIN turmas t ON t.id=a.turma_id
+            LEFT JOIN escolas e ON e.id=a.escola_id
+            WHERE x.aluno_id=? AND x.versao=? AND x.ativo=1''',
+            (session.get('aluno_id'),session.get('aluno_versao'))).fetchone()
+        return dict(aluno) if aluno else None
+
+    def bd_estudante():
+        db = conectar()
+        db.row_factory = sqlite3.Row
+        aluno = estudante(db)
+        if not aluno:
+            db.close()
+            session.clear()
+            return None, None
+        return db, aluno
+
+    alunos_rotas = {
+        'portal_aluno', 'aluno_avaliacoes', 'aluno_resultados',
+        'aluno_materiais', 'aluno_turmas', 'aluno_prova', 'aluno_salvar_resposta',
+        'aluno_iniciar_prova', 'aluno_finalizar_prova', 'sair_aluno',
+        'static', 'servir_upload', 'login', 'login_aluno',
+    }
+
     @app.before_request
     def isolar_portal_aluno():
-        if session.get('aluno_id') and request.endpoint not in {'portal_aluno','login_aluno','sair_aluno','static','logout'}:
-            return redirect(url_for('portal_aluno')) if request.method=='GET' else abort(403)
-    @app.route('/aluno/login',methods=['GET','POST'])
+        if session.get('aluno_id') and request.endpoint not in alunos_rotas:
+            return redirect(url_for('portal_aluno')) if request.method == 'GET' else abort(403)
+
+    @app.route('/aluno/login', methods=['GET'])
     def login_aluno():
-        return redirect(url_for('login'), code=307 if request.method=='POST' else 302)
-    @app.route('/aluno/portal')
-    def portal_aluno():
-        aluno=estudante()
+        return redirect(url_for('login'))
+
+    def agora():
+        return datetime.now(FUSO)
+
+    def data_local(texto):
+        if not texto:
+            return None
+        try:
+            return datetime.fromisoformat(texto).replace(tzinfo=FUSO)
+        except (ValueError, TypeError):
+            return None
+
+    def listar_avaliacoes(db, aluno_id):
+        rows = db.execute('''SELECT ap.id,ap.nome,ap.inicio_em,ap.fim_em,
+            ap.duracao_minutos,ap.divulgar_resultados,ap.status AS status_aplicacao,
+            pr.nome AS prova_nome,pr.disciplina,pr.tem_nota,
+            aa.modelo, aa.status AS status_aluno,aa.nota_final,aa.discursiva_pendente,
+            tt.iniciada_em,tt.enviada_em,
+            (SELECT COUNT(*) FROM prova_questoes pq WHERE pq.prova_id=ap.prova_id) AS questoes
+            FROM aplicacao_alunos aa JOIN aplicacoes ap ON ap.id=aa.aplicacao_id
+            JOIN provas pr ON pr.id=ap.prova_id
+            LEFT JOIN avaliacoes_digitais_tentativas tt ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
+            WHERE aa.aluno_id=? AND ap.tipo_aplicacao='digital'
+            ORDER BY ap.inicio_em DESC,ap.id DESC''', (aluno_id,)).fetchall()
+        registros=[]
+        for row in rows:
+            dado=dict(row)
+            inicio, fim = data_local(dado['inicio_em']), data_local(dado['fim_em'])
+            if dado['enviada_em']:
+                dado['situacao']='Entregue'
+            elif agora() < inicio if inicio else False:
+                dado['situacao']='Agendada'
+            elif fim and agora()>fim:
+                dado['situacao']='Encerrada'
+            else:
+                dado['situacao']='Em andamento' if dado['iniciada_em'] else 'Disponível'
+            registros.append(dado)
+        return registros
+
+    def render_pagina(template, db, aluno, **dados):
+        return render_template(template, aluno=aluno, csrf=csrf(), **dados)
+
+    def abrir_lista(modo):
+        garantir_aplicacoes()
+        db, aluno = bd_estudante()
         if not aluno:
-            if session.get('aluno_id'): session.clear()
             return redirect(url_for('login'))
-        return render_template('portal_aluno.html',modo='portal',aluno=aluno,csrf=csrf())
+        try:
+            avaliacoes = listar_avaliacoes(db, aluno['id'])
+            if modo == 'resultados':
+                avaliacoes = [a for a in avaliacoes if a['enviada_em']]
+            return render_pagina('aluno/painel.html',db,aluno,
+                               modo=modo,avaliacoes=avaliacoes)
+        finally:
+            db.close()
+
+    @app.get('/aluno/portal')
+    def portal_aluno():
+        return abrir_lista('inicio')
+
+    @app.get('/aluno/avaliacoes')
+    def aluno_avaliacoes():
+        return abrir_lista('avaliacoes')
+
+    @app.get('/aluno/resultados')
+    def aluno_resultados():
+        return abrir_lista('resultados')
+
+    @app.get('/aluno/materiais')
+    def aluno_materiais():
+        db, aluno = bd_estudante()
+        if not aluno:
+            return redirect(url_for('login'))
+        try:
+            materiais = db.execute('''SELECT m.titulo,m.descricao,m.link,m.publicado_em,t.nome AS turma
+                FROM materiais_alunos m JOIN turmas t ON t.id=m.turma_id
+                WHERE m.escola_id=? AND EXISTS(
+                    SELECT 1 FROM aluno_matriculas am
+                    WHERE am.aluno_id=? AND am.turma_id=m.turma_id
+                ) ORDER BY m.publicado_em DESC''',
+                (aluno['escola_id'],aluno['id'])).fetchall()
+            return render_pagina('aluno/materiais.html',db,aluno,materiais=materiais)
+        finally:
+            db.close()
+
+    @app.get('/aluno/turmas')
+    def aluno_turmas():
+        db, aluno = bd_estudante()
+        if not aluno:
+            return redirect(url_for('login'))
+        try:
+            turmas = db.execute('''SELECT DISTINCT t.nome,t.turno,t.etapa,t.ano,
+                am.situacao,ano.ano AS ano_letivo
+                FROM aluno_matriculas am JOIN turmas t ON t.id=am.turma_id
+                LEFT JOIN anos_letivos ano ON ano.id=am.ano_letivo_id
+                WHERE am.aluno_id=? ORDER BY ano.ano DESC,t.nome''',(aluno['id'],)).fetchall()
+            return render_pagina('aluno/turmas.html',db,aluno,turmas=turmas)
+        finally:
+            db.close()
+
     @app.post('/aluno/sair')
     def sair_aluno():
-        validar_csrf(); session.clear(); return redirect(url_for('login'))
-    @app.route('/alunos/<int:aluno_id>/acesso',methods=['GET','POST'])
-    def gerenciar_acesso_aluno(aluno_id):
-        if not cargo_permitido(['Administrador Geral','Administrador da Instituição','Coordenador','Secretaria','Professor Autônomo']): abort(403)
+        validar_csrf()
+        session.clear()
+        return redirect(url_for('login'))
+
+    def prova_autorizada(db, aluno_id, aplicacao_id):
+        row = db.execute('''SELECT ap.*,pr.nome AS prova_nome,pr.disciplina,
+            pr.tem_nota,aa.modelo,aa.status AS status_aluno,
+            aa.nota_final,aa.discursiva_pendente,tt.iniciada_em,tt.enviada_em
+            FROM aplicacao_alunos aa JOIN aplicacoes ap ON ap.id=aa.aplicacao_id
+            JOIN provas pr ON pr.id=ap.prova_id
+            LEFT JOIN avaliacoes_digitais_tentativas tt ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
+            WHERE ap.id=? AND aa.aluno_id=? AND ap.tipo_aplicacao='digital' ''',
+            (aplicacao_id,aluno_id)).fetchone()
+        if not row:
+            abort(404)
+        return dict(row)
+
+    def prazo(prova):
+        if not prova['iniciada_em']:
+            return None
+        iniciada = datetime.fromisoformat(prova['iniciada_em'])
+        if iniciada.tzinfo is None:
+            iniciada = iniciada.replace(tzinfo=timezone.utc)
+        fim = data_local(prova['fim_em'])
+        duracao = iniciada + timedelta(minutes=int(prova['duracao_minutos'] or 45))
+        return min(duracao, fim) if fim else duracao
+
+    def questoes_seguras(db, prova):
+        questoes = questoes_aplicacao(db.cursor(),prova['id'],prova['modelo'])
+        return [{
+            'id':q['id'], 'numero':n, 'enunciado':q['enunciado'],
+            'imagem':q.get('imagem') or '', 'peso':float(q.get('peso') or 0),
+            'discursiva':tipo_discursivo(q.get('tipo_questao')),
+            'alternativas':q.get('alternativas',[]),
+        } for n,q in enumerate(questoes,1)]
+
+    def finalizar(db, prova, aluno_id):
+        """Entrega idempotente; correção apenas no servidor, sem expor gabarito."""
+        if prova['enviada_em']:
+            return
+        agora_utc = datetime.now(timezone.utc).isoformat()
+        atualizacao = db.execute('''UPDATE avaliacoes_digitais_tentativas SET enviada_em=?
+            WHERE aplicacao_id=? AND aluno_id=? AND enviada_em IS NULL''',
+            (agora_utc,prova['id'],aluno_id))
+        if atualizacao.rowcount == 0:
+            return
+        questoes = questoes_aplicacao(db.cursor(),prova['id'],prova['modelo'])
+        respostas = {r['questao_id']:r['resposta'] for r in db.execute('''
+            SELECT questao_id,resposta FROM avaliacoes_digitais_respostas
+            WHERE aplicacao_id=? AND aluno_id=?''',(prova['id'],aluno_id))}
+        corrigidas = 0
+        objetivas = 0
+        discursivas = 0
+        nota = 0.0
+        peso_objetiva = sum(float(q.get('peso') or 0) for q in questoes if not tipo_discursivo(q.get('tipo_questao')))
+        total_obj = sum(1 for q in questoes if not tipo_discursivo(q.get('tipo_questao')))
+        for numero,q in enumerate(questoes,1):
+            resposta = respostas.get(q['id'],'').strip()
+            if tipo_discursivo(q.get('tipo_questao')):
+                discursivas += 1
+                db.execute('''INSERT INTO respostas_discursivas_aplicacao
+                    (aplicacao_id,aluno_id,questao_id,numero_exibicao,texto_resposta)
+                    VALUES (?,?,?,?,?) ON CONFLICT(aplicacao_id,aluno_id,questao_id)
+                    DO UPDATE SET texto_resposta=excluded.texto_resposta''',
+                    (prova['id'],aluno_id,q['id'],numero,resposta))
+                continue
+            objetivas += 1
+            letras = [a['letra'].upper() for a in q.get('alternativas',[])]
+            marcada = resposta.upper() if resposta.upper() in letras else ''
+            corretas = set(q.get('respostas_corretas_modelo') or [])
+            anulada = bool(q.get('anulada'))
+            acerto = int(anulada or (marcada != '' and marcada in corretas))
+            corrigidas += acerto
+            peso = float(q.get('peso') or 0)
+            if not peso_objetiva and total_obj:
+                peso = 10 / total_obj
+            if acerto:
+                nota += peso
+            db.execute('''INSERT INTO aplicacao_respostas_objetivas
+                (aplicacao_id,aluno_id,numero_questao,questao_id,modelo,
+                 resposta,situacao,resposta_correta,acertou,origem,anulada)
+                VALUES(?,?,?,?,?,?,?,?,?,'digital',?)
+                ON CONFLICT(aplicacao_id,aluno_id,numero_questao)
+                DO UPDATE SET resposta=excluded.resposta,situacao=excluded.situacao,
+                 resposta_correta=excluded.resposta_correta,acertou=excluded.acertou,
+                 origem='digital',anulada=excluded.anulada''',
+                (prova['id'],aluno_id,numero,q['id'],prova['modelo'],marcada,
+                 'anulada' if anulada else ('respondida' if marcada else 'em_branco'),
+                 q.get('correta') or '',acerto,int(anulada)))
+        tem_nota = bool(int(prova.get('tem_nota') or 0))
+        nota_final = round(nota,2) if tem_nota and not discursivas else None
+        db.execute('''UPDATE aplicacao_alunos SET objetiva_corrigida=1,
+            acertos_objetivos=?,total_objetivas=?,nota_objetiva=?,nota_final=?,
+            discursiva_pendente=?,status=? WHERE aplicacao_id=? AND aluno_id=?''',
+            (corrigidas,objetivas,round(nota,2) if tem_nota else None,
+             nota_final,int(bool(discursivas)),
+             'Aguardando correção discursiva' if discursivas else 'Corrigido',
+             prova['id'],aluno_id))
+        sincronizar_status(db.cursor(),prova['id'])
+        db.commit()
+
+    @app.route('/aluno/avaliacoes/<int:aplicacao_id>',methods=['GET'])
+    def aluno_prova(aplicacao_id):
+        garantir_aplicacoes()
+        db, aluno = bd_estudante()
+        if not aluno:
+            return redirect(url_for('login'))
+        try:
+            prova = prova_autorizada(db,aluno['id'],aplicacao_id)
+            inicio,fim = data_local(prova['inicio_em']),data_local(prova['fim_em'])
+            if prova['enviada_em']:
+                return render_pagina('aluno/entregue.html',db,aluno,prova=prova)
+            if prova['iniciada_em'] and datetime.now(timezone.utc) >= prazo(prova):
+                finalizar(db,prova,aluno['id'])
+                prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+                return render_pagina('aluno/entregue.html',db,aluno,prova=prova)
+            if not prova['iniciada_em']:
+                liberada = bool(inicio and fim and inicio <= agora() <= fim)
+                return render_pagina('aluno/iniciar.html',db,aluno,prova=prova,
+                                    liberada=liberada,antes=bool(inicio and agora()<inicio))
+            questoes = questoes_seguras(db,prova)
+            respostas = {r['questao_id']:dict(r) for r in db.execute('''
+                SELECT questao_id,resposta,revisar FROM avaliacoes_digitais_respostas
+                WHERE aplicacao_id=? AND aluno_id=?''',(aplicacao_id,aluno['id']))}
+            segundos=max(0,int((prazo(prova)-datetime.now(timezone.utc)).total_seconds()))
+            return render_pagina('aluno/realizar.html',db,aluno,prova=prova,
+                        questoes=questoes,respostas=respostas,segundos=segundos)
+        finally:
+            db.close()
+
+    @app.post('/aluno/avaliacoes/<int:aplicacao_id>/iniciar')
+    def aluno_iniciar_prova(aplicacao_id):
+        validar_csrf()
+        garantir_aplicacoes()
+        db, aluno = bd_estudante()
+        if not aluno:
+            return redirect(url_for('login'))
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+            inicio,fim = data_local(prova['inicio_em']),data_local(prova['fim_em'])
+            if (not prova['iniciada_em'] and inicio and fim and inicio<=agora()<=fim
+                    and str(prova['status_aluno']).strip().lower() not in ('ausente','faltou')):
+                db.execute('''INSERT OR IGNORE INTO avaliacoes_digitais_tentativas
+                    (aplicacao_id,aluno_id,iniciada_em) VALUES(?,?,?)''',
+                    (aplicacao_id,aluno['id'],datetime.now(timezone.utc).isoformat()))
+                db.commit()
+            elif not prova['iniciada_em']:
+                db.rollback()
+                flash('Avaliação indisponível no momento.', 'erro')
+        finally:
+            db.close()
+        return redirect(url_for('aluno_prova',aplicacao_id=aplicacao_id))
+
+    @app.post('/aluno/avaliacoes/<int:aplicacao_id>/salvar')
+    def aluno_salvar_resposta(aplicacao_id):
+        validar_csrf()
+        garantir_aplicacoes()
+        db, aluno = bd_estudante()
+        if not aluno:
+            return jsonify(erro='Sessão expirada.'),401
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+            if not prova['iniciada_em'] or prova['enviada_em']:
+                return jsonify(erro='A avaliação não está em andamento.'),409
+            if datetime.now(timezone.utc)>=prazo(prova):
+                finalizar(db,prova,aluno['id'])
+                return jsonify(erro='Tempo encerrado.',encerrada=True),409
+            dados=request.get_json(silent=True) or {}
+            numero=dados.get('numero')
+            try:
+                numero=int(numero)
+            except (TypeError,ValueError):
+                return jsonify(erro='Questão inválida.'),400
+            questoes = questoes_seguras(db,prova)
+            if numero<1 or numero>len(questoes):
+                return jsonify(erro='Questão inválida.'),400
+            q=questoes[numero-1]
+            resposta=dados.get('resposta','')
+            if not isinstance(resposta,str) or len(resposta)>10000:
+                return jsonify(erro='Resposta inválida.'),400
+            if not q['discursiva']:
+                letras={a['letra'] for a in q['alternativas']}
+                if resposta and resposta not in letras:
+                    return jsonify(erro='Alternativa inválida.'),400
+            revisar=1 if dados.get('revisar') else 0
+            db.execute('''INSERT INTO avaliacoes_digitais_respostas
+                (aplicacao_id,aluno_id,questao_id,numero_questao,resposta,revisar)
+                VALUES(?,?,?,?,?,?) ON CONFLICT(aplicacao_id,aluno_id,questao_id)
+                DO UPDATE SET resposta=excluded.resposta,revisar=excluded.revisar,
+                              atualizado_em=CURRENT_TIMESTAMP''',
+                (aplicacao_id,aluno['id'],q['id'],numero,resposta,revisar))
+            db.commit()
+            return jsonify(ok=True)
+        finally:
+            db.close()
+
+    @app.post('/aluno/avaliacoes/<int:aplicacao_id>/finalizar')
+    def aluno_finalizar_prova(aplicacao_id):
+        validar_csrf()
+        garantir_aplicacoes()
+        db,aluno=bd_estudante()
+        if not aluno:
+            return redirect(url_for('login'))
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+            if prova['iniciada_em'] and not prova['enviada_em']:
+                finalizar(db,prova,aluno['id'])
+            else:
+                db.rollback()
+        finally:
+            db.close()
+        return redirect(url_for('aluno_prova',aplicacao_id=aplicacao_id))
+
+    @app.route('/turmas/<int:turma_id>/materiais',methods=['GET','POST'])
+    def publicar_material_aluno(turma_id):
+        if not cargo_permitido(['Administrador Geral','Administrador da Instituição',
+                               'Coordenador','Secretaria','Professor','Professor Autônomo']):
+            abort(403)
         with conectar() as db:
             db.row_factory=sqlite3.Row
-            aluno=db.execute('SELECT id,nome,escola_id FROM alunos WHERE id=?',(aluno_id,)).fetchone()
-            if not aluno or (session.get('usuario_cargo')!='Administrador Geral' and aluno['escola_id']!=obter_escola()): abort(404)
-            acesso=db.execute('SELECT login,ativo FROM acessos_alunos WHERE aluno_id=?',(aluno_id,)).fetchone()
+            turma=db.execute('SELECT id,nome,escola_id FROM turmas WHERE id=?',(turma_id,)).fetchone()
+            if not turma or (session.get('usuario_cargo')!='Administrador Geral'
+                             and turma['escola_id']!=obter_escola()):
+                abort(404)
             if request.method=='POST':
                 validar_csrf()
-                try:
-                    salvar_acesso(db.cursor(),aluno_id,request.form.get('login',''),request.form.get('senha',''),request.form.get('ativo')=='1')
-                    db.commit(); flash('Acesso atualizado.','sucesso'); return redirect(url_for('gerenciar_acesso_aluno',aluno_id=aluno_id))
-                except (ValueError,sqlite3.IntegrityError) as exc:
-                    db.rollback(); flash(str(exc) if isinstance(exc,ValueError) else 'Login indisponível.','erro')
-        return render_template('portal_aluno.html',modo='gestao',aluno=aluno,acesso=acesso,csrf=csrf())
+                titulo=request.form.get('titulo','').strip()[:160]
+                descricao=request.form.get('descricao','').strip()[:2000]
+                link=request.form.get('link','').strip()[:1000]
+                if link and urlsplit(link).scheme not in ('http','https'):
+                    flash('Informe um link http ou https válido.', 'erro')
+                elif not titulo:
+                    flash('Informe o título do material.', 'erro')
+                else:
+                    db.execute('''INSERT INTO materiais_alunos
+                        (escola_id,turma_id,titulo,descricao,link,criado_por)
+                        VALUES(?,?,?,?,?,?)''',
+                        (turma['escola_id'],turma_id,titulo,descricao,link,session.get('usuario_id')))
+                    db.commit()
+                    flash('Material publicado para a turma.', 'sucesso')
+                    return redirect(url_for('publicar_material_aluno',turma_id=turma_id))
+            materiais=db.execute('''SELECT id,titulo,descricao,link,publicado_em
+                FROM materiais_alunos WHERE turma_id=? ORDER BY id DESC''',(turma_id,)).fetchall()
+        return render_template('aluno/publicar_material.html',turma=turma,materiais=materiais,csrf=csrf())

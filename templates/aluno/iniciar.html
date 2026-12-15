@@ -1,0 +1,11 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}Iniciar avaliação | ARK EDUS{% endblock %}
+{% block conteudo %}
+<div class="aluno-titulo"><div><span class="aluno-etiqueta">Avaliação digital</span><h1>{{ prova.prova_nome }}</h1><p>{{ prova.disciplina or '' }}</p></div><a class="aluno-btn aluno-btn-sec" href="{{ url_for('aluno_avaliacoes') }}">← Minhas avaliações</a></div>
+<section class="aluno-card" style="max-width:740px"><h2 style="margin-top:0;color:#123b82">Instruções para realizar</h2>
+<p style="color:#475569;line-height:1.9">Esta avaliação deve ser realizada individualmente. As respostas são salvas automaticamente durante a prova. O cronômetro começa quando você clicar em <strong>Iniciar avaliação</strong>. Ao terminar, confirme a entrega.</p>
+<div class="aluno-lista-item"><strong>Horário de aplicação</strong><p>Início: {{ prova.inicio_em|replace('T',' ') }} · Término: {{ prova.fim_em|replace('T',' ') }}</p><strong>Tempo de realização</strong><p>{{ prova.duracao_minutos }} minutos, limitado pelo horário final da aplicação.</p></div>
+{% if liberada %}<form action="{{ url_for('aluno_iniciar_prova',aplicacao_id=prova.id) }}" method="post" style="margin-top:18px"><input type="hidden" name="portal_csrf" value="{{ csrf }}"><button class="aluno-btn" type="submit">Iniciar avaliação</button></form>
+{% else %}<div class="aluno-alerta" style="margin-top:18px">{{ 'Esta avaliação ainda não está disponível.' if antes else 'O período desta avaliação já foi encerrado.' }}</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}Avaliação entregue | ARK EDUS{% endblock %}
+{% block conteudo %}
+<div class="aluno-card" style="text-align:center;max-width:700px;margin:30px auto;padding:44px 22px"><div style="font-size:45px;color:#0891b2">✓</div><h1 style="color:#123b82">Avaliação entregue!</h1><p style="color:#475569;line-height:1.7">Suas respostas foram registradas na Arkedus. A entrega está concluída e não é possível alterar as respostas.</p><h2 style="color:#123b82">{{ prova.prova_nome }}</h2><p style="color:#64748b">{{ prova.disciplina or '' }}</p>
+{% if prova.divulgar_resultados and not prova.discursiva_pendente and prova.nota_final is not none %}<p style="font-size:22px;font-weight:800;color:#087b99">Nota: {{ '%.2f'|format(prova.nota_final)|replace('.',',') }}</p>{% elif prova.discursiva_pendente %}<p style="color:#64748b">Há respostas discursivas aguardando correção.</p>{% else %}<p style="color:#64748b">O resultado será disponibilizado conforme liberação do professor.</p>{% endif %}
+<a class="aluno-btn" href="{{ url_for('aluno_avaliacoes') }}">Voltar às avaliações</a></div>
+{% endblock %}

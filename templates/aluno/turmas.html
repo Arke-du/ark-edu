@@ -1,0 +1,7 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}Minhas turmas | ARK EDUS{% endblock %}
+{% block conteudo %}
+<div class="aluno-titulo"><div><span class="aluno-etiqueta">Vida escolar</span><h1>Minhas turmas</h1><p>Vínculos de matrícula e anos letivos.</p></div></div>
+{% if turmas %}<div class="aluno-lista">{% for turma in turmas %}<article class="aluno-lista-item"><small>Ano letivo {{ turma.ano_letivo or '—' }} · {{ turma.situacao or 'Cursando' }}</small><strong>{{ turma.nome }}</strong><p>{{ turma.etapa or 'Ensino' }} · {{ turma.ano or '' }} · {{ turma.turno or '' }}</p></article>{% endfor %}</div>
+{% else %}<div class="aluno-card aluno-vazio"><strong>Turmas não encontradas</strong><p>Procure a secretaria da instituição para verificar a matrícula.</p></div>{% endif %}
+{% endblock %}
