@@ -1,18 +1,63 @@
-{% extends "layout/base.html" %}{% block titulo %}Nova aplicação | ARK EDUS{% endblock %}{% block estilos %}<style>
-.na{max-width:950px;display:grid;gap:18px}.na h1{color:#17468f;margin:0}.card{background:#fff;border:1px solid #dbe4f0;border-radius:18px;padding:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.campo{display:grid;gap:7px}.campo label{font-weight:800;color:#334155}.campo input,.campo textarea{padding:12px;border:1px solid #cbd5e1;border-radius:11px;font:inherit}.opcoes{display:flex;gap:10px;flex-wrap:wrap}.opcao{border:1px solid #dbe4f0;border-radius:12px;padding:12px 15px}.alunos{max-height:330px;overflow:auto;border:1px solid #e2e8f0;border-radius:13px;padding:10px}.aluno{display:flex;gap:10px;padding:10px;border-bottom:1px solid #edf2f7}.btn{padding:13px 19px;border:0;border-radius:12px;background:linear-gradient(135deg,#123b82,#2563eb);color:#fff;font-weight:800;cursor:pointer}.sec{background:#fff;color:#123b82;border:1px solid #dbe4f0;text-decoration:none}@media(max-width:700px){.grid{grid-template-columns:1fr}}
-.na #configDigital[hidden]{display:none!important} </style>{% endblock %}{% block conteudo %}<form class="na" method="post"><a href="/provas/{{ prova.id }}/aplicacoes" style="color:#123b82;font-weight:800;text-decoration:none">← Voltar</a><div><h1>Nova aplicação</h1><p>{{ prova.nome }} · {{ prova.turma_nome }}</p></div><section class="card grid"><div class="campo"><label>Nome da aplicação</label><input name="nome" value="Aplicação - {{ prova.nome }}"></div><div class="campo"><label>Data da aplicação</label><input type="date" name="data_aplicacao" value="{{ prova.data_aplicacao or '' }}"></div></section><section class="card"><h2>Como será aplicada a avaliação?</h2>
-<p style="color:#64748b;font-size:13px;margin:6px 0 16px">A prova foi criada normalmente. Escolha aqui como os alunos irão respondê-la.</p>
-<div class="opcoes" role="radiogroup" aria-label="Tipo de aplicação">
-<label class="opcao"><input type="radio" name="tipo_aplicacao" value="impressa" checked> Impressa · cartões e correção tradicional</label>
-<label class="opcao"><input type="radio" name="tipo_aplicacao" value="digital"> Digital · Portal do Aluno</label>
-</div>
-<div id="configDigital" hidden style="margin-top:18px;padding-top:18px;border-top:1px solid #e2e8f0">
-<h3 style="color:#123b82;margin:0 0 12px">Agendamento da avaliação online</h3>
-<div class="grid">
-<div class="campo"><label for="inicioEm">Disponível a partir de</label><input id="inicioEm" type="datetime-local" name="inicio_em"></div>
-<div class="campo"><label for="fimEm">Disponível até</label><input id="fimEm" type="datetime-local" name="fim_em"></div>
-<div class="campo"><label for="duracaoMin">Tempo de realização (minutos)</label><input id="duracaoMin" type="number" name="duracao_minutos" min="5" max="240" value="45"></div>
-<div class="campo" style="justify-content:center"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="divulgar_resultados" value="1"> Liberar os resultados após a entrega</label><small style="color:#64748b">Desmarcado: resultados permanecem ocultos.</small></div>
-</div>
-<p style="color:#64748b;font-size:12px;margin:14px 0 0">Horários locais da instituição (Tocantins). Respostas são salvas automaticamente durante a prova.</p>
-</div></section><section class="card"><h2>Alunos participantes</h2><div class="opcoes"><label class="opcao"><input type="radio" name="modo_alunos" value="turma" checked onchange="toggleAlunos()"> Turma inteira</label><label class="opcao"><input type="radio" name="modo_alunos" value="selecionados" onchange="toggleAlunos()"> Selecionar alunos</label></div><div class="alunos" id="listaAlunos" style="display:none">{% for aluno in alunos %}<label class="aluno"><input type="checkbox" name="alunos" value="{{ aluno.id }}"><span><strong>{{ aluno.nome }}</strong><br><small>Matrícula: {{ aluno.matricula or '—' }}</small></span></label>{% endfor %}</div></section><section class="card campo"><label>Observações</label><textarea name="observacoes" rows="4"></textarea></section><div style="display:flex;gap:10px"><button class="btn">Criar aplicação</button><a class="btn sec" href="/provas/{{ prova.id }}/aplicacoes">Cancelar</a></div></form><script>function alternarTipoAplicacao(){const ativo=document.querySelector('[name=tipo_aplicacao]:checked')?.value==='digital';const painel=document.getElementById('configDigital');painel.hidden=!ativo;for(const n of ['inicioEm','fimEm','duracaoMin'])document.getElementById(n).required=ativo;}document.querySelectorAll('[name=tipo_aplicacao]').forEach(r=>r.addEventListener('change',alternarTipoAplicacao));alternarTipoAplicacao();function toggleAlunos(){const v=document.querySelector('[name=modo_alunos]:checked').value;document.getElementById('listaAlunos').style.display=v==='selecionados'?'block':'none'}</script>{% endblock %}
+{% extends "layout/base.html" %}
+{% block titulo %}{{ 'Editar aplicação' if editando else 'Nova aplicação' }} | ARK EDUS{% endblock %}
+{% block estilos %}
+<style>
+.na{width:100%;max-width:990px;display:grid;gap:18px;color:#172033}.na h1{color:#123b72;margin:0;font-size:32px}.na h2{margin:0 0 12px;font-size:19px;color:#123b72}.na h3{color:#123b72;font-size:16px;margin:0 0 13px}.na p{line-height:1.5}.na-card{background:#fff;border:1px solid #dce5f0;border-radius:17px;padding:22px;box-shadow:0 6px 20px rgba(15,23,42,.025)}.na-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.na-field{display:flex;flex-direction:column;gap:7px;min-width:0}.na-field label{font-size:13px;font-weight:800;color:#334155}.na-field input,.na-field textarea{width:100%;min-height:43px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;color:#172033;box-sizing:border-box}.na-field input:focus,.na-field textarea:focus{outline:2px solid #93c5fd;outline-offset:1px}.na-options{display:flex;gap:10px;flex-wrap:wrap}.na-option{flex:1;min-width:210px;border:1px solid #dbe4ef;border-radius:12px;padding:13px 14px;display:flex;gap:9px;align-items:flex-start;cursor:pointer}.na-option input{margin-top:3px;accent-color:#2563eb}.na-option strong{display:block;color:#123b72;font-size:14px}.na-option small{display:block;color:#64748b;font-size:12px;margin-top:3px;line-height:1.35}.na-help{margin:7px 0 0;color:#64748b;font-size:13px}.na-digital{border-top:1px solid #e2e8f0;margin-top:20px;padding-top:19px}.na-digital[hidden],#listaAlunos[hidden]{display:none!important}.na-sub{color:#64748b;font-size:12px;margin:10px 0 18px}.na-participants{max-height:320px;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;margin-top:12px}.na-student{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-bottom:1px solid #edf2f7;cursor:pointer}.na-student:last-child{border:0}.na-student input{accent-color:#2563eb;margin-top:3px}.na-student strong{display:block;color:#273449;font-size:13px}.na-student small{color:#64748b}.na-actions{display:flex;gap:10px;flex-wrap:wrap}.na-btn{display:inline-flex;justify-content:center;align-items:center;padding:12px 17px;min-height:44px;border:1px solid #2563eb;border-radius:11px;background:#2563eb;color:#fff;font:inherit;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer}.na-btn-sec{background:#fff;border-color:#cbd5e1;color:#123b72}.na-back{color:#123b72;font-weight:800;text-decoration:none;font-size:14px}.na-notice{background:#f1f6fd;color:#345374;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5}@media(max-width:680px){.na-grid{grid-template-columns:1fr}.na h1{font-size:27px}.na-card{padding:16px}}
+</style>
+{% endblock %}
+{% block conteudo %}
+<form class="na" method="post" action="{{ url_for('editar_aplicacao', aplicacao_id=aplicacao.id) if editando else url_for('nova_aplicacao', prova_id=prova.id) }}">
+ <a class="na-back" href="{{ url_for('aplicacoes_prova', prova_id=prova.id) }}">← Voltar para aplicações</a>
+ <header><h1>{{ 'Editar aplicação' if editando else 'Nova aplicação' }}</h1><p class="na-help">{{ prova.nome }} · {{ prova.turma_nome }}</p></header>
+ <section class="na-card"><h2>Dados da aplicação</h2>
+  <div class="na-grid">
+   <div class="na-field"><label for="nome">Nome da aplicação</label><input id="nome" name="nome" maxlength="200" required value="{{ valores.nome }}"></div>
+   <div class="na-field"><label for="dataAplicacao">Data da aplicação</label><input type="date" id="dataAplicacao" name="data_aplicacao" value="{{ valores.data_aplicacao }}"></div>
+  </div>
+ </section>
+ <section class="na-card"><h2>Tipo de aplicação</h2><p class="na-help">A avaliação continua sendo criada normalmente. Escolha aqui como ela será aplicada.</p>
+ <div class="na-options" style="margin-top:14px" role="radiogroup" aria-label="Tipo de aplicação">
+  <label class="na-option"><input type="radio" name="tipo_aplicacao" value="impressa" {% if valores.tipo_aplicacao=='impressa' %}checked{% endif %}><span><strong>Impressa</strong><small>Cartões-resposta e correção tradicional.</small></span></label>
+  <label class="na-option"><input type="radio" name="tipo_aplicacao" value="digital" {% if valores.tipo_aplicacao=='digital' %}checked{% endif %}><span><strong>Digital</strong><small>Aplicação online no Portal do Aluno.</small></span></label>
+ </div>
+ <div class="na-digital" id="configDigital" {% if valores.tipo_aplicacao!='digital' %}hidden{% endif %}>
+  <h3>Período de aplicação digital</h3>
+  <div class="na-grid">
+   <div class="na-field"><label for="dataInicio">Data de início</label><input type="date" id="dataInicio" name="data_inicio" value="{{ valores.data_inicio }}"></div>
+   <div class="na-field"><label for="horaInicio">Hora de início</label><input type="time" id="horaInicio" name="hora_inicio" value="{{ valores.hora_inicio }}"></div>
+   <div class="na-field"><label for="dataFim">Data de término</label><input type="date" id="dataFim" name="data_fim" value="{{ valores.data_fim }}"></div>
+   <div class="na-field"><label for="horaFim">Hora de término</label><input type="time" id="horaFim" name="hora_fim" value="{{ valores.hora_fim }}"></div>
+   <div class="na-field"><label for="duracaoMin">Tempo para responder (minutos)</label><input type="number" id="duracaoMin" name="duracao_minutos" min="5" max="240" value="{{ valores.duracao_minutos }}"></div>
+  </div>
+  <p class="na-sub">Horários locais de Tocantins. O tempo individual termina no limite definido ou no encerramento da aplicação, o que acontecer primeiro.</p>
+  <h3>Quando o aluno poderá ver o resultado?</h3>
+  <div class="na-options" role="radiogroup" aria-label="Divulgação dos resultados">
+   <label class="na-option"><input type="radio" name="politica_resultados" value="entrega" {% if valores.politica_resultados=='entrega' %}checked{% endif %}><span><strong>Ao enviar a avaliação</strong><small>Disponível após a entrega e correção.</small></span></label>
+   <label class="na-option"><input type="radio" name="politica_resultados" value="apos_periodo" {% if valores.politica_resultados=='apos_periodo' %}checked{% endif %}><span><strong>Após o término do período</strong><small>Disponível depois do horário final e da correção.</small></span></label>
+   <label class="na-option"><input type="radio" name="politica_resultados" value="oculto" {% if valores.politica_resultados=='oculto' %}checked{% endif %}><span><strong>Não mostrar resultados</strong><small>O aluno vê o que respondeu, sem nota nem gabarito.</small></span></label>
+  </div>
+  <p class="na-sub">Se houver questões discursivas pendentes, os resultados completos só aparecem após a correção do professor.</p>
+ </div>
+ </section>
+ <section class="na-card"><h2>Alunos participantes</h2>
+  <div class="na-options" role="radiogroup" aria-label="Selecionar alunos">
+   <label class="na-option"><input type="radio" name="modo_alunos" value="turma" {% if valores.modo_alunos!='selecionados' %}checked{% endif %}><span><strong>Turma inteira</strong><small>Todos os alunos da turma.</small></span></label>
+   <label class="na-option"><input type="radio" name="modo_alunos" value="selecionados" {% if valores.modo_alunos=='selecionados' %}checked{% endif %}><span><strong>Selecionar alunos</strong><small>Marcar apenas os participantes.</small></span></label>
+  </div>
+  <div class="na-participants" id="listaAlunos" {% if valores.modo_alunos!='selecionados' %}hidden{% endif %}>
+   {% for aluno_participante in alunos %}<label class="na-student"><input type="checkbox" name="alunos" value="{{ aluno_participante.id }}" {% if aluno_participante.id|string in selecionados %}checked{% endif %}><span><strong>{{ aluno_participante.nome }}</strong><small>Matrícula: {{ aluno_participante.matricula or '—' }}</small></span></label>{% endfor %}
+  </div>
+  {% if editando %}<p class="na-notice" style="margin-top:14px">Alunos que já iniciaram a prova ou possuem respostas e correções não poderão ser retirados da aplicação.</p>{% endif %}
+ </section>
+ <section class="na-card na-field"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes" rows="4">{{ valores.observacoes }}</textarea></section>
+ <div class="na-actions"><button type="submit" class="na-btn">{{ 'Salvar alterações' if editando else 'Criar aplicação' }}</button><a class="na-btn na-btn-sec" href="{{ url_for('aplicacoes_prova', prova_id=prova.id) }}">Cancelar</a></div>
+</form>
+<script>
+(function(){
+ function ajustar(){const digital=document.querySelector('input[name="tipo_aplicacao"]:checked')?.value==='digital';document.getElementById('configDigital').hidden=!digital;for(const id of ['dataInicio','horaInicio','dataFim','horaFim','duracaoMin'])document.getElementById(id).required=digital;}
+ function alunos(){document.getElementById('listaAlunos').hidden=document.querySelector('input[name="modo_alunos"]:checked')?.value!=='selecionados';}
+ document.querySelectorAll('input[name="tipo_aplicacao"]').forEach(el=>el.addEventListener('change',ajustar));
+ document.querySelectorAll('input[name="modo_alunos"]').forEach(el=>el.addEventListener('change',alunos));ajustar();alunos();
+})();
+</script>
+{% endblock %}

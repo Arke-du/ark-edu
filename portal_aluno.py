@@ -100,7 +100,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
     alunos_rotas = {
         'portal_aluno', 'aluno_avaliacoes', 'aluno_resultados',
         'aluno_materiais', 'aluno_turmas', 'aluno_prova', 'aluno_salvar_resposta',
-        'aluno_iniciar_prova', 'aluno_finalizar_prova', 'sair_aluno',
+        'aluno_iniciar_prova', 'aluno_finalizar_prova', 'aluno_revisar_prova', 'sair_aluno',
         'static', 'servir_upload', 'login', 'login_aluno',
     }
 
@@ -120,36 +120,96 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         if not texto:
             return None
         try:
-            return datetime.fromisoformat(texto).replace(tzinfo=FUSO)
+            data = datetime.fromisoformat(str(texto))
+            return data.astimezone(FUSO) if data.tzinfo else data.replace(tzinfo=FUSO)
         except (ValueError, TypeError):
             return None
 
+    def politica_valida(dado):
+        # Só o servidor decide se nota e gabarito podem ser revelados.
+        tipo = dado.get('tipo_aplicacao') or 'impressa'
+        if tipo != 'digital':
+            return True  # Impressas seguem a correção e a nota já lançada.
+        if not dado.get('enviada_em'):
+            return False
+        politica = dado.get('politica_resultados') or 'oculto'
+        if politica == 'entrega':
+            return True
+        if politica == 'apos_periodo':
+            fim = data_local(dado.get('fim_em'))
+            return bool(fim and agora() >= fim)
+        return False
+
+    def resultado_disponivel(dado):
+        if not politica_valida(dado):
+            return False
+        if int(dado.get('discursiva_pendente') or 0):
+            return False
+        if (dado.get('tipo_aplicacao') or 'impressa') == 'digital':
+            if not dado.get('enviada_em') or not int(dado.get('objetiva_corrigida') or 0):
+                return False
+        else:
+            status = str(dado.get('status_aluno') or '').strip().lower()
+            # Não expor gabarito impresso antes de registrar a correção.
+            if not (int(dado.get('objetiva_corrigida') or 0)
+                    or dado.get('nota_final') is not None
+                    or status in ('corrigido', 'corrigida', 'finalizado', 'finalizada')):
+                return False
+        if int(dado.get('tem_nota') or 0) and dado.get('nota_final') is None:
+            return False
+        return True
+
+    def enriquecer_avaliacao(dado):
+        inicio, fim = data_local(dado.get('inicio_em')), data_local(dado.get('fim_em'))
+        tipo = dado.get('tipo_aplicacao') or 'impressa'
+        status = str(dado.get('status_aluno') or '').strip().lower()
+        if tipo == 'impressa':
+            if status in ('ausente', 'faltou'):
+                dado['situacao'] = 'Ausente'
+            elif (dado.get('nota_final') is not None
+                  or int(dado.get('objetiva_corrigida') or 0)
+                  or status in ('corrigido','corrigida','finalizado','finalizada')):
+                dado['situacao'] = 'Corrigida' if not dado.get('discursiva_pendente') else 'Em correção'
+            elif status not in ('', 'aguardando aplicação','aguardando aplicacao'):
+                dado['situacao'] = 'Em correção'
+            else:
+                dado['situacao'] = 'Programada'
+        elif dado.get('enviada_em'):
+            dado['situacao'] = 'Entregue'
+        elif inicio and agora() < inicio:
+            dado['situacao'] = 'Agendada'
+        elif fim and agora() > fim:
+            dado['situacao'] = 'Encerrada'
+        elif dado.get('iniciada_em'):
+            dado['situacao'] = 'Em andamento'
+        else:
+            dado['situacao'] = 'Disponível' if inicio and fim else 'Aguardando agendamento'
+        dado['resultado_liberado'] = resultado_disponivel(dado)
+        dado['nota_visivel'] = (dado['resultado_liberado']
+             and int(dado.get('tem_nota') or 0) and dado.get('nota_final') is not None)
+        dado['aguarda_correcao'] = bool(dado.get('discursiva_pendente'))
+        return dado
+
     def listar_avaliacoes(db, aluno_id):
-        rows = db.execute('''SELECT ap.id,ap.nome,ap.inicio_em,ap.fim_em,
-            ap.duracao_minutos,ap.divulgar_resultados,ap.status AS status_aplicacao,
-            pr.nome AS prova_nome,pr.disciplina,pr.tem_nota,
-            aa.modelo, aa.status AS status_aluno,aa.nota_final,aa.discursiva_pendente,
+        # Inclui todas as aplicações vinculadas ao aluno, independentemente
+        # do formato. Não criar novos vínculos a partir apenas da turma.
+        rows = db.execute('''SELECT ap.id,ap.nome,ap.data_aplicacao,
+            COALESCE(ap.tipo_aplicacao,'impressa') AS tipo_aplicacao,
+            ap.inicio_em,ap.fim_em,ap.duracao_minutos,ap.politica_resultados,
+            ap.status AS status_aplicacao,pr.nome AS prova_nome,
+            pr.disciplina,pr.tem_nota,
+            aa.modelo,aa.status AS status_aluno,aa.nota_final,
+            aa.objetiva_corrigida,aa.discursiva_pendente,
             tt.iniciada_em,tt.enviada_em,
             (SELECT COUNT(*) FROM prova_questoes pq WHERE pq.prova_id=ap.prova_id) AS questoes
             FROM aplicacao_alunos aa JOIN aplicacoes ap ON ap.id=aa.aplicacao_id
             JOIN provas pr ON pr.id=ap.prova_id
-            LEFT JOIN avaliacoes_digitais_tentativas tt ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
-            WHERE aa.aluno_id=? AND ap.tipo_aplicacao='digital'
-            ORDER BY ap.inicio_em DESC,ap.id DESC''', (aluno_id,)).fetchall()
-        registros=[]
-        for row in rows:
-            dado=dict(row)
-            inicio, fim = data_local(dado['inicio_em']), data_local(dado['fim_em'])
-            if dado['enviada_em']:
-                dado['situacao']='Entregue'
-            elif agora() < inicio if inicio else False:
-                dado['situacao']='Agendada'
-            elif fim and agora()>fim:
-                dado['situacao']='Encerrada'
-            else:
-                dado['situacao']='Em andamento' if dado['iniciada_em'] else 'Disponível'
-            registros.append(dado)
-        return registros
+            LEFT JOIN avaliacoes_digitais_tentativas tt
+                ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
+            WHERE aa.aluno_id=?
+            ORDER BY COALESCE(ap.inicio_em, ap.data_aplicacao, ap.criado_em) DESC,ap.id DESC''',
+            (aluno_id,)).fetchall()
+        return [enriquecer_avaliacao(dict(row)) for row in rows]
 
     def render_pagina(template, db, aluno, **dados):
         return render_template(template, aluno=aluno, csrf=csrf(), **dados)
@@ -162,7 +222,9 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         try:
             avaliacoes = listar_avaliacoes(db, aluno['id'])
             if modo == 'resultados':
-                avaliacoes = [a for a in avaliacoes if a['enviada_em']]
+                # Também listar impressas e avaliações aguardando divulgação.
+                avaliacoes = [a for a in avaliacoes if a['resultado_liberado']
+                    or a['situacao'] in ('Entregue', 'Corrigida', 'Em correção')]
             return render_pagina('aluno/painel.html',db,aluno,
                                modo=modo,avaliacoes=avaliacoes)
         finally:
@@ -221,7 +283,8 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
     def prova_autorizada(db, aluno_id, aplicacao_id):
         row = db.execute('''SELECT ap.*,pr.nome AS prova_nome,pr.disciplina,
             pr.tem_nota,aa.modelo,aa.status AS status_aluno,
-            aa.nota_final,aa.discursiva_pendente,tt.iniciada_em,tt.enviada_em
+            aa.nota_final,aa.objetiva_corrigida,aa.discursiva_pendente,
+            tt.iniciada_em,tt.enviada_em
             FROM aplicacao_alunos aa JOIN aplicacoes ap ON ap.id=aa.aplicacao_id
             JOIN provas pr ON pr.id=ap.prova_id
             LEFT JOIN avaliacoes_digitais_tentativas tt ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
@@ -315,6 +378,75 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         sincronizar_status(db.cursor(),prova['id'])
         db.commit()
 
+    @app.get('/aluno/avaliacoes/<int:aplicacao_id>/revisao')
+    def aluno_revisar_prova(aplicacao_id):
+        garantir_aplicacoes()
+        db, aluno = bd_estudante()
+        if not aluno:
+            return redirect(url_for('login'))
+        try:
+            row = db.execute("""SELECT ap.*,pr.nome AS prova_nome,pr.disciplina,
+                pr.tem_nota,aa.modelo,aa.status AS status_aluno,
+                aa.nota_final,aa.objetiva_corrigida,aa.discursiva_pendente,
+                tt.iniciada_em,tt.enviada_em
+                FROM aplicacao_alunos aa JOIN aplicacoes ap ON ap.id=aa.aplicacao_id
+                JOIN provas pr ON pr.id=ap.prova_id
+                LEFT JOIN avaliacoes_digitais_tentativas tt
+                    ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
+                WHERE aa.aluno_id=? AND ap.id=?""",(aluno['id'],aplicacao_id)).fetchone()
+            if not row:
+                abort(404)
+            prova=enriquecer_avaliacao(dict(row))
+            digital=(prova.get('tipo_aplicacao') or 'impressa')=='digital'
+            # Aluno não pode abrir o conteúdo de uma prova digital ainda em curso.
+            if digital and not prova['enviada_em']:
+                return redirect(url_for('aluno_prova',aplicacao_id=aplicacao_id))
+            objetivas={int(r['questao_id']):dict(r) for r in db.execute("""
+                SELECT questao_id,resposta,acertou,anulada,numero_questao
+                FROM aplicacao_respostas_objetivas
+                WHERE aplicacao_id=? AND aluno_id=?""",(aplicacao_id,aluno['id']))}
+            digitais={int(r['questao_id']):r['resposta'] for r in db.execute("""
+                SELECT questao_id,resposta FROM avaliacoes_digitais_respostas
+                WHERE aplicacao_id=? AND aluno_id=?""",(aplicacao_id,aluno['id']))}
+            discursivas={int(r['questao_id']):dict(r) for r in db.execute("""
+                SELECT questao_id,texto_resposta,imagem_resposta,nota,comentario,corrigida
+                FROM respostas_discursivas_aplicacao
+                WHERE aplicacao_id=? AND aluno_id=?""",(aplicacao_id,aluno['id']))}
+            # Impressas pendentes permanecem listadas, mas o enunciado não é
+            # publicado antes de haver registros de correção/respostas.
+            pode_ver_questoes = digital or bool(objetivas or discursivas)
+            questoes=[]
+            if pode_ver_questoes:
+                brutas=questoes_aplicacao(db.cursor(),aplicacao_id,prova['modelo'])
+                for numero,q in enumerate(brutas,1):
+                    aberta=tipo_discursivo(q.get('tipo_questao'))
+                    resposta_obj=objetivas.get(q['id'],{})
+                    resposta_disc=discursivas.get(q['id'],{})
+                    marcada=(digitais.get(q['id']) if digital else None)
+                    if marcada is None:
+                        marcada=resposta_disc.get('texto_resposta','') if aberta else resposta_obj.get('resposta','')
+                    item={'numero':numero, 'enunciado':q.get('enunciado') or '',
+                          'imagem':q.get('imagem') or '', 'alternativas':q.get('alternativas') or [],
+                          'discursiva':aberta, 'marcada':marcada or '',
+                          'manuscrita':bool(resposta_disc.get('imagem_resposta')),
+                          'resposta_correta':None, 'corretas':[], 'acertou':None,
+                          'anulada':False, 'nota_discursiva':None, 'comentario':None}
+                    if prova['resultado_liberado']:
+                        if aberta:
+                            item['nota_discursiva']=resposta_disc.get('nota')
+                            item['comentario']=resposta_disc.get('comentario')
+                        else:
+                            corretas=q.get('respostas_corretas_modelo') or []
+                            item['resposta_correta']=', '.join(corretas) if corretas else None
+                            item['corretas']=corretas
+                            item['anulada']=bool(q.get('anulada'))
+                            item['acertou']=bool(resposta_obj.get('acertou')) if resposta_obj else None
+                    questoes.append(item)
+            return render_pagina('aluno/revisao.html',db,aluno,
+                                  prova=prova,questoes=questoes)
+        finally:
+            db.close()
+
     @app.route('/aluno/avaliacoes/<int:aplicacao_id>',methods=['GET'])
     def aluno_prova(aplicacao_id):
         garantir_aplicacoes()
@@ -325,11 +457,11 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             prova = prova_autorizada(db,aluno['id'],aplicacao_id)
             inicio,fim = data_local(prova['inicio_em']),data_local(prova['fim_em'])
             if prova['enviada_em']:
-                return render_pagina('aluno/entregue.html',db,aluno,prova=prova)
+                return redirect(url_for('aluno_revisar_prova',aplicacao_id=aplicacao_id))
             if prova['iniciada_em'] and datetime.now(timezone.utc) >= prazo(prova):
                 finalizar(db,prova,aluno['id'])
                 prova=prova_autorizada(db,aluno['id'],aplicacao_id)
-                return render_pagina('aluno/entregue.html',db,aluno,prova=prova)
+                return redirect(url_for('aluno_revisar_prova',aplicacao_id=aplicacao_id))
             if not prova['iniciada_em']:
                 liberada = bool(inicio and fim and inicio <= agora() <= fim)
                 return render_pagina('aluno/iniciar.html',db,aluno,prova=prova,

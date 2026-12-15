@@ -2,32 +2,63 @@
 {% block titulo %}{{ {'inicio':'Início','avaliacoes':'Avaliações','resultados':'Resultados'}[modo] }} | ARK EDUS{% endblock %}
 {% block conteudo %}
 <div class="aluno-painel">
- <div class="aluno-titulo"><div><span class="aluno-etiqueta">Portal do Aluno</span>
- <h1>{% if modo=='inicio' %}Olá, {{ aluno.nome.split(' ')[0] }}!{% elif modo=='avaliacoes' %}Minhas avaliações{% else %}Meus resultados{% endif %}</h1>
- <p>{% if modo=='inicio' %}Acompanhe suas atividades e provas digitais.{% elif modo=='avaliacoes' %}Consulte as provas online programadas para você.{% else %}Veja as avaliações entregues e as notas liberadas pelo professor.{% endif %}</p></div>
- {% if modo=='inicio' %}<a class="aluno-btn" href="{{ url_for('aluno_avaliacoes') }}">Ver todas as avaliações</a>{% endif %}</div>
+ <div class="aluno-titulo">
+  <div><span class="aluno-etiqueta">Portal do Aluno</span>
+   <h1>{% if modo=='inicio' %}Olá, {{ aluno.nome.split(' ')[0] }}!{% elif modo=='avaliacoes' %}Minhas avaliações{% else %}Meus resultados{% endif %}</h1>
+   <p>{% if modo=='inicio' %}Confira suas provas impressas e digitais, prazos e resultados.{% elif modo=='avaliacoes' %}Todas as avaliações vinculadas ao seu cadastro, impressas e digitais.{% else %}Notas liberadas, entregas e correções das suas avaliações.{% endif %}</p>
+  </div>
+  {% if modo=='inicio' %}<a class="aluno-btn" href="{{ url_for('aluno_avaliacoes') }}">Ver todas as avaliações</a>{% endif %}
+ </div>
  {% if modo=='inicio' %}
  <div class="aluno-metricas">
- <div class="aluno-card aluno-metrica"><span>Avaliações digitais</span><strong>{{ avaliacoes|length }}</strong></div>
- <div class="aluno-card aluno-metrica"><span>Disponíveis agora</span><strong>{{ avaliacoes|selectattr('situacao','equalto','Disponível')|list|length + avaliacoes|selectattr('situacao','equalto','Em andamento')|list|length }}</strong></div>
- <div class="aluno-card aluno-metrica"><span>Entregues</span><strong>{{ avaliacoes|selectattr('situacao','equalto','Entregue')|list|length }}</strong></div>
+  <div class="aluno-card aluno-metrica"><span>Avaliações vinculadas</span><strong>{{ avaliacoes|length }}</strong></div>
+  <div class="aluno-card aluno-metrica"><span>Provas digitais disponíveis</span><strong>{{ avaliacoes|selectattr('situacao','equalto','Disponível')|list|length + avaliacoes|selectattr('situacao','equalto','Em andamento')|list|length }}</strong></div>
+  <div class="aluno-card aluno-metrica"><span>Resultados liberados</span><strong>{{ avaliacoes|selectattr('resultado_liberado')|list|length }}</strong></div>
  </div>
  {% endif %}
- <section><h2 style="font-size:19px;color:#123b82;margin:0 0 13px">{% if modo=='inicio' %}Suas próximas avaliações{% elif modo=='avaliacoes' %}Avaliações digitais{% else %}Histórico de entregas{% endif %}</h2>
- {% if avaliacoes %}<div class="aluno-cartoes">
+ <section>
+ <h2 style="font-size:19px;color:#123b82;margin:0 0 13px">{% if modo=='inicio' %}Suas avaliações{% elif modo=='avaliacoes' %}Todas as avaliações{% else %}Notas e resultados{% endif %}</h2>
+ {% if avaliacoes %}
+ <div class="aluno-cartoes">
  {% for avaliacao in avaliacoes %}
- <div class="aluno-card aluno-avaliacao"><div><span class="aluno-etiqueta">{{ avaliacao.disciplina or 'Avaliação' }}</span>
- <h3>{{ avaliacao.prova_nome }}</h3>
- <p>{{ avaliacao.questoes }} questões · {{ avaliacao.duracao_minutos }} minutos de realização<br>
- {% if avaliacao.inicio_em %}Início: {{ avaliacao.inicio_em|replace('T',' ') }}{% endif %} · {% if avaliacao.fim_em %}Fim: {{ avaliacao.fim_em|replace('T',' ') }}{% endif %}</p></div>
- <div class="aluno-avaliacao-acoes"><span class="aluno-status {{ 'entregue' if avaliacao.situacao=='Entregue' else ('encerrada' if avaliacao.situacao=='Encerrada' else ('agendada' if avaliacao.situacao=='Agendada' else '')) }}">{{ avaliacao.situacao }}</span>
- {% if avaliacao.enviada_em %}
-  {% if avaliacao.divulgar_resultados and not avaliacao.discursiva_pendente and avaliacao.nota_final is not none %}<strong style="color:#123b82">Nota: {{ '%.2f'|format(avaliacao.nota_final)|replace('.',',') }}</strong>
-  {% elif avaliacao.divulgar_resultados and not avaliacao.tem_nota %}<span style="font-size:12px;color:#64748b">Avaliação sem nota</span>
-  {% else %}<span style="font-size:12px;color:#64748b">{{ 'Aguardando correção' if avaliacao.discursiva_pendente else 'Resultado não liberado' }}</span>{% endif %}
- {% elif modo!='resultados' %}<a class="aluno-btn" href="{{ url_for('aluno_prova',aplicacao_id=avaliacao.id) }}">{{ 'Continuar' if avaliacao.iniciada_em else ('Iniciar' if avaliacao.situacao=='Disponível' else 'Consultar') }}</a>{% endif %}</div></div>
- {% endfor %}</div>
- {% else %}<div class="aluno-card aluno-vazio"><strong>{% if modo=='resultados' %}Nenhuma avaliação entregue{% else %}Nenhuma avaliação digital disponível{% endif %}</strong><p>Quando houver avaliações vinculadas ao seu cadastro, elas aparecerão aqui.</p></div>{% endif %}
+ <article class="aluno-card aluno-avaliacao">
+  <div style="flex:1;min-width:220px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <span class="aluno-etiqueta">{{ avaliacao.disciplina or 'Avaliação' }}</span>
+    <span class="aluno-formato {{ 'digital' if avaliacao.tipo_aplicacao=='digital' else 'impressa' }}">{{ 'Digital' if avaliacao.tipo_aplicacao=='digital' else 'Impressa' }}</span>
+   </div>
+   <h3><a class="aluno-titulo-link" href="{{ url_for('aluno_prova',aplicacao_id=avaliacao.id) if avaliacao.tipo_aplicacao=='digital' and not avaliacao.enviada_em else url_for('aluno_revisar_prova',aplicacao_id=avaliacao.id) }}">{{ avaliacao.nome or avaliacao.prova_nome }}</a></h3>
+   {% if avaliacao.nome and avaliacao.nome!=avaliacao.prova_nome %}<p>{{ avaliacao.prova_nome }}</p>{% endif %}
+   <p>{{ avaliacao.questoes }} questões
+    {% if avaliacao.tipo_aplicacao=='digital' %} · {{ avaliacao.duracao_minutos }} min{% endif %}<br>
+    {% if avaliacao.tipo_aplicacao=='digital' and avaliacao.inicio_em %}
+     Início: {{ avaliacao.inicio_em|replace('T',' ') }} · Término: {{ avaliacao.fim_em|replace('T',' ') }}
+    {% elif avaliacao.data_aplicacao %}Data: {{ avaliacao.data_aplicacao }}{% else %}Data não informada{% endif %}
+   </p>
+  </div>
+  <div class="aluno-avaliacao-acoes">
+   <span class="aluno-status {{ 'entregue' if avaliacao.situacao in ('Entregue','Corrigida') else ('encerrada' if avaliacao.situacao=='Encerrada' else ('agendada' if avaliacao.situacao in ('Agendada','Programada') else '')) }}">{{ avaliacao.situacao }}</span>
+   {% if avaliacao.nota_visivel %}
+    <strong class="aluno-nota">Nota: {{ '%.2f'|format(avaliacao.nota_final)|replace('.',',') }}</strong>
+   {% elif avaliacao.resultado_liberado and not avaliacao.tem_nota %}
+    <small class="aluno-resultado-sub">Resultado disponível · sem nota</small>
+   {% elif avaliacao.aguarda_correcao and avaliacao.tipo_aplicacao=='digital' and avaliacao.enviada_em %}
+    <small class="aluno-resultado-sub">Aguardando correção discursiva</small>
+   {% else %}
+    <small class="aluno-resultado-sub">{{ 'Resultado não liberado' if avaliacao.tipo_aplicacao=='digital' else 'Nota ainda não lançada' }}</small>
+   {% endif %}
+   {% if avaliacao.tipo_aplicacao=='digital' and not avaliacao.enviada_em %}
+    <a class="aluno-btn" href="{{ url_for('aluno_prova',aplicacao_id=avaliacao.id) }}">{{ 'Continuar' if avaliacao.iniciada_em else ('Iniciar avaliação' if avaliacao.situacao=='Disponível' else 'Consultar') }}</a>
+   {% else %}
+    <a class="aluno-btn aluno-btn-sec" href="{{ url_for('aluno_revisar_prova',aplicacao_id=avaliacao.id) }}">{{ 'Ver respostas e resultado' if avaliacao.resultado_liberado else ('Rever respostas' if avaliacao.tipo_aplicacao=='digital' else 'Detalhes') }}</a>
+   {% endif %}
+  </div>
+ </article>
+ {% endfor %}
+ </div>
+ {% else %}
+ <div class="aluno-card aluno-vazio"><strong>Nenhuma avaliação encontrada</strong><p>Quando a instituição vincular provas ao seu cadastro, elas aparecerão aqui.</p></div>
+ {% endif %}
  </section>
 </div>
 {% endblock %}

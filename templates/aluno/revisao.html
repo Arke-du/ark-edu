@@ -1,0 +1,69 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}Revisão | {{ prova.prova_nome }} | ARK EDUS{% endblock %}
+{% block conteudo %}
+<div class="aluno-titulo">
+ <div><span class="aluno-etiqueta">{{ 'Avaliação digital entregue' if prova.tipo_aplicacao=='digital' else 'Avaliação impressa' }}</span>
+  <h1>{{ prova.nome or prova.prova_nome }}</h1><p>{{ prova.prova_nome }} · {{ prova.disciplina or 'Componente curricular' }}</p></div>
+ <a class="aluno-btn aluno-btn-sec" href="{{ url_for('aluno_avaliacoes') }}">← Minhas avaliações</a>
+</div>
+<section class="aluno-card" style="max-width:960px;margin-bottom:18px">
+ {% if prova.tipo_aplicacao=='digital' %}
+  <strong style="color:#0c7c65">✓ Avaliação entregue. Suas respostas foram registradas.</strong>
+  <p class="aluno-resposta-caption">Você pode consultar o que respondeu, mas não poderá alterar suas respostas após a entrega.</p>
+ {% else %}
+  <strong style="color:#123b72">Aplicação impressa</strong>
+  <p class="aluno-resposta-caption">A nota e as respostas só aparecem conforme forem registradas e corrigidas pela instituição.</p>
+ {% endif %}
+ {% if prova.nota_visivel %}
+  <p class="aluno-nota" style="font-size:26px;margin:16px 0 0">Nota: {{ '%.2f'|format(prova.nota_final)|replace('.',',') }}</p>
+ {% elif prova.resultado_liberado and not prova.tem_nota %}
+  <p style="color:#087b99;font-weight:800">Resultado liberado · avaliação sem nota numérica</p>
+ {% elif prova.aguarda_correcao and prova.tipo_aplicacao=='digital' and prova.enviada_em %}
+  <p class="aluno-resposta-aviso">A correção das questões discursivas ainda está pendente. As respostas continuam disponíveis, mas o resultado completo só será exibido após a correção, respeitando a configuração do professor.</p>
+ {% elif prova.tipo_aplicacao=='digital' and prova.politica_resultados=='apos_periodo' %}
+  <p class="aluno-resposta-aviso">O resultado será exibido após o término do período de aplicação e a conclusão da correção.</p>
+ {% elif prova.tipo_aplicacao=='digital' and prova.politica_resultados=='oculto' %}
+  <p class="aluno-resposta-aviso">O professor optou por não divulgar nota nem gabarito desta avaliação. Suas respostas permanecem disponíveis para consulta.</p>
+ {% else %}
+  <p class="aluno-resposta-aviso">O resultado ainda não está disponível. Você poderá consultar novamente nesta mesma página.</p>
+ {% endif %}
+</section>
+<div class="aluno-revisao-grid">
+ {% if questoes %}
+ {% for questao in questoes %}
+ <section class="aluno-card aluno-revisao-item">
+  <h3>Questão {{ '%02d'|format(questao.numero) }}</h3>
+  <p style="white-space:pre-wrap;line-height:1.7;color:#334155;margin-top:0">{{ questao.enunciado }}</p>
+  {% if questao.imagem %}<img class="aluno-imagem" src="{{ upload_url(questao.imagem) }}" alt="Imagem da questão">{% endif %}
+  {% if questao.discursiva %}
+   <strong style="color:#123b72;font-size:13px">Sua resposta</strong>
+   <div class="aluno-resposta-discursiva">{{ questao.marcada or ('Resposta manuscrita registrada na avaliação impressa.' if questao.manuscrita else 'Nenhuma resposta registrada.') }}</div>
+   {% if prova.resultado_liberado %}
+    {% if questao.nota_discursiva is not none %}<p style="font-size:13px;color:#123b72;font-weight:800">Pontuação: {{ questao.nota_discursiva }}</p>{% endif %}
+    {% if questao.comentario %}<p class="aluno-resposta-caption"><strong>Comentário do professor:</strong> {{ questao.comentario }}</p>{% endif %}
+   {% endif %}
+  {% else %}
+   <div class="aluno-resposta-lista">
+    {% for alternativa in questao.alternativas %}
+     <div class="aluno-resposta-alternativa {% if prova.resultado_liberado and alternativa.letra in questao.corretas %}correta{% elif questao.marcada==alternativa.letra and prova.resultado_liberado and questao.acertou is sameas false %}incorreta{% elif questao.marcada==alternativa.letra %}marcada{% endif %}">
+      <span class="aluno-resposta-letra">{{ alternativa.letra }}</span><span style="flex:1">{{ alternativa.texto }}
+       {% if alternativa.imagem %}<img class="aluno-imagem" src="{{ upload_url(alternativa.imagem) }}" alt="Imagem da alternativa {{ alternativa.letra }}">{% endif %}
+       {% if questao.marcada==alternativa.letra %}<small style="display:block;font-weight:800;margin-top:5px">Sua escolha</small>{% endif %}
+       {% if prova.resultado_liberado and alternativa.letra in questao.corretas %}<small style="display:block;color:#087b55;font-weight:800;margin-top:5px">Alternativa correta</small>{% endif %}
+      </span>
+     </div>
+    {% endfor %}
+   </div>
+   <p class="aluno-resposta-caption"><strong>Você marcou:</strong> {{ questao.marcada or 'Não respondeu' }}
+   {% if prova.resultado_liberado %}
+    {% if questao.anulada %} · Questão anulada.
+    {% elif questao.resposta_correta %} · <strong>Alternativa correta:</strong> {{ questao.resposta_correta }}{% endif %}
+   {% endif %}</p>
+  {% endif %}
+ </section>
+ {% endfor %}
+ {% else %}
+ <div class="aluno-card"><h2 style="color:#123b72;margin-top:0">Respostas ainda não disponíveis</h2><p style="color:#64748b">A avaliação está vinculada ao seu cadastro, mas ainda não possui respostas registradas para consulta.</p></div>
+ {% endif %}
+</div>
+{% endblock %}

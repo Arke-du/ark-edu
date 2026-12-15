@@ -83,3 +83,21 @@
 @media(max-width:1150px){.aluno-prova-grid{grid-template-columns:1fr}.aluno-prova-grid aside{order:-1}}
 @media(max-width:900px){.aluno-menu-toggle{display:block;position:fixed;top:25px;left:12px;z-index:1500;border:0;background:white;color:#0d2d62;border-radius:10px;font-size:22px;padding:7px 12px}.sidebar{transform:translateX(-105%);transition:transform .2s;z-index:1601}.sidebar.aberta{transform:translateX(0)}.aluno-menu-fundo:not([hidden]){display:block;position:fixed;inset:0;background:#0a183077;z-index:1600}.main{margin-left:0!important;width:100%!important}.topbar{padding-left:68px!important}}
 @media(max-width:670px){.aluno-conteudo{padding:22px 14px 34px}.aluno-metricas{grid-template-columns:1fr}.aluno-card{padding:18px}.aluno-titulo h1{font-size:25px}.aluno-prova-topo h1{font-size:22px}.aluno-topbar-usuario strong{max-width:95px}}
+/* Identificação de avaliações impressas e digitais e histórico de respostas */
+.aluno-formato{padding:5px 10px;border:1px solid #cbd5e1;border-radius:999px;color:#334155;font-size:11px;font-weight:800;background:#f8fafc}
+.aluno-formato.digital{border-color:#a5e3eb;background:#eafafd;color:#087b99}
+.aluno-nota{color:#123b72;font-size:17px;font-weight:900}
+.aluno-resultado-sub{font-size:12px;color:#64748b;max-width:200px;line-height:1.4}
+.aluno-revisao-grid{display:grid;gap:14px;max-width:960px}
+.aluno-revisao-item h3{margin:0 0 13px;color:#123b72;font-size:16px}
+.aluno-resposta-lista{display:grid;gap:9px;margin-top:15px}
+.aluno-resposta-alternativa{border:1px solid #e2e8f0;border-radius:11px;padding:12px 13px;display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#334155}
+.aluno-resposta-alternativa.marcada{background:#eff6ff;border-color:#93c5fd}
+.aluno-resposta-alternativa.correta{background:#ecfdf5;border-color:#86efac}
+.aluno-resposta-alternativa.incorreta{background:#fff1f2;border-color:#fda4af}
+.aluno-resposta-letra{font-weight:900;color:#123b72;min-width:20px}
+.aluno-resposta-caption{font-size:12px;color:#64748b;margin:12px 0 0;line-height:1.5}
+.aluno-resposta-discursiva{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:14px;margin:10px 0;color:#334155}
+.aluno-resposta-aviso{border-radius:12px;background:#f1f5fb;padding:15px 18px;color:#345374;line-height:1.5;font-size:14px}
+
+.aluno-titulo-link{color:inherit;text-decoration:none}.aluno-titulo-link:hover{text-decoration:underline;text-underline-offset:3px;color:#2563eb}

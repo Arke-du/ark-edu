@@ -818,7 +818,7 @@
                     <div style="margin:6px 0 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                       {% if aplicacao.tipo_aplicacao == 'digital' %}
                       <span style="background:#e6fbfc;border:1px solid #88dbe0;color:#066d83;border-radius:30px;padding:6px 12px;font-size:12px;font-weight:800">Digital · Portal do Aluno</span>
-                      <small style="color:#64748b">{{ aplicacao.inicio_em|replace('T',' ') }} até {{ aplicacao.fim_em|replace('T',' ') }} · {{ aplicacao.duracao_minutos }} min</small>
+                      <small style="color:#64748b">{{ aplicacao.inicio_em|replace('T',' ') }} até {{ aplicacao.fim_em|replace('T',' ') }} · {{ aplicacao.duracao_minutos }} min · Resultados: {{ {'entrega':'na entrega', 'apos_periodo':'após o período', 'oculto':'ocultos'}.get(aplicacao.politica_resultados or 'oculto', 'ocultos') }}</small>
                       {% else %}
                       <span style="background:#edf2fc;color:#123b82;border-radius:30px;padding:6px 12px;font-size:12px;font-weight:800">Impressa</span>
                       {% endif %}
@@ -866,6 +866,7 @@
                 <footer class="ap-item-footer">
 
                     <div class="ap-actions-main">
+                      <a class="ap-btn" href="{{ url_for('editar_aplicacao', aplicacao_id=aplicacao.id) }}" aria-label="Editar aplicação {{ aplicacao.nome or aplicacao.id }}">✎ Editar aplicação</a>
                       {% if aplicacao.tipo_aplicacao == 'digital' %}
                         <span style="color:#123b82;font-size:13px;font-weight:700;align-self:center">Respostas enviadas pelo Portal do Aluno e correção automática das objetivas.</span>
                         {% if aplicacao.possui_discursivas %}<a class="ap-btn" href="{{ url_for('corrigir_discursivas_aplicacao',aplicacao_id=aplicacao.id) }}">Corrigir discursivas</a>{% endif %}

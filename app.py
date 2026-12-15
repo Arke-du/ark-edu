@@ -22233,6 +22233,14 @@ def _garantir_tabelas_aplicacoes():
             FOREIGN KEY (questao_id) REFERENCES questoes(id) ON DELETE CASCADE
         );
     """)
+    # Política de visibilidade dos resultados: compatibilidade com o checkbox antigo.
+    # Executar a migração apenas quando a coluna ainda não existir para não
+    # sobrescrever escolhas posteriormente feitas pelos professores.
+    if 'politica_resultados' not in colunas_aplicacoes:
+        cursor.execute("ALTER TABLE aplicacoes ADD COLUMN politica_resultados TEXT NOT NULL DEFAULT 'oculto'")
+        cursor.execute("""UPDATE aplicacoes SET politica_resultados='entrega'
+            WHERE tipo_aplicacao='digital' AND divulgar_resultados=1""")
+
     cursor.execute('PRAGMA table_info(respostas_discursivas_aplicacao)')
     if 'texto_resposta' not in {reg[1] for reg in cursor.fetchall()}:
         cursor.execute('ALTER TABLE respostas_discursivas_aplicacao ADD COLUMN texto_resposta TEXT')
@@ -22834,6 +22842,57 @@ def aplicacoes_prova(prova_id):
         banco.close()
 
 
+def _configurar_agendamento_aplicacao(form):
+    """Recebe quatro campos independentes e valida a política de divulgação."""
+    tipo = form.get('tipo_aplicacao', 'impressa')
+    if tipo not in ('impressa', 'digital'):
+        raise ValueError('Selecione um tipo de aplicação válido.')
+    politica = form.get('politica_resultados', 'oculto')
+    if politica not in ('entrega', 'apos_periodo', 'oculto'):
+        raise ValueError('Selecione uma opção válida de divulgação dos resultados.')
+    if tipo == 'impressa':
+        return tipo, None, None, 45, 'oculto'
+    try:
+        inicio = datetime.strptime(
+            form.get('data_inicio', '') + ' ' + form.get('hora_inicio', ''),
+            '%Y-%m-%d %H:%M')
+        fim = datetime.strptime(
+            form.get('data_fim', '') + ' ' + form.get('hora_fim', ''),
+            '%Y-%m-%d %H:%M')
+        duracao = int(form.get('duracao_minutos', '45'))
+    except (TypeError, ValueError):
+        raise ValueError('Preencha as datas e horas de início e término.') from None
+    if fim <= inicio:
+        raise ValueError('O término deve ser posterior ao início da aplicação.')
+    if duracao < 5 or duracao > 240:
+        raise ValueError('A duração deve ser de 5 a 240 minutos.')
+    return (tipo, inicio.isoformat(timespec='minutes'),
+            fim.isoformat(timespec='minutes'), duracao, politica)
+
+
+def _campos_aplicacao_form(aplicacao=None, prova=None, formulario=None):
+    """Centraliza valores para criar e editar com o mesmo template visual."""
+    base = dict(aplicacao) if aplicacao is not None else {}
+    inicio = str(base.get('inicio_em') or '')
+    fim = str(base.get('fim_em') or '')
+    dados = {
+        'nome': base.get('nome') or ('Aplicação - ' + (prova['nome'] if prova else '')),
+        'data_aplicacao': base.get('data_aplicacao') or (prova['data_aplicacao'] if prova else '') or '',
+        'tipo_aplicacao': base.get('tipo_aplicacao') or 'impressa',
+        'data_inicio': inicio[:10], 'hora_inicio': inicio[11:16],
+        'data_fim': fim[:10], 'hora_fim': fim[11:16],
+        'duracao_minutos': base.get('duracao_minutos') or 45,
+        'politica_resultados': base.get('politica_resultados') or 'oculto',
+        'modo_alunos': base.get('modo_alunos') or 'turma',
+        'observacoes': base.get('observacoes') or '',
+    }
+    if formulario is not None:
+        for chave in dados:
+            if chave in formulario:
+                dados[chave] = formulario.get(chave)
+    return dados
+
+
 @app.route("/provas/<int:prova_id>/aplicacoes/nova", methods=["GET", "POST"])
 def nova_aplicacao(prova_id):
     if not permissao_modulo("Provas"):
@@ -22879,23 +22938,15 @@ def nova_aplicacao(prova_id):
         alunos = cursor.fetchall()
 
         if request.method == "POST":
-            tipo_aplicacao = request.form.get('tipo_aplicacao', 'impressa')
-            if tipo_aplicacao not in ('impressa', 'digital'):
-                flash('Tipo de aplicação inválido.', 'erro')
-                return render_template('aplicacoes/nova.html', prova=prova, alunos=alunos)
-            inicio_em = fim_em = None
-            duracao_minutos = 45
-            if tipo_aplicacao == 'digital':
-                try:
-                    inicio = datetime.strptime(request.form.get('inicio_em', ''), '%Y-%m-%dT%H:%M')
-                    fim = datetime.strptime(request.form.get('fim_em', ''), '%Y-%m-%dT%H:%M')
-                    duracao_minutos = int(request.form.get('duracao_minutos', '45'))
-                    if fim <= inicio or not (5 <= duracao_minutos <= 240):
-                        raise ValueError()
-                    inicio_em, fim_em = inicio.isoformat(timespec='minutes'), fim.isoformat(timespec='minutes')
-                except (ValueError, TypeError):
-                    flash('Defina o início e fim válidos e duração entre 5 e 240 minutos.', 'erro')
-                    return render_template('aplicacoes/nova.html', prova=prova, alunos=alunos)
+            try:
+                (tipo_aplicacao, inicio_em, fim_em, duracao_minutos,
+                 politica_resultados) = _configurar_agendamento_aplicacao(request.form)
+            except ValueError as erro:
+                flash(str(erro), 'erro')
+                return render_template('aplicacoes/nova.html', prova=prova, alunos=alunos,
+                    valores=_campos_aplicacao_form(prova=prova, formulario=request.form),
+                    selecionados=set(request.form.getlist('alunos')),
+                    editando=False)
             quantidade_modelos = "1"
             try:
                 quantidade_modelos = max(1, min(4, int(quantidade_modelos)))
@@ -22918,7 +22969,9 @@ def nova_aplicacao(prova_id):
 
             if not selecionados:
                 flash("Selecione pelo menos um aluno para criar a aplicação.", "erro")
-                return render_template("aplicacoes/nova.html", prova=prova, alunos=alunos)
+                return render_template("aplicacoes/nova.html", prova=prova, alunos=alunos,
+                    valores=_campos_aplicacao_form(prova=prova, formulario=request.form),
+                    selecionados=set(request.form.getlist('alunos')), editando=False)
 
             cursor.execute("""
                 INSERT INTO aplicacoes (
@@ -22936,10 +22989,10 @@ def nova_aplicacao(prova_id):
             aplicacao_id = cursor.lastrowid
             cursor.execute("""UPDATE aplicacoes
                 SET tipo_aplicacao=?, inicio_em=?, fim_em=?,
-                    duracao_minutos=?, divulgar_resultados=? WHERE id=?""",
+                    duracao_minutos=?, divulgar_resultados=?, politica_resultados=? WHERE id=?""",
                 (tipo_aplicacao, inicio_em, fim_em, duracao_minutos,
-                 1 if request.form.get('divulgar_resultados') == '1' else 0,
-                 aplicacao_id))
+                 1 if politica_resultados == 'entrega' else 0,
+                 politica_resultados, aplicacao_id))
 
             for indice, aluno_id in enumerate(selecionados):
                 modelo = (indice % quantidade_modelos) + 1
@@ -22953,11 +23006,138 @@ def nova_aplicacao(prova_id):
             flash("Aplicação criada com sucesso.", "sucesso")
             return redirect(f"/provas/{prova_id}/aplicacoes")
 
-        return render_template("aplicacoes/nova.html", prova=prova, alunos=alunos)
+        return render_template("aplicacoes/nova.html", prova=prova, alunos=alunos,
+                    valores=_campos_aplicacao_form(prova=prova, formulario=request.form),
+                    selecionados=set(request.form.getlist('alunos')), editando=False)
     except sqlite3.Error as erro:
         banco.rollback()
         flash(f"Não foi possível criar a aplicação: {erro}", "erro")
         return redirect(f"/provas/{prova_id}/aplicacoes")
+    finally:
+        banco.close()
+
+
+@app.route('/aplicacoes/<int:aplicacao_id>/editar', methods=['GET', 'POST'])
+def editar_aplicacao(aplicacao_id):
+    # Edita a configuração sem apagar correções nem tentativas realizadas.
+    if not permissao_modulo('Provas'):
+        return redirect('/acesso_negado')
+    _garantir_tabelas_aplicacoes()
+    banco = conectar_banco()
+    banco.row_factory = sqlite3.Row
+    cursor = banco.cursor()
+    try:
+        cursor.execute('SELECT * FROM aplicacoes WHERE id=?', (aplicacao_id,))
+        aplicacao = cursor.fetchone()
+        if not aplicacao:
+            flash('Aplicação não encontrada.', 'erro')
+            return redirect('/provas')
+        prova_id = aplicacao['prova_id']
+        if not _pode_gerenciar_prova(cursor, prova_id, exigir_edicao=True,
+                                      permitir_finalizada=True):
+            return _redirecionar_acesso_negado_prova()
+        cursor.execute('''SELECT p.*, t.nome AS turma_nome,
+            t.escola_id AS turma_escola_id, t.ano_letivo_id,
+            e.nome_instituicao FROM provas p
+            JOIN turmas t ON t.id=p.turma_id
+            LEFT JOIN escolas e ON e.id=COALESCE(p.escola_id,t.escola_id)
+            WHERE p.id=?''', (prova_id,))
+        prova = cursor.fetchone()
+        if not prova:
+            return redirect('/provas')
+        cursor.execute('''SELECT DISTINCT a.id, a.nome,
+            COALESCE(a.matricula, '') AS matricula FROM alunos a
+            LEFT JOIN aluno_matriculas am ON am.aluno_id=a.id
+              AND am.turma_id=? AND (? IS NULL OR am.ano_letivo_id=?)
+              AND COALESCE(am.situacao,'Cursando')='Cursando'
+            WHERE am.id IS NOT NULL OR a.turma_id=?
+            OR EXISTS(SELECT 1 FROM aplicacao_alunos aa
+                WHERE aa.aluno_id=a.id AND aa.aplicacao_id=?)
+            ORDER BY a.nome COLLATE NOCASE''',
+            (prova['turma_id'], prova['ano_letivo_id'],
+             prova['ano_letivo_id'], prova['turma_id'], aplicacao_id))
+        alunos = cursor.fetchall()
+        participantes_atuais = {int(r['aluno_id']) for r in cursor.execute(
+            'SELECT aluno_id FROM aplicacao_alunos WHERE aplicacao_id=?',
+            (aplicacao_id,)).fetchall()}
+        if request.method == 'POST':
+            try:
+                (tipo, inicio, fim, duracao, politica) = _configurar_agendamento_aplicacao(request.form)
+                nome = request.form.get('nome', '').strip()[:200]
+                data_aplicacao = request.form.get('data_aplicacao', '').strip()
+                observacoes = request.form.get('observacoes', '').strip()
+                if not nome:
+                    raise ValueError('Informe o nome da aplicação.')
+                if data_aplicacao:
+                    datetime.strptime(data_aplicacao, '%Y-%m-%d')
+                modo = request.form.get('modo_alunos', 'turma')
+                if modo not in ('turma', 'selecionados'):
+                    raise ValueError('Escolha um modo de seleção de alunos válido.')
+                validos = {int(r['id']) for r in alunos}
+                if modo == 'turma':
+                    # Apenas alunos atualmente elegíveis; preserva os participantes antigos
+                    # que já tenham resultados quando não forem mais matriculados.
+                    novos = set(validos)
+                else:
+                    try:
+                        novos = {int(i) for i in request.form.getlist('alunos')}
+                    except ValueError:
+                        raise ValueError('Seleção de alunos inválida.') from None
+                    if not novos.issubset(validos):
+                        raise ValueError('Há alunos inválidos na seleção.')
+                if not novos:
+                    raise ValueError('Selecione pelo menos um aluno.')
+                # Nenhum participante com respostas, notas ou tentativa é removido.
+                # Alunos sem registro podem ser selecionados ou desmarcados normalmente.
+                protegidos = {int(r['aluno_id']) for r in cursor.execute('''
+                    SELECT aa.aluno_id FROM aplicacao_alunos aa
+                    WHERE aa.aplicacao_id=? AND (
+                        aa.objetiva_corrigida=1 OR aa.nota_final IS NOT NULL
+                        OR aa.discursiva_pendente=1
+                        OR EXISTS(SELECT 1 FROM avaliacoes_digitais_tentativas tt
+                            WHERE tt.aplicacao_id=aa.aplicacao_id AND tt.aluno_id=aa.aluno_id)
+                        OR EXISTS(SELECT 1 FROM aplicacao_respostas_objetivas ro
+                            WHERE ro.aplicacao_id=aa.aplicacao_id AND ro.aluno_id=aa.aluno_id)
+                        OR EXISTS(SELECT 1 FROM respostas_discursivas_aplicacao rd
+                            WHERE rd.aplicacao_id=aa.aplicacao_id AND rd.aluno_id=aa.aluno_id)
+                    )''',(aplicacao_id,)).fetchall()}
+                if not protegidos.issubset(novos):
+                    raise ValueError('Não é possível retirar alunos que já iniciaram ou têm respostas/correções.')
+                if tipo != (aplicacao['tipo_aplicacao'] or 'impressa') and protegidos:
+                    raise ValueError('Não é possível trocar o tipo após o início ou a correção da aplicação.')
+                cursor.execute('''UPDATE aplicacoes SET nome=?, data_aplicacao=?, observacoes=?,
+                    modo_alunos=?, tipo_aplicacao=?, inicio_em=?, fim_em=?,
+                    duracao_minutos=?, divulgar_resultados=?, politica_resultados=?
+                    WHERE id=?''', (nome, data_aplicacao or None, observacoes,
+                    modo, tipo, inicio, fim, duracao, int(politica=='entrega'),
+                    politica, aplicacao_id))
+                for aluno_id in participantes_atuais - novos:
+                    cursor.execute('DELETE FROM aplicacao_alunos WHERE aplicacao_id=? AND aluno_id=?',
+                                   (aplicacao_id,aluno_id))
+                for indice, aluno_id in enumerate(sorted(novos - participantes_atuais)):
+                    cursor.execute('''INSERT OR IGNORE INTO aplicacao_alunos
+                        (aplicacao_id,aluno_id,modelo) VALUES(?,?,?)''',
+                        (aplicacao_id,aluno_id,
+                         (indice % max(1,int(aplicacao['quantidade_modelos'] or 1)))+1))
+                _sincronizar_status_prova(cursor, prova_id)
+                banco.commit()
+                flash('Aplicação atualizada com sucesso.', 'sucesso')
+                return redirect(f'/provas/{prova_id}/aplicacoes')
+            except (ValueError, TypeError) as erro:
+                banco.rollback()
+                flash(str(erro) if isinstance(erro, ValueError) else 'Confira os dados.', 'erro')
+            except sqlite3.Error:
+                banco.rollback()
+                flash('Não foi possível salvar a aplicação. Tente novamente.', 'erro')
+            selecionados = set(request.form.getlist('alunos'))
+            valores = _campos_aplicacao_form(aplicacao=aplicacao, prova=prova,
+                                             formulario=request.form)
+        else:
+            selecionados = {str(a) for a in participantes_atuais}
+            valores = _campos_aplicacao_form(aplicacao=aplicacao, prova=prova)
+        return render_template('aplicacoes/nova.html',
+            prova=prova, alunos=alunos, aplicacao=aplicacao, editando=True,
+            valores=valores, selecionados=selecionados)
     finally:
         banco.close()
 
