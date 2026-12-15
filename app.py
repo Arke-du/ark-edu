@@ -6775,6 +6775,8 @@ def cadastrar_aluno():
             turma_id
         ))
 
+        if request.form.get("login_aluno", "").strip() or request.form.get("senha_aluno", ""):
+            salvar_acesso(cursor, aluno_id, request.form.get("login_aluno", ""), request.form.get("senha_aluno", ""))
         banco.commit()
 
         flash(
@@ -6783,6 +6785,11 @@ def cadastrar_aluno():
             "success"
         )
 
+        return redirect(destino_retorno)
+
+    except ValueError as erro:
+        banco.rollback()
+        flash(str(erro), "erro")
         return redirect(destino_retorno)
 
     except sqlite3.IntegrityError as erro:
@@ -18312,7 +18319,8 @@ def login():
 
     if request.method == "POST":
         email = request.form.get("email", "").strip()
-        senha = request.form.get("senha", "").strip()
+        senha_original = request.form.get("senha", "")
+        senha = senha_original.strip()
 
         if not email or not senha:
             flash("Informe o usuário/e-mail e a senha.", "erro")
@@ -18336,6 +18344,17 @@ def login():
             """, (email,))
 
             usuario = cursor.fetchone()
+
+            # Contas de funcionários têm prioridade em colisões legadas.
+            reservado = cursor.execute("SELECT 1 FROM usuarios WHERE LOWER(TRIM(email))=LOWER(TRIM(?))", (email,)).fetchone()
+            if not reservado:
+                aluno = cursor.execute("""SELECT x.* FROM acessos_alunos x JOIN alunos a ON a.id=x.aluno_id
+                    WHERE x.login=? COLLATE NOCASE AND x.ativo=1""", (email,)).fetchone()
+                if aluno and len(senha_original)<=128 and check_password_hash(aluno["senha_hash"], senha_original):
+                    session.clear()
+                    session["aluno_id"] = aluno["aluno_id"]
+                    session["aluno_versao"] = aluno["versao"]
+                    return redirect(url_for("portal_aluno"))
 
             senha_valida = False
 
@@ -18450,7 +18469,7 @@ def logout():
 @app.after_request
 def impedir_cache_de_paginas_autenticadas(resposta):
     """Evita que o navegador reapresente o dashboard depois do logout."""
-    if session.get("usuario_id") or request.endpoint in {"logout", "login"}:
+    if session.get("usuario_id") or session.get("aluno_id") or request.endpoint in {"logout", "login", "portal_aluno", "sair_aluno"}:
         resposta.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, private"
         resposta.headers["Pragma"] = "no-cache"
         resposta.headers["Expires"] = "0"
@@ -26615,6 +26634,9 @@ init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao)
 # Horários de aulas: módulo independente reconstruído.
 from horarios_novo import init_horarios
 init_horarios(app, conectar_banco)
+
+from portal_aluno import init_portal, salvar_acesso
+init_portal(app, conectar_banco, cargo_permitido, obter_escola_usuario)
 
 if __name__ == "__main__":
     app.run(
