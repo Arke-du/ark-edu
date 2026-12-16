@@ -1196,6 +1196,15 @@ body.vt-modal-aberto {
                                             >
                                                 Ver aluno
                                             </a>
+                                            {% if pode_transferir and turmas_destino %}
+                                            <button type="button" class="vt-btn-linha vt-transferir-btn"
+                                                data-abrir-modal="modal-transferir-aluno"
+                                                data-aluno-id="{{ aluno['id'] }}"
+                                                data-aluno-nome="{{ aluno['nome']|e }}"
+                                                style="margin-left:6px;cursor:pointer;border:1px solid #bcd2ec;background:#f0f6ff;color:#1c5ca8">
+                                                Transferir
+                                            </button>
+                                            {% endif %}
                                         {% else %}
                                             —
                                         {% endif %}
@@ -1243,6 +1252,23 @@ body.vt-modal-aberto {
 
                 </div>
 
+            {% endif %}
+
+
+            {% if pode_editar and transferencias_recentes %}
+            <div style="margin-top:25px;border-top:1px solid #e5edf5;padding-top:20px">
+              <h3 style="color:#143d75;margin:0 0 6px;font-size:17px">Transferências recentes</h3>
+              <p style="font-size:12px;color:#64748b;margin:0 0 12px">Registro das movimentações de estudantes que passaram por esta turma.</p>
+              <div class="vt-tabela-wrap">
+                <table class="vt-tabela"><thead><tr><th>Estudante</th><th>Origem</th><th>Destino</th><th>Data</th></tr></thead>
+                  <tbody>{% for mov in transferencias_recentes %}<tr>
+                    <td>{{ mov['aluno_nome'] or 'Estudante não encontrado' }}</td>
+                    <td>{{ mov['origem'] or 'Turma anterior' }}</td>
+                    <td>{{ mov['destino'] or 'Turma destino' }}</td>
+                    <td>{{ mov['criado_em'] or '—' }}</td>
+                  </tr>{% endfor %}</tbody></table>
+              </div>
+            </div>
             {% endif %}
 
         </section>
@@ -1822,6 +1848,45 @@ body.vt-modal-aberto {
 {% endif %}
 
 
+{% if pode_transferir %}
+<!-- MODAL: TRANSFERÊNCIA NO MESMO ANO LETIVO -->
+<div class="vt-modal-fundo" id="modal-transferir-aluno" aria-hidden="true">
+    <div class="vt-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-transferir-aluno">
+        <form method="POST" action="{{ url_for('transferir_aluno_turma', turma_id=turma['id']) }}" id="vt-form-transferencia">
+            <input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}">
+            <input type="hidden" name="aluno_id" id="vt-transferir-id">
+            <div class="vt-modal-topo">
+                <div><h3 id="titulo-transferir-aluno">Transferir estudante</h3>
+                  <p>Mude a turma do aluno sem apagar o cadastro ou as avaliações.</p></div>
+                <button type="button" class="vt-modal-fechar" data-fechar-modal aria-label="Fechar">×</button>
+            </div>
+            <div class="vt-modal-corpo">
+                <div class="vt-dado"><span>Aluno selecionado</span><strong id="vt-transferir-nome">—</strong></div>
+                <div class="vt-dado"><span>Turma de origem</span><strong>{{ turma['ano'] }} {{ turma['nome'] }} — {{ turma['turno'] }}</strong></div>
+                <div class="vt-campo" style="margin-top:15px">
+                  <label for="vt-transferir-destino">Turma de destino no mesmo ano letivo</label>
+                  <select name="turma_destino_id" id="vt-transferir-destino" required>
+                    <option value="">Selecione a turma</option>
+                    {% for destino in turmas_destino %}
+                    <option value="{{ destino['id'] }}">{{ destino['ano'] }} {{ destino['nome'] }} — {{ destino['turno'] }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="vt-campo" style="margin-top:12px">
+                  <label for="vt-transferir-observacao">Motivo ou observação (opcional)</label>
+                  <input id="vt-transferir-observacao" name="observacao" maxlength="500" placeholder="Ex.: alteração de turno">
+                </div>
+                <p style="color:#64748b;font-size:12px;line-height:1.5">A mudança fica registrada no histórico de transferências. As avaliações já realizadas não são excluídas.</p>
+            </div>
+            <div class="vt-modal-acoes">
+                <button type="button" class="vt-btn-cancelar" data-fechar-modal>Cancelar</button>
+                <button type="submit" class="vt-btn-salvar">Confirmar transferência</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -1895,6 +1960,23 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!document.querySelector(".vt-modal-fundo.aberto")) {
             document.body.classList.remove("vt-modal-aberto");
         }
+    }
+
+    document.querySelectorAll('.vt-transferir-btn').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            document.getElementById('vt-transferir-id').value = botao.dataset.alunoId;
+            document.getElementById('vt-transferir-nome').textContent = botao.dataset.alunoNome;
+            document.getElementById('vt-transferir-destino').value = '';
+            document.getElementById('vt-transferir-observacao').value = '';
+        });
+    });
+    const formTransferir = document.getElementById('vt-form-transferencia');
+    if (formTransferir) {
+        formTransferir.addEventListener('submit', function(evento) {
+            if (!confirm('Confirmar transferência de ' + document.getElementById('vt-transferir-nome').textContent + '?')) {
+                evento.preventDefault();
+            }
+        });
     }
 
     document.querySelectorAll("[data-abrir-modal]").forEach(function (botao) {

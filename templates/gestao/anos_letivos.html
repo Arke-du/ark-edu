@@ -498,6 +498,7 @@
         width: 100%;
     }
 }
+.anos-avancado{background:#fff;border:1px solid #d9e5ed;border-radius:18px;margin:0 0 24px;padding:15px 20px}.anos-avancado>summary{font-weight:700;color:#124477;cursor:pointer;font-size:15px}.anos-avancado[open]>summary{margin-bottom:14px}.anos-avancado>.anos-config-grid{margin-top:16px}.anos-acoes form{display:inline-flex;margin:3px}.anos-avancado>p{font-size:13px;color:#64748b}
 </style>
 {% endblock %}
 
@@ -515,9 +516,7 @@
             <h1>Anos Letivos</h1>
 
             <p>
-                Abra novos períodos acadêmicos, consulte anos anteriores
-                e mantenha turmas, alunos e provas organizados sem misturar
-                os dados de cada ano.
+                Abra o próximo ano em poucos passos, faça a progressão dos estudantes e consulte o histórico preservado.
             </p>
         </div>
 
@@ -531,6 +530,7 @@
 
 
     <!-- CONFIGURAÇÕES DE ABERTURA AUTOMÁTICA -->
+    <details class="anos-avancado"><summary>Configurações avançadas de agendamento automático</summary><p>Opcional: use somente se desejar abrir anos automaticamente.</p>
     <div class="anos-config-grid">
         {% if cargo == "Administrador Geral" %}
         <form class="anos-config-card" action="{{ url_for('salvar_agendamento_global') }}" method="POST">
@@ -575,6 +575,7 @@
             <div class="anos-form-acoes"><button class="anos-btn-abrir" type="submit">Salvar configuração</button></div>
         </form>
     </div>
+    </details>
 
     <!-- =====================================================
          ABRIR NOVO ANO
@@ -588,8 +589,7 @@
                 <h2>Abrir novo ano letivo</h2>
 
                 <p>
-                    O ano ativo atual será encerrado e o novo ano
-                    passará a ser utilizado automaticamente.
+                    Escolha a instituição e o ano. As turmas e os estudantes podem ser preparados automaticamente.
                 </p>
             </div>
 
@@ -615,7 +615,7 @@
             action="{{ url_for('abrir_ano_letivo') }}"
             method="POST"
             id="formAbrirAnoLetivo"
-        >
+        ><input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}">
 
             <div class="anos-form-grid">
 
@@ -709,19 +709,13 @@
 
                 </label>
 
-                <div class="anos-opcao" style="cursor: default; opacity: .65;">
-
-                    <input type="checkbox" disabled>
-
+                <label class="anos-opcao">
+                    <input type="checkbox" name="promover_alunos" value="1" checked>
                     <span>
-                        <strong>Promover alunos</strong>
-                        <span>
-                            Os alunos não são copiados automaticamente. A matrícula
-                            do novo período será feita com segurança depois.
-                        </span>
+                        <strong>Fazer progressão dos estudantes</strong>
+                        <span>Cria matrículas para o novo ano: 5º → 6º, 9º → 1ª série, etc. Reprovados permanecem na série; a 3ª série do Ensino Médio não é promovida automaticamente. Confira os resultados antes de executar.</span>
                     </span>
-
-                </div>
+                </label>
 
                 <label class="anos-opcao">
 
@@ -977,13 +971,20 @@
 
                                     {% endif %}
 
-                                    {% if item["encerrado"] == 1 %}
+                                    {% if item['ativo'] == 1 and item['encerrado'] == 0 %}
+                                    <form action="{{ url_for('promover_alunos_ano_existente', ano_letivo_id=item['id']) }}" method="POST" onsubmit="return confirm('Conferiu as aprovações e reprovações? Executar progressão de estudantes para {{ item['ano'] }}? Matrículas já existentes serão preservadas.')">
+                                        <input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}">
+                                        <button type="submit" class="anos-btn-consultar">Fazer progressão</button>
+                                    </form>
+                                    {% endif %}
+
+                                    {% if item["ativo"] != 1 %}
                                     <form class="anos-reabrir-form" action="{{ url_for('reabrir_ano_letivo', ano_letivo_id=item['id']) }}" method="POST" onsubmit="return confirm('Deseja realmente reabrir o ano letivo {{ item['ano'] }}?');">
                                         <select name="modo" aria-label="Modo de reabertura">
                                             <option value="edicao">Reabrir para edição</option>
-                                            <option value="ativo">Reabrir e tornar ativo</option>
+                                            <option value="ativo">Ativar este ano</option>
                                         </select>
-                                        <button type="submit" class="anos-btn-reabrir">Reabrir</button>
+                                        <button type="submit" class="anos-btn-reabrir">Aplicar</button>
                                     </form>
                                     {% endif %}
 
