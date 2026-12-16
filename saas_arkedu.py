@@ -197,21 +197,67 @@ def _asaas_base_url():
     return 'https://api-sandbox.asaas.com/v3' if ambiente == 'sandbox' else 'https://api.asaas.com/v3'
 
 
-def _asaas_request(method, path, *, params=None, json_data=None, timeout=60):
+class AsaasApiError(RuntimeError):
+    """Erro de cobrança com orientação segura para a interface (sem dados sensíveis)."""
+    def __init__(self, mensagem, http_status=None, codigo='ASAAS'):
+        super().__init__(mensagem)
+        self.http_status = http_status
+        self.codigo = codigo
+
+
+def _asaas_configurado():
+    # Sem webhook autenticado não é seguro receber pagamentos em produção.
+    return bool((os.environ.get('ASAAS_API_KEY') or '').strip() and
+                (os.environ.get('ASAAS_WEBHOOK_TOKEN') or '').strip())
+
+
+def _asaas_request(method, path, *, params=None, json_data=None, timeout=30):
     api_key = (os.environ.get('ASAAS_API_KEY') or '').strip()
     if not api_key:
-        raise RuntimeError('ASAAS_API_KEY não configurada.')
-    headers = {'access_token': api_key, 'Content-Type': 'application/json', 'User-Agent': 'ARK-EDUS/1.0'}
-    resp = requests.request(method, f"{_asaas_base_url()}/{path.lstrip('/')}", headers=headers,
-                            params=params, json=json_data, timeout=timeout)
+        raise AsaasApiError('A integração de pagamentos não foi configurada. Contate o suporte.', codigo='CONFIG')
+    headers = {'access_token': api_key, 'Content-Type': 'application/json',
+               'Accept': 'application/json', 'User-Agent': 'ARK-EDUS/1.0'}
+    try:
+        resp = requests.request(method, f"{_asaas_base_url()}/{path.lstrip('/')}",
+                                headers=headers, params=params, json=json_data, timeout=timeout)
+    except requests.Timeout as exc:
+        raise AsaasApiError('O Asaas demorou para responder. Consulte sua assinatura antes de enviar novamente, para evitar cobrança duplicada.',
+                            codigo='TIMEOUT') from exc
+    except requests.RequestException as exc:
+        raise AsaasApiError('Não foi possível estabelecer comunicação com o Asaas. Tente mais tarde ou contate o suporte.',
+                            codigo='REDE') from exc
     try:
         data = resp.json()
     except ValueError:
-        data = {}
+        data = None
     if not resp.ok:
-        erros = data.get('errors') if isinstance(data, dict) else None
-        detalhe = '; '.join(str(e.get('description') or e.get('code') or e) for e in erros) if erros else (resp.text[:300] or f'HTTP {resp.status_code}')
-        raise RuntimeError(f'Asaas recusou a operação: {detalhe}')
+        status = resp.status_code
+        if status == 401:
+            mensagem = 'O Asaas recusou a chave de acesso. A administração precisa conferir a chave e o ambiente (Sandbox ou Produção).'
+        elif status == 403:
+            mensagem = 'O Asaas negou permissão para esta operação. A administração precisa conferir as permissões da chave de API.'
+        elif status == 404:
+            mensagem = 'O cadastro ou a assinatura não foi encontrado no Asaas. Confira se a chave corresponde ao ambiente utilizado.'
+        elif status == 429:
+            mensagem = 'O Asaas está limitando o número de solicitações. Aguarde antes de tentar novamente.'
+        elif status >= 500:
+            mensagem = 'O Asaas está temporariamente indisponível. Confira sua assinatura antes de reenviar a solicitação.'
+        elif status in (400, 422):
+            errors = data.get('errors', []) if isinstance(data, dict) else []
+            detalhes = ' '.join(str(e.get('description', '')) for e in errors if isinstance(e, dict)).lower()
+            if 'cpf' in detalhes or 'cnpj' in detalhes:
+                mensagem = 'O Asaas não aceitou o CPF informado. Verifique o CPF do titular.'
+            elif 'telefone' in detalhes or 'phone' in detalhes or 'celular' in detalhes:
+                mensagem = 'O Asaas não aceitou o telefone informado. Confira o DDD e o número.'
+            elif 'vencimento' in detalhes or 'duedate' in detalhes or 'nextduedate' in detalhes:
+                mensagem = 'O Asaas recusou a data de cobrança. Contate o suporte para conferir o agendamento.'
+            else:
+                mensagem = 'O Asaas recusou os dados da assinatura. Confira CPF e telefone; se persistir, contate o suporte.'
+        else:
+            mensagem = 'Não foi possível concluir a operação no Asaas. Contate o suporte se persistir.'
+        raise AsaasApiError(mensagem, http_status=status, codigo='HTTP')
+    if not isinstance(data, dict):
+        raise AsaasApiError('O Asaas retornou uma resposta inesperada. Consulte o suporte.', codigo='RESPOSTA')
     return data
 
 
@@ -254,6 +300,28 @@ def _asaas_criar_assinatura(assinatura_id, customer_id, metodo, vencimento):
         'description': 'ARK EDUS - Plano Professor',
         'externalReference': f'arkedu-assinatura-{assinatura_id}',
     })
+
+
+def _asaas_localizar_assinatura_pix(assinatura_id, customer_id):
+    """Recupera recorrência remota criada antes de uma falha/timeout local.
+
+    Evita uma segunda assinatura mensal ao repetir o envio do formulário.
+    """
+    ref = f'arkedu-assinatura-{assinatura_id}'
+    result = _asaas_request('GET', '/subscriptions', params={
+        'externalReference': ref, 'customer': customer_id, 'limit': 100})
+    itens = [item for item in (result.get('data') or [])
+             if item.get('externalReference') == ref and item.get('customer') == customer_id
+             and item.get('status') not in ('INACTIVE', 'EXPIRED', 'DELETED')]
+    if len(itens) > 1:
+        raise AsaasApiError('Foram encontradas várias assinaturas vinculadas a esta conta no Asaas. Contate o suporte antes de tentar novamente.',
+                            codigo='DUPLICIDADE')
+    if itens:
+        if itens[0].get('billingType') != 'PIX':
+            raise AsaasApiError('Existe uma assinatura ativa com outra forma de pagamento. Contate o suporte para evitar cobranças duplicadas.',
+                                codigo='METODO')
+        return itens[0]
+    return None
 
 
 def _asaas_criar_checkout_cartao(assinatura_id, customer_id, vencimento, callback_urls):
@@ -639,7 +707,7 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
         uid=session.get('cadastro_pagamento_usuario_id')
         if not uid: return redirect(url_for('cadastro_professor_autonomo',plano='professor'))
         return render_template('saas/checkout_professor.html', valor=39.90,
-            asaas_configurado=bool(os.environ.get('ASAAS_API_KEY')))
+            asaas_configurado=_asaas_configurado(), asaas_sandbox=_asaas_base_url().startswith('https://api-sandbox.asaas.com'))
 
     @app.route('/checkout/professor/aguardando', methods=['POST'])
     def checkout_aguardando():
@@ -649,6 +717,9 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
         metodo = (request.form.get('metodo_pagamento') or '').strip().lower()
         if metodo not in {'pix', 'credit_card'}:
             flash('Selecione uma forma de pagamento válida.', 'erro')
+            return redirect(url_for('checkout_professor'))
+        if not _asaas_configurado():
+            flash('Pagamentos indisponíveis: a administração precisa configurar a chave do Asaas e o token do webhook.', 'erro')
             return redirect(url_for('checkout_professor'))
         db = conectar_banco(); db.row_factory = sqlite3.Row; cur = db.cursor()
         try:
@@ -697,30 +768,46 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                 db.commit()
                 return redirect(link)
             sub_id = dados['gateway_subscription_id']
-            if not sub_id:
-                sub = _asaas_criar_assinatura(dados['id'],customer_id,metodo,vencimento)
-                sub_id = sub.get('id')
+            if sub_id:
+                sub = _asaas_request('PUT', f'/subscriptions/{sub_id}', json_data={
+                    'billingType': 'PIX', 'updatePendingPayments': True})
             else:
-                sub = _asaas_request('PUT',f'/subscriptions/{sub_id}',json_data={
-                    'billingType': 'PIX',
-                    'updatePendingPayments': True})
+                sub = _asaas_localizar_assinatura_pix(dados['id'], customer_id)
+                if not sub:
+                    sub = _asaas_criar_assinatura(dados['id'], customer_id, metodo, vencimento)
+                sub_id = sub.get('id')
             if not sub_id:
-                raise RuntimeError('O Asaas não confirmou a criação da assinatura.')
-            pagamento = _asaas_primeiro_pagamento(sub_id)
+                raise AsaasApiError('O Asaas não confirmou o identificador da assinatura. Contate o suporte.', codigo='RESPOSTA')
+            # Registre primeiro a recorrência: listar parcelas pode falhar quando
+            # o Asaas ainda não as gerou; isso não deve disparar outra assinatura.
             cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,
                 gateway_subscription_id=?,metodo_pagamento=?,renovacao_automatica=1,
                 plano_pos_teste='professor',proxima_cobranca=?,gateway_checkout_id=NULL,
                 checkout_status=NULL,atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
                 (customer_id,sub_id,metodo,sub.get('nextDueDate') or vencimento,dados['id']))
+            db.commit()
+            try:
+                pagamento = _asaas_primeiro_pagamento(sub_id)
+            except AsaasApiError:
+                app.logger.warning('Assinatura PIX criada, mas consulta inicial de cobranças indisponível. assinatura_id=%s', dados['id'])
+                pagamento = None
             _registrar_pagamento(cur,dados['id'],metodo,pagamento)
             reconcile(cur,dados['id'])
             db.commit()
             session.pop('cadastro_pagamento_usuario_id',None)
             flash('Teste gratuito ativo. A cobrança foi programada no Asaas.', 'sucesso')
             return redirect(url_for('login'))
+        except AsaasApiError as exc:
+            db.rollback()
+            app.logger.warning('Falha Asaas no cadastro do professor: tipo=%s http=%s assinatura_usuario=%s',
+                               exc.codigo, exc.http_status, uid)
+            flash(str(exc), 'erro')
+            return redirect(url_for('checkout_professor'))
         except Exception:
-            db.rollback(); app.logger.exception('Erro ao configurar plano Professor')
-            flash('Não foi possível concluir a configuração. Confira seus dados ou tente novamente.', 'erro')
+            db.rollback()
+            referencia = uuid.uuid4().hex[:8].upper()
+            app.logger.exception('Erro interno no checkout Professor. referencia=%s usuario_id=%s', referencia, uid)
+            flash(f'Não foi possível concluir a configuração por erro interno. Informe o código {referencia} ao suporte.', 'erro')
             return redirect(url_for('checkout_professor'))
         finally:
             db.close()
@@ -1044,7 +1131,8 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
             ).fetchone()
             return render_template('saas/minha_assinatura.html', assinatura=info, pagamentos=pagamentos,
                                    dados_cobranca=dados_cobranca,
-                                   asaas_configurado=bool(os.environ.get('ASAAS_API_KEY')))
+                                   asaas_configurado=_asaas_configurado(),
+                                   asaas_sandbox=_asaas_base_url().startswith('https://api-sandbox.asaas.com'))
         finally:
             db.close()
 
@@ -1142,6 +1230,9 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
         if metodo not in ('pix','credit_card'):
             flash('Escolha uma forma de pagamento válida.', 'erro')
             return redirect(url_for('minha_assinatura'))
+        if not _asaas_configurado():
+            flash('Pagamentos indisponíveis: a administração precisa configurar a chave do Asaas e o token do webhook.', 'erro')
+            return redirect(url_for('minha_assinatura'))
         db = conectar_banco(); db.row_factory = sqlite3.Row; cur = db.cursor()
         try:
             crypto = 'u.cpf_criptografado' if 'cpf_criptografado' in _cols(cur,'usuarios') else 'NULL'
@@ -1208,27 +1299,41 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                 _asaas_request('POST',f'/checkouts/{cid_atual}/cancel')
             if sub_id:
                 sub = _asaas_request('PUT',f'/subscriptions/{sub_id}',json_data={
-                    'billingType': 'PIX',
-                    'updatePendingPayments':True})
+                    'billingType': 'PIX', 'updatePendingPayments': True})
             else:
-                sub = _asaas_criar_assinatura(dados['id'],customer_id,metodo,vencimento)
+                sub = _asaas_localizar_assinatura_pix(dados['id'],customer_id)
+                if not sub:
+                    sub = _asaas_criar_assinatura(dados['id'],customer_id,metodo,vencimento)
                 sub_id = sub.get('id')
             if not sub_id:
-                raise RuntimeError('O Asaas não confirmou a assinatura.')
-            pg = _asaas_primeiro_pagamento(sub_id)
+                raise AsaasApiError('O Asaas não confirmou o identificador da assinatura. Contate o suporte.', codigo='RESPOSTA')
             cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,
                 gateway_subscription_id=?,gateway_checkout_id=NULL,checkout_status=NULL,
                 metodo_pagamento=?,renovacao_automatica=1,plano_pos_teste='professor',
                 proxima_cobranca=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
                 (customer_id,sub_id,metodo,sub.get('nextDueDate') or vencimento,dados['id']))
+            db.commit()
+            try:
+                pg = _asaas_primeiro_pagamento(sub_id)
+            except AsaasApiError:
+                app.logger.warning('Consulta da primeira cobrança PIX indisponível. assinatura_id=%s', dados['id'])
+                pg = None
             _registrar_pagamento(cur,dados['id'],metodo,pg)
             reconcile(cur,dados['id'])
             db.commit()
             flash('Forma de pagamento atualizada. O acesso pago depende da confirmação pelo Asaas.', 'sucesso')
             return redirect(url_for('minha_assinatura'))
+        except AsaasApiError as exc:
+            db.rollback()
+            app.logger.warning('Falha Asaas na mudança de método: tipo=%s http=%s usuario_id=%s',
+                               exc.codigo, exc.http_status, uid)
+            flash(str(exc), 'erro')
+            return redirect(url_for('minha_assinatura'))
         except Exception:
-            db.rollback(); app.logger.exception('Falha ao configurar forma de pagamento')
-            flash('Não foi possível configurar a cobrança. Confira os dados e tente novamente.', 'erro')
+            db.rollback()
+            referencia = uuid.uuid4().hex[:8].upper()
+            app.logger.exception('Erro interno na forma de pagamento. referencia=%s usuario_id=%s', referencia, uid)
+            flash(f'Não foi possível alterar a cobrança por erro interno. Informe o código {referencia} ao suporte.', 'erro')
             return redirect(url_for('minha_assinatura'))
         finally:
             db.close()

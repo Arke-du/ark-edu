@@ -6,13 +6,13 @@
 {% with msgs=get_flashed_messages(with_categories=true) %}{% for cat,msg in msgs %}<div class="flash">{{ msg }}</div>{% endfor %}{% endwith %}
 <h1>Plano Professor</h1><div class="value">R$ 39,90/mês</div>
 <div class="trial"><strong>7 dias grátis.</strong><br>Você não será cobrado hoje. A primeira cobrança será programada somente para o fim do período gratuito.</div>
-{% if asaas_configurado %}<p class="notice">Pagamento seguro processado pelo Asaas. Escolha como deseja pagar após os 7 dias grátis.</p>{% else %}<p class="notice"><strong>Integração aguardando credenciais.</strong><br>Configure <code>ASAAS_API_KEY</code> e <code>ASAAS_WEBHOOK_TOKEN</code> no Render.</p>{% endif %}
+{% if asaas_configurado %}<p class="notice">Pagamento seguro processado pelo Asaas. Escolha como deseja pagar após os 7 dias grátis.{% if asaas_sandbox %} <strong>Ambiente de testes (Sandbox): nenhuma cobrança real será realizada.</strong>{% endif %}</p>{% else %}<p class="notice"><strong>Integração indisponível.</strong> O administrador deve configurar a chave da API e o token de webhook do Asaas no Render.</p>{% endif %}
 <form method="post" action="{{ url_for('checkout_aguardando') }}" autocomplete="off">
 <input type="hidden" name="saas_csrf" value="{{ saas_csrf }}">
 <div class="field"><label for="metodo_pagamento">Método de pagamento</label><select id="metodo_pagamento" name="metodo_pagamento" required><option value="pix">PIX</option><option value="credit_card">Cartão de crédito</option></select></div>
 <div class="grid">
-  <div class="field"><label>CPF do titular</label><input name="billing_cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off"></div>
-  <div class="field"><label>Telefone com DDD</label><input name="billing_phone" inputmode="tel" maxlength="16" placeholder="(63) 99999-9999" autocomplete="tel"></div>
+  <div class="field"><label>CPF do titular</label><input name="billing_cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" required></div>
+  <div class="field"><label>Telefone com DDD</label><input name="billing_phone" inputmode="tel" maxlength="16" placeholder="(63) 99999-9999" autocomplete="tel" required></div>
 </div>
 <p class="small">Para cartão, você será direcionado à página segura do Asaas. A ARK EDUS nunca receberá o número ou CVV do seu cartão. As cobranças via PIX são geradas pelo Asaas.</p>
 <button class="btn" {% if not asaas_configurado %}disabled title="Configure o Asaas antes de continuar"{% endif %}>Ativar 7 dias grátis e agendar assinatura</button>
