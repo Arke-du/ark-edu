@@ -8,9 +8,12 @@ import os
 import sqlite3
 import uuid
 import re
+import secrets
+import hmac
 import requests
 from flask import flash, redirect, render_template, request, session, url_for, jsonify
 from werkzeug.security import generate_password_hash
+from services.asaas_billing import process_event, reconcile, paid_until, parse_date
 from lgpd_security import descriptografar_cpf, validar_cpf
 from services.plano_service import (
     obter_conta, assinatura_ativa, possui_recurso, motivo_recurso,
@@ -107,6 +110,10 @@ def migrar(conectar_banco):
         "plano_pos_teste": "TEXT DEFAULT 'gratuito'",
         "cancelamento_agendado": "INTEGER NOT NULL DEFAULT 0",
         "acesso_ate": "TEXT",
+        "pago_ate": "TEXT",
+        "gateway_checkout_id": "TEXT",
+        "checkout_status": "TEXT",
+        "checkout_expira_em": "TEXT",
     }.items():
         if col not in _cols(cur, "assinaturas_saas"):
             cur.execute(f"ALTER TABLE assinaturas_saas ADD COLUMN {col} {definition}")
@@ -118,6 +125,25 @@ def migrar(conectar_banco):
         if col not in _cols(cur, "pagamentos_saas"):
             cur.execute(f"ALTER TABLE pagamentos_saas ADD COLUMN {col} {definition}")
 
+    # Um pagamento e um webhook Asaas devem ser processados uma única vez.
+    # Bancos legados podem ter linhas duplicadas da mesma cobrança.
+    cur.execute("""DELETE FROM pagamentos_saas WHERE gateway_payment_id IS NOT NULL
+        AND id NOT IN (SELECT id FROM (
+            SELECT id, ROW_NUMBER() OVER (PARTITION BY gateway_payment_id ORDER BY
+                CASE lower(status) WHEN 'estornado' THEN 6 WHEN 'chargeback' THEN 5
+                  WHEN 'pago' THEN 4 WHEN 'recebido' THEN 4
+                  WHEN 'vencido' THEN 3 WHEN 'cancelado' THEN 2 ELSE 1 END DESC,
+                id DESC) AS ordem
+            FROM pagamentos_saas WHERE gateway_payment_id IS NOT NULL
+        ) WHERE ordem=1)""")
+    cur.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_pagamentos_asaas_gateway_id
+        ON pagamentos_saas(gateway_payment_id)""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS asaas_webhook_eventos (
+        event_id TEXT PRIMARY KEY, evento TEXT NOT NULL,
+        conciliado INTEGER NOT NULL DEFAULT 0, recebido_em TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE INDEX IF NOT EXISTS idx_assinatura_asaas_subscription
+        ON assinaturas_saas(gateway_subscription_id) WHERE gateway_subscription_id IS NOT NULL""")
     for col, definition in {
         "tipo_conta": "TEXT DEFAULT 'institucional'",
         "plano_codigo": "TEXT",
@@ -220,29 +246,79 @@ def _asaas_obter_ou_criar_cliente(usuario_id, nome, email, cpf, telefone, custom
     return _asaas_request('POST', '/customers', json_data=payload)['id']
 
 
-def _asaas_criar_assinatura(assinatura_id, customer_id, metodo, vencimento, cartao=None):
-    billing = {'pix':'PIX', 'boleto':'BOLETO', 'credit_card':'CREDIT_CARD'}[metodo]
-    payload = {
-        'customer': customer_id,
-        'billingType': billing,
-        'value': 39.90,
-        'nextDueDate': vencimento,
-        'cycle': 'MONTHLY',
+def _asaas_criar_assinatura(assinatura_id, customer_id, metodo, vencimento):
+    billing = {'pix':'PIX'}[metodo]  # Somente PIX nesta integração; cartão usa checkout hospedado.
+    return _asaas_request('POST', '/subscriptions', json_data={
+        'customer': customer_id, 'billingType': billing, 'value': 39.90,
+        'nextDueDate': vencimento, 'cycle': 'MONTHLY',
         'description': 'ARK EDUS - Plano Professor',
         'externalReference': f'arkedu-assinatura-{assinatura_id}',
-    }
-    if metodo == 'credit_card' and cartao:
-        payload.update(cartao)
-    return _asaas_request('POST', '/subscriptions', json_data=payload, timeout=65)
+    })
+
+
+def _asaas_criar_checkout_cartao(assinatura_id, customer_id, vencimento, callback_urls):
+    """Checkout hospedado: PAN, CVV e validade nunca chegam à ARK EDUS."""
+    data = _asaas_request('POST', '/checkouts', json_data={
+        'billingTypes': ['CREDIT_CARD'], 'chargeTypes': ['RECURRENT'],
+        'customer': customer_id, 'minutesToExpire': 60,
+        'externalReference': f'arkedu-assinatura-{assinatura_id}',
+        'callback': callback_urls,
+        'items': [{'name': 'ARK EDUS - Plano Professor',
+                   'description': 'Assinatura mensal', 'quantity': 1, 'value': 39.90}],
+        'subscription': {'cycle': 'MONTHLY', 'nextDueDate': (
+            (datetime.now(timezone.utc) + timedelta(minutes=30)).strftime('%Y-%m-%d %H:%M:%S')
+            if vencimento <= date.today().isoformat() else vencimento + ' 12:00:00')},
+    })
+    if not data.get('id'):
+        raise RuntimeError('O Asaas não retornou o identificador do checkout.')
+    return data['id'], data.get('link') or f"https://asaas.com/checkoutSession/show?id={data['id']}"
 
 
 def _asaas_primeiro_pagamento(subscription_id):
-    data = _asaas_request('GET', f'/subscriptions/{subscription_id}/payments', params={'limit': 1})
+    data = _asaas_request('GET', f'/subscriptions/{subscription_id}/payments', params={'limit': 100})
     itens = data.get('data') or []
+    itens.sort(key=lambda p: (p.get('dueDate') or '', p.get('id') or ''), reverse=True)
     return itens[0] if itens else None
+
+
+def _registrar_pagamento(cur, aid, metodo, payment):
+    if not payment or not payment.get('id'):
+        return
+    status = {'CONFIRMED':'pago','RECEIVED':'pago','OVERDUE':'vencido',
+              'REFUNDED':'estornado','DELETED':'cancelado'}.get(
+                  str(payment.get('status') or '').upper(), 'pendente')
+    cur.execute("""INSERT INTO pagamentos_saas
+        (assinatura_id,gateway,gateway_payment_id,forma_pagamento,valor,status,vencimento,invoice_url,bank_slip_url,pago_em)
+        VALUES(?,?,?,?,?,?,?,?,?,CASE WHEN ?='pago' THEN CURRENT_TIMESTAMP ELSE NULL END)
+        ON CONFLICT(gateway_payment_id) DO UPDATE SET
+        status=excluded.status, vencimento=excluded.vencimento,
+        invoice_url=excluded.invoice_url, bank_slip_url=excluded.bank_slip_url,
+        pago_em=CASE WHEN excluded.status='pago' THEN COALESCE(pagamentos_saas.pago_em,CURRENT_TIMESTAMP)
+                     ELSE NULL END""",
+        (aid,'asaas',payment['id'],metodo,float(payment.get('value') or 39.90),status,
+         payment.get('dueDate'),payment.get('invoiceUrl'),payment.get('bankSlipUrl'),status))
 
 def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
     migrar(conectar_banco)
+
+    def csrf_token():
+        if 'saas_csrf' not in session:
+            session['saas_csrf'] = secrets.token_urlsafe(32)
+        return session['saas_csrf']
+
+    @app.before_request
+    def proteger_operacoes_financeiras():
+        protegidas = {
+            'cadastro_professor_autonomo', 'checkout_aguardando',
+            'configurar_forma_pagamento', 'cancelar_minha_assinatura',
+            'gestao_cortesias', 'gestao_assinaturas', 'excluir_cortesia',
+            'upgrade_plano_professor',
+        }
+        if request.method == 'POST' and request.endpoint in protegidas:
+            correto = session.get('saas_csrf') or ''
+            recebido = request.form.get('saas_csrf') or ''
+            if not correto or not hmac.compare_digest(correto, recebido):
+                return 'Formulário expirado. Atualize a página e tente novamente.', 400
 
     def atualizar_teste_expirado(usuario_id):
         """Converte automaticamente o teste vencido em Plano Gratuito."""
@@ -276,6 +352,8 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                 cur.execute("UPDATE usuarios SET plano_codigo='professor', assinatura_status='pendente' WHERE id=?", (usuario_id,))
                 if row['escola_id']:
                     cur.execute("UPDATE escolas SET plano_codigo='professor' WHERE id=?", (row['escola_id'],))
+                if cur.execute("SELECT 1 FROM pagamentos_saas WHERE assinatura_id=? AND status='pago' LIMIT 1", (row['id'],)).fetchone():
+                    reconcile(cur, row['id'])
             else:
                 cur.execute("""UPDATE assinaturas_saas
                     SET plano_codigo='gratuito', status='gratuita', gateway='gratuito',
@@ -312,7 +390,8 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                 return
             if row['tipo_conta_atual'] == 'autonomo':
                 cur.execute("""UPDATE assinaturas_saas SET plano_codigo='gratuito',status='gratuita',
-                    gateway='gratuito',gateway_subscription_id=NULL,metodo_pagamento=NULL,
+                    gateway='gratuito',gateway_subscription_id=NULL,gateway_checkout_id=NULL,
+                    checkout_status=NULL,metodo_pagamento=NULL,
                     proxima_cobranca=NULL,cancelamento_agendado=0,atualizado_em=CURRENT_TIMESTAMP
                     WHERE id=?""", (row['id'],))
                 cur.execute("UPDATE usuarios SET plano_codigo='gratuito',assinatura_status='gratuita' WHERE id=?", (row['usuario_id'],))
@@ -328,9 +407,32 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
         finally:
             db.close()
 
+    def atualizar_acesso_vencido(usuario_id):
+        if not usuario_id:
+            return
+        db = conectar_banco(); db.row_factory = sqlite3.Row
+        try:
+            row = db.execute("""SELECT id, pago_ate FROM assinaturas_saas
+                WHERE usuario_id=? AND gateway='asaas' AND status='ativa'
+                    AND COALESCE(cancelamento_agendado,0)=0
+                ORDER BY id DESC LIMIT 1""", (usuario_id,)).fetchone()
+            if row:
+                vencido = row['pago_ate'] and parse_date(row['pago_ate']) <= date.today()
+                legado = not row['pago_ate'] and db.execute(
+                    "SELECT 1 FROM pagamentos_saas WHERE assinatura_id=? AND status='pago' LIMIT 1",
+                    (row['id'],)).fetchone()
+                if vencido or legado:
+                    reconcile(db.cursor(), row['id'])
+                    db.commit()
+        except Exception:
+            db.rollback(); app.logger.exception('Erro ao conferir vencimento da assinatura')
+        finally:
+            db.close()
+
     def assinatura_usuario(usuario_id):
         atualizar_teste_expirado(usuario_id)
         atualizar_cancelamento_agendado(usuario_id)
+        atualizar_acesso_vencido(usuario_id)
         return obter_conta(conectar_banco, usuario_id)
 
     def garantir_workspace_autonomo(usuario_id):
@@ -461,6 +563,7 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
             'conta_isenta': isencao_vigente(info),
             'conta_em_teste': teste_vigente(info),
             'dias_teste_restantes': dias_restantes_teste(info),
+            'saas_csrf': csrf_token(),
         }
 
     @app.route('/assinatura/planos')
@@ -540,124 +643,118 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
 
     @app.route('/checkout/professor/aguardando', methods=['POST'])
     def checkout_aguardando():
-        uid=session.get('cadastro_pagamento_usuario_id')
+        uid = session.get('cadastro_pagamento_usuario_id')
         if not uid:
-            return redirect(url_for('cadastro_professor_autonomo', plano='professor'))
-        metodo=(request.form.get('metodo_pagamento') or 'pix').strip().lower()
-        if metodo not in {'pix','boleto','credit_card'}:
-            metodo='pix'
-        db=conectar_banco(); db.row_factory=sqlite3.Row; cur=db.cursor()
+            return redirect(url_for('login'))
+        metodo = (request.form.get('metodo_pagamento') or '').strip().lower()
+        if metodo not in {'pix', 'credit_card'}:
+            flash('Selecione uma forma de pagamento válida.', 'erro')
+            return redirect(url_for('checkout_professor'))
+        db = conectar_banco(); db.row_factory = sqlite3.Row; cur = db.cursor()
         try:
-            colunas_usuario = _cols(cur, 'usuarios')
-            cpf_crypto_select = 'u.cpf_criptografado' if 'cpf_criptografado' in colunas_usuario else 'NULL'
-            dados=cur.execute(f"""SELECT u.id,u.nome,u.email,u.cpf,u.telefone,
-                {cpf_crypto_select} AS cpf_criptografado,a.*
+            crypto = 'u.cpf_criptografado' if 'cpf_criptografado' in _cols(cur,'usuarios') else 'NULL'
+            dados = cur.execute(f"""SELECT u.id AS usuario_id,u.nome,u.email,u.cpf,u.telefone,
+                {crypto} AS cpf_criptografado,a.*
                 FROM usuarios u JOIN assinaturas_saas a ON a.usuario_id=u.id
-                WHERE u.id=? ORDER BY a.id DESC LIMIT 1""",(uid,)).fetchone()
+                WHERE u.id=? ORDER BY a.id DESC LIMIT 1""", (uid,)).fetchone()
             if not dados:
-                raise RuntimeError('Assinatura não encontrada para este cadastro.')
+                raise RuntimeError('Assinatura não encontrada.')
             cpf_salvo = descriptografar_cpf(dados['cpf_criptografado']) if dados['cpf_criptografado'] else None
-            cpf_cobranca = _somente_digitos(cpf_salvo or dados['cpf'])
-            telefone_cobranca = _somente_digitos(dados['telefone'])
-            if not cpf_cobranca or not validar_cpf(cpf_cobranca):
-                flash('Informe um CPF válido no cadastro para configurar o pagamento.', 'erro')
+            cpf_cobranca = _somente_digitos(request.form.get('billing_cpf') or cpf_salvo or dados['cpf'])
+            telefone_cobranca = _somente_digitos(request.form.get('billing_phone') or dados['telefone'])
+            if not validar_cpf(cpf_cobranca) or len(telefone_cobranca) not in (10,11):
+                flash('Informe CPF válido e telefone com DDD para configurar a cobrança.', 'erro')
                 return redirect(url_for('checkout_professor'))
-            if not telefone_cobranca:
-                flash('Informe um telefone no cadastro para configurar o pagamento.', 'erro')
-                return redirect(url_for('checkout_professor'))
-            vencimento=str(dados['teste_fim'])[:10]
-            customer_id=_asaas_obter_ou_criar_cliente(uid,dados['nome'],dados['email'],cpf_cobranca,telefone_cobranca,dados['gateway_customer_id'])
-            cartao=None
+            cur.execute('UPDATE usuarios SET cpf=?,telefone=? WHERE id=?',
+                        (cpf_cobranca,telefone_cobranca,uid))
+            vencimento = str(dados['teste_fim'] or '')[:10]
+            if not vencimento or vencimento < date.today().isoformat():
+                vencimento = date.today().isoformat()
+            customer_id = _asaas_obter_ou_criar_cliente(uid,dados['nome'],dados['email'],
+                                                        cpf_cobranca,telefone_cobranca,dados['gateway_customer_id'])
             if metodo == 'credit_card':
-                cartao={
-                    'creditCard': {
-                        'holderName': (request.form.get('card_holder_name') or '').strip(),
-                        'number': _somente_digitos(request.form.get('card_number')),
-                        'expiryMonth': (request.form.get('card_expiry_month') or '').strip(),
-                        'expiryYear': (request.form.get('card_expiry_year') or '').strip(),
-                        'ccv': _somente_digitos(request.form.get('card_ccv')),
-                    },
-                    'creditCardHolderInfo': {
-                        'name': (request.form.get('holder_name') or dados['nome'] or '').strip(),
-                        'email': dados['email'],
-                        'cpfCnpj': cpf_cobranca,
-                        'postalCode': _somente_digitos(request.form.get('postal_code')),
-                        'addressNumber': (request.form.get('address_number') or '').strip(),
-                        'phone': telefone_cobranca,
-                        'mobilePhone': telefone_cobranca,
-                    },
-                    'remoteIp': request.headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip(),
-                }
-                obrigatorios=[cartao['creditCard']['holderName'],cartao['creditCard']['number'],cartao['creditCard']['expiryMonth'],cartao['creditCard']['expiryYear'],cartao['creditCard']['ccv'],cartao['creditCardHolderInfo']['cpfCnpj'],cartao['creditCardHolderInfo']['postalCode'],cartao['creditCardHolderInfo']['addressNumber']]
-                if not all(obrigatorios):
-                    flash('Preencha todos os dados do cartão e do endereço do titular.','erro')
-                    return redirect(url_for('checkout_professor'))
-            sub_id=dados['gateway_subscription_id']
+                if dados['gateway_checkout_id'] and dados['checkout_status'] in ('aguardando','pago'):
+                    # Reaproveita a jornada enquanto não expirada para evitar duplicidade.
+                    expira = dados['checkout_expira_em'] or ''
+                    if expira and expira > datetime.now(timezone.utc).isoformat():
+                        db.commit()
+                        return redirect(f"https://asaas.com/checkoutSession/show?id={dados['gateway_checkout_id']}")
+                urls = {'successUrl': url_for('retorno_checkout_professor', situacao='sucesso', _external=True, _scheme='https'),
+                        'cancelUrl': url_for('retorno_checkout_professor', situacao='cancelado', _external=True, _scheme='https'),
+                        'expiredUrl': url_for('retorno_checkout_professor', situacao='expirado', _external=True, _scheme='https')}
+                cid, link = _asaas_criar_checkout_cartao(dados['id'],customer_id,vencimento,urls)
+                try:
+                    if dados['gateway_subscription_id']:
+                        _asaas_request('DELETE', f"/subscriptions/{dados['gateway_subscription_id']}")
+                except Exception:
+                    _asaas_request('POST', f'/checkouts/{cid}/cancel')
+                    raise
+                cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,
+                    gateway_subscription_id=NULL,gateway_checkout_id=?,checkout_status='aguardando',checkout_expira_em=?,
+                    metodo_pagamento='credit_card',plano_pos_teste='professor',proxima_cobranca=?,
+                    atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
+                    (customer_id,cid,(datetime.now(timezone.utc)+timedelta(minutes=60)).isoformat(),vencimento,dados['id']))
+                db.commit()
+                return redirect(link)
+            sub_id = dados['gateway_subscription_id']
             if not sub_id:
-                sub=_asaas_criar_assinatura(dados['id'],customer_id,metodo,vencimento,cartao)
-                sub_id=sub.get('id')
-            pg=_asaas_primeiro_pagamento(sub_id) if sub_id else None
-            cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,gateway_subscription_id=?,
-                metodo_pagamento=?,renovacao_automatica=1,plano_pos_teste='professor',proxima_cobranca=?,
-                observacao_cobranca=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
-                (customer_id,sub_id,metodo,vencimento,'Primeira cobrança agendada para após os 7 dias grátis.',dados['id']))
-            if pg:
-                cur.execute("""INSERT INTO pagamentos_saas(assinatura_id,gateway,gateway_payment_id,forma_pagamento,valor,status,vencimento,invoice_url,bank_slip_url)
-                    VALUES(?,?,?,?,?,?,?,?,?)
-                    ON CONFLICT DO NOTHING""",(dados['id'],'asaas',pg.get('id'),metodo,float(pg.get('value') or 39.90),str(pg.get('status') or 'PENDING').lower(),pg.get('dueDate') or vencimento,pg.get('invoiceUrl'),pg.get('bankSlipUrl')))
+                sub = _asaas_criar_assinatura(dados['id'],customer_id,metodo,vencimento)
+                sub_id = sub.get('id')
+            else:
+                sub = _asaas_request('PUT',f'/subscriptions/{sub_id}',json_data={
+                    'billingType': 'PIX',
+                    'updatePendingPayments': True})
+            if not sub_id:
+                raise RuntimeError('O Asaas não confirmou a criação da assinatura.')
+            pagamento = _asaas_primeiro_pagamento(sub_id)
+            cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,
+                gateway_subscription_id=?,metodo_pagamento=?,renovacao_automatica=1,
+                plano_pos_teste='professor',proxima_cobranca=?,gateway_checkout_id=NULL,
+                checkout_status=NULL,atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
+                (customer_id,sub_id,metodo,sub.get('nextDueDate') or vencimento,dados['id']))
+            _registrar_pagamento(cur,dados['id'],metodo,pagamento)
+            reconcile(cur,dados['id'])
             db.commit()
             session.pop('cadastro_pagamento_usuario_id',None)
-            flash('Tudo certo! Seus 7 dias grátis estão ativos. A primeira cobrança do Plano Professor ficou agendada para o fim do teste.','sucesso')
+            flash('Teste gratuito ativo. A cobrança foi programada no Asaas.', 'sucesso')
             return redirect(url_for('login'))
-        except Exception as e:
-            db.rollback(); app.logger.exception('Erro ao configurar assinatura Asaas')
-            flash(f'Seu teste gratuito continua ativo, mas não foi possível configurar a cobrança: {e}','erro')
+        except Exception:
+            db.rollback(); app.logger.exception('Erro ao configurar plano Professor')
+            flash('Não foi possível concluir a configuração. Confira seus dados ou tente novamente.', 'erro')
             return redirect(url_for('checkout_professor'))
         finally:
             db.close()
 
+    @app.route('/checkout/professor/retorno/<situacao>')
+    def retorno_checkout_professor(situacao):
+        # Redirect do navegador NÃO libera o plano. Somente o webhook do Asaas.
+        return render_template('saas/retorno_checkout.html', situacao=situacao)
+
     @app.route('/api/asaas/webhook', methods=['POST'])
     def asaas_webhook():
-        token=(os.environ.get('ASAAS_WEBHOOK_TOKEN') or '').strip()
+        token = (os.environ.get('ASAAS_WEBHOOK_TOKEN') or '').strip()
         if not token:
-            app.logger.error('Webhook Asaas chamado sem ASAAS_WEBHOOK_TOKEN configurado')
-            return jsonify({'erro':'webhook não configurado'}),503
-        if request.headers.get('asaas-access-token') != token:
-            return jsonify({'erro':'não autorizado'}),401
-        data=request.get_json(silent=True) or {}; payment=data.get('payment') or {}
-        event=str(data.get('event',''))
-        ext=str(payment.get('id','')); customer=str(payment.get('customer',''))
-        if event not in {'PAYMENT_CREATED','PAYMENT_RECEIVED','PAYMENT_CONFIRMED','PAYMENT_OVERDUE','PAYMENT_DELETED','PAYMENT_REFUNDED'}:
-            return jsonify({'ok':True})
-        db=conectar_banco(); cur=db.cursor()
+            app.logger.error('ASAAS_WEBHOOK_TOKEN ausente')
+            return jsonify({'erro':'webhook não configurado'}), 503
+        if not hmac.compare_digest(request.headers.get('asaas-access-token',''), token):
+            return jsonify({'erro':'não autorizado'}), 401
+        if request.content_length and request.content_length > 200_000:
+            return jsonify({'erro':'requisição excessiva'}), 413
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({'erro':'formato inválido'}), 400
+        db = conectar_banco(); db.row_factory = sqlite3.Row
         try:
-            row=None
-            subscription=str(payment.get('subscription') or '')
-            if ext:
-                row=cur.execute("SELECT assinatura_id FROM pagamentos_saas WHERE gateway_payment_id=?",(ext,)).fetchone()
-            if not row and subscription:
-                row=cur.execute("SELECT id FROM assinaturas_saas WHERE gateway_subscription_id=? ORDER BY id DESC LIMIT 1",(subscription,)).fetchone()
-            if not row and customer:
-                row=cur.execute("SELECT id FROM assinaturas_saas WHERE gateway_customer_id=? ORDER BY id DESC LIMIT 1",(customer,)).fetchone()
-            if row:
-                aid=row[0]
-                forma={'PIX':'pix','BOLETO':'boleto','CREDIT_CARD':'credit_card'}.get(str(payment.get('billingType') or '').upper())
-                status_pg={'PAYMENT_CREATED':'pendente','PAYMENT_RECEIVED':'pago','PAYMENT_CONFIRMED':'pago','PAYMENT_OVERDUE':'vencido','PAYMENT_DELETED':'cancelado','PAYMENT_REFUNDED':'estornado'}.get(event,'pendente')
-                existente=cur.execute("SELECT id FROM pagamentos_saas WHERE gateway_payment_id=?",(ext,)).fetchone() if ext else None
-                if existente:
-                    cur.execute("UPDATE pagamentos_saas SET status=?,forma_pagamento=COALESCE(?,forma_pagamento),vencimento=COALESCE(?,vencimento),pago_em=CASE WHEN ?='pago' THEN COALESCE(pago_em,CURRENT_TIMESTAMP) ELSE pago_em END WHERE id=?",(status_pg,forma,payment.get('dueDate'),status_pg,existente[0]))
-                elif ext:
-                    cur.execute("INSERT INTO pagamentos_saas(assinatura_id,gateway,gateway_payment_id,forma_pagamento,valor,status,vencimento,invoice_url,bank_slip_url,pago_em) VALUES(?,?,?,?,?,?,?,?,?,CASE WHEN ?='pago' THEN CURRENT_TIMESTAMP ELSE NULL END)",(aid,'asaas',ext,forma,float(payment.get('value') or 0),status_pg,payment.get('dueDate'),payment.get('invoiceUrl'),payment.get('bankSlipUrl'),status_pg))
-                if event in {'PAYMENT_RECEIVED','PAYMENT_CONFIRMED'}:
-                    cur.execute("UPDATE assinaturas_saas SET status='ativa',plano_codigo='professor',atualizado_em=CURRENT_TIMESTAMP WHERE id=?",(aid,))
-                    cur.execute("UPDATE usuarios SET plano_codigo='professor',assinatura_status='ativa' WHERE id=(SELECT usuario_id FROM assinaturas_saas WHERE id=?)",(aid,))
-                    cur.execute("UPDATE escolas SET plano_codigo='professor' WHERE id=(SELECT escola_id FROM assinaturas_saas WHERE id=?)",(aid,))
-                elif event == 'PAYMENT_OVERDUE':
-                    cur.execute("UPDATE assinaturas_saas SET status='pendente',atualizado_em=CURRENT_TIMESTAMP WHERE id=? AND status!='trial'",(aid,))
-                    cur.execute("UPDATE usuarios SET assinatura_status='pendente' WHERE id=(SELECT usuario_id FROM assinaturas_saas WHERE id=?) AND assinatura_status!='trial'",(aid,))
-                db.commit()
-            return jsonify({'ok':True})
-        finally: db.close()
+            conciliado = process_event(db, payload)
+            return jsonify({'ok':True,'conciliado':conciliado})
+        except ValueError:
+            db.rollback()
+            return jsonify({'erro':'evento inválido'}), 400
+        except Exception:
+            db.rollback(); app.logger.exception('Falha na conciliação de webhook Asaas')
+            return jsonify({'erro':'falha ao processar o evento'}), 500
+        finally:
+            db.close()
 
     @app.route('/gestao/cortesias', methods=['GET', 'POST'])
     def gestao_cortesias():
@@ -788,14 +885,23 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                     flash('Acesso da assinatura ativado.', 'sucesso')
 
                 elif acao == 'suspender':
-                    cur.execute("UPDATE assinaturas_saas SET status='pendente', atualizado_em=CURRENT_TIMESTAMP WHERE id=?", (assinatura_id,))
+                    # Suspensão administrativa não pode ser revertida por webhook.
+                    cur.execute("UPDATE assinaturas_saas SET status='suspensa', atualizado_em=CURRENT_TIMESTAMP WHERE id=?", (assinatura_id,))
                     if assinatura['tipo_conta_atual'] == 'autonomo':
-                        cur.execute("UPDATE usuarios SET assinatura_status='pendente' WHERE id=?", (assinatura['usuario_id'],))
+                        cur.execute("UPDATE usuarios SET assinatura_status='suspensa' WHERE id=?", (assinatura['usuario_id'],))
                     else:
-                        cur.execute("UPDATE usuarios SET assinatura_status='pendente' WHERE escola_id=?", (assinatura['escola_id'],))
+                        cur.execute("UPDATE usuarios SET assinatura_status='suspensa' WHERE escola_id=?", (assinatura['escola_id'],))
                     flash('Acesso suspenso. A cobrança no gateway não foi cancelada.', 'sucesso')
 
                 elif acao == 'cancelar':
+                    checkout_id = (assinatura['gateway_checkout_id'] or '').strip()
+                    if checkout_id and assinatura['checkout_status'] == 'aguardando':
+                        try:
+                            _asaas_request('POST', f'/checkouts/{checkout_id}/cancel')
+                        except Exception:
+                            db.rollback()
+                            flash('Não foi possível cancelar o checkout no Asaas.', 'erro')
+                            return redirect(url_for('gestao_assinaturas'))
                     gateway_subscription_id = (assinatura['gateway_subscription_id'] or '').strip()
                     if gateway_subscription_id and (assinatura['gateway'] or '').lower() == 'asaas':
                         try:
@@ -825,9 +931,12 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
 
                     # Ao mover uma assinatura Asaas do Professor para o Gratuito,
                     # cancela também a recorrência para não continuar cobrando.
-                    if novo_plano == 'gratuito' and (assinatura['gateway'] or '').lower() == 'asaas' and assinatura['gateway_subscription_id']:
+                    if novo_plano == 'gratuito' and (assinatura['gateway'] or '').lower() == 'asaas':
                         try:
-                            _asaas_request('DELETE', f"/subscriptions/{assinatura['gateway_subscription_id']}")
+                            if assinatura['gateway_checkout_id'] and assinatura['checkout_status'] == 'aguardando':
+                                _asaas_request('POST', f"/checkouts/{assinatura['gateway_checkout_id']}/cancel")
+                            if assinatura['gateway_subscription_id']:
+                                _asaas_request('DELETE', f"/subscriptions/{assinatura['gateway_subscription_id']}")
                         except Exception as e:
                             db.rollback()
                             flash(f'Não foi possível cancelar a recorrência no Asaas: {e}', 'erro')
@@ -963,20 +1072,30 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                 flash('O cancelamento desta assinatura já está agendado.', 'aviso')
                 return redirect(url_for('minha_assinatura'))
 
-            # Durante o teste, o acesso permanece até o fim dos 7 dias. Em uma
-            # assinatura paga, a próxima cobrança representa o fim do período atual.
-            acesso_ate = (str(a['teste_fim'] or '')[:10] if (a['status'] or '').lower()=='trial'
-                          else str(a['proxima_cobranca'] or '')[:10])
-            if not acesso_ate:
-                acesso_ate = date.today().isoformat()
+            # O direito de acesso depende de dias comprovadamente pagos, não de
+            # um vencimento desatualizado em proxima_cobranca.
+            data_paga = paid_until(cur, a['id'])
+            data_trial = parse_date(a['teste_fim']) if a['status'] == 'trial' else None
+            direito = max((d for d in (data_paga, data_trial) if d), default=None)
+            acesso_ate = direito.isoformat() if direito and direito > date.today() else date.today().isoformat()
 
-            sub_id=(a['gateway_subscription_id'] or '').strip()
-            if sub_id and (a['gateway'] or '').lower()=='asaas':
+            # Cancela também um Checkout ainda aberto: ele não poderá criar uma
+            # assinatura nova depois da solicitação de cancelamento.
+            checkout_id = (a['gateway_checkout_id'] or '').strip()
+            if checkout_id and a['checkout_status'] == 'aguardando':
+                try:
+                    _asaas_request('POST', f'/checkouts/{checkout_id}/cancel')
+                except Exception:
+                    db.rollback()
+                    flash('Não foi possível cancelar o checkout no Asaas.', 'erro')
+                    return redirect(url_for('minha_assinatura'))
+            sub_id = (a['gateway_subscription_id'] or '').strip()
+            if sub_id and (a['gateway'] or '').lower() == 'asaas':
                 try:
                     _asaas_request('DELETE', f'/subscriptions/{sub_id}')
-                except Exception as e:
+                except Exception:
                     db.rollback()
-                    flash(f'Não foi possível cancelar a renovação no Asaas: {e}', 'erro')
+                    flash('Não foi possível cancelar a renovação no Asaas.', 'erro')
                     return redirect(url_for('minha_assinatura'))
 
             cur.execute("""UPDATE assinaturas_saas SET renovacao_automatica=0,cancelamento_agendado=1,
@@ -993,146 +1112,123 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
         finally:
             db.close()
 
-    @app.route('/minha-assinatura/forma-pagamento', methods=['POST'])
-    def configurar_forma_pagamento():
-        """Permite ao assinante escolher ou trocar a forma de pagamento no Asaas.
-
-        Durante o trial a assinatura continua liberada e a cobrança permanece
-        com vencimento no final dos 7 dias. Dados de cartão são enviados ao
-        Asaas e nunca são persistidos no banco da ARK EDUS.
-        """
+    @app.route('/minha-assinatura/upgrade', methods=['POST'])
+    def upgrade_plano_professor():
         uid = session.get('usuario_id')
         if not uid:
             return redirect(url_for('login'))
+        db = conectar_banco(); db.row_factory = sqlite3.Row
+        try:
+            a = db.execute("""SELECT a.id,a.plano_codigo,u.tipo_conta
+                FROM assinaturas_saas a JOIN usuarios u ON u.id=a.usuario_id
+                WHERE u.id=? ORDER BY a.id DESC LIMIT 1""", (uid,)).fetchone()
+            if not a or a['tipo_conta'] != 'autonomo':
+                flash('Esta contratação é exclusiva de professores autônomos.', 'erro')
+            elif a['plano_codigo'] == 'gratuito':
+                db.execute("UPDATE assinaturas_saas SET plano_pos_teste='professor' WHERE id=?", (a['id'],))
+                db.commit()
+                flash('Escolha a forma de pagamento para contratar o Plano Professor.', 'sucesso')
+            return redirect(url_for('minha_assinatura'))
+        finally:
+            db.close()
 
+    @app.route('/minha-assinatura/forma-pagamento', methods=['POST'])
+    def configurar_forma_pagamento():
+        """Configura cobrança sem receber número, validade nem CVV do cartão."""
+        uid = session.get('usuario_id')
+        if not uid:
+            return redirect(url_for('login'))
         metodo = (request.form.get('metodo_pagamento') or '').strip().lower()
-        if metodo not in {'pix', 'boleto', 'credit_card'}:
+        if metodo not in ('pix','credit_card'):
             flash('Escolha uma forma de pagamento válida.', 'erro')
             return redirect(url_for('minha_assinatura'))
-
         db = conectar_banco(); db.row_factory = sqlite3.Row; cur = db.cursor()
         try:
-            colunas_usuario = _cols(cur, 'usuarios')
-            cpf_crypto_select = 'u.cpf_criptografado' if 'cpf_criptografado' in colunas_usuario else 'NULL'
+            crypto = 'u.cpf_criptografado' if 'cpf_criptografado' in _cols(cur,'usuarios') else 'NULL'
             dados = cur.execute(f"""SELECT u.id AS usuario_id,u.nome,u.email,u.cpf,u.telefone,
-                {cpf_crypto_select} AS cpf_criptografado,a.*
+                {crypto} AS cpf_criptografado,a.*
                 FROM usuarios u JOIN assinaturas_saas a ON a.usuario_id=u.id
                 WHERE u.id=? ORDER BY a.id DESC LIMIT 1""", (uid,)).fetchone()
             if not dados:
                 raise RuntimeError('Assinatura não encontrada.')
-            if int(dados['isento'] or 0) == 1:
-                flash('Esta conta está coberta por cortesia e não precisa configurar cobrança.', 'aviso')
+            if dados['isento'] or dados['cancelamento_agendado']:
+                flash('A assinatura possui cortesia ou cancelamento agendado.', 'erro')
                 return redirect(url_for('minha_assinatura'))
-
-            # A configuração de cobrança está disponível para o Plano Professor
-            # e também durante o trial quando o plano escolhido após o teste é Professor.
-            if (dados['plano_codigo'] or '').lower() != 'professor' and (dados['plano_pos_teste'] or '').lower() != 'professor':
-                flash('Escolha o Plano Professor antes de configurar uma forma de pagamento.', 'aviso')
-                return redirect(url_for('pagina_planos'))
-
-            # Dados de cobrança são solicitados apenas quando o assinante
-            # configura o pagamento. Isso mantém o cadastro gratuito simples.
+            if dados['plano_codigo'] != 'professor' and dados['plano_pos_teste'] != 'professor':
+                flash('Selecione primeiro o Plano Professor.', 'aviso')
+                return redirect(url_for('minha_assinatura'))
             cpf_form = _somente_digitos(request.form.get('billing_cpf'))
             telefone_form = _somente_digitos(request.form.get('billing_phone'))
             cpf_salvo = descriptografar_cpf(dados['cpf_criptografado']) if dados['cpf_criptografado'] else None
-            cpf_cobranca = cpf_form or _somente_digitos(cpf_salvo)
+            cpf_cobranca = cpf_form or _somente_digitos(cpf_salvo or dados['cpf'])
             telefone_cobranca = telefone_form or _somente_digitos(dados['telefone'])
-
-            if not cpf_cobranca:
-                flash('Informe o CPF do titular para configurar a cobrança no Asaas.', 'erro')
+            if not validar_cpf(cpf_cobranca) or len(telefone_cobranca) not in (10,11):
+                flash('Informe CPF válido e telefone com DDD.', 'erro')
                 return redirect(url_for('minha_assinatura'))
-            if not validar_cpf(cpf_cobranca):
-                flash('Informe um CPF válido para configurar a cobrança.', 'erro')
-                return redirect(url_for('minha_assinatura'))
-            if not telefone_cobranca:
-                flash('Informe um telefone para os dados de cobrança.', 'erro')
-                return redirect(url_for('minha_assinatura'))
-
-            # Persiste os dados na conta. O gatilho LGPD já existente protege o
-            # CPF no banco (máscara + criptografia) sem armazená-lo em texto puro.
             if cpf_form or telefone_form:
-                cur.execute('UPDATE usuarios SET cpf=?, telefone=? WHERE id=?',
-                            (cpf_cobranca, telefone_cobranca, uid))
-
-            vencimento = (dados['proxima_cobranca'] or str(dados['teste_fim'] or '')[:10] or date.today().isoformat())[:10]
-            customer_id = _asaas_obter_ou_criar_cliente(
-                uid, dados['nome'], dados['email'], cpf_cobranca, telefone_cobranca, dados['gateway_customer_id']
-            )
-
-            cartao = None
+                cur.execute('UPDATE usuarios SET cpf=?,telefone=? WHERE id=?',
+                            (cpf_cobranca,telefone_cobranca,uid))
+            # Preserva a próxima data contratada em trocas de método. Usuários
+            # que vêm do plano grátis devem iniciar a cobrança hoje.
+            vencimento = (str(dados['teste_fim'] or '')[:10]
+                          if dados['status']=='trial'
+                          else str(dados['proxima_cobranca'] or '')[:10])
+            if not vencimento or vencimento < date.today().isoformat():
+                vencimento = date.today().isoformat()
+            customer_id = _asaas_obter_ou_criar_cliente(uid,dados['nome'],dados['email'],
+                cpf_cobranca,telefone_cobranca,dados['gateway_customer_id'])
+            sub_id = (dados['gateway_subscription_id'] or '').strip()
+            cid_atual = (dados['gateway_checkout_id'] or '').strip()
             if metodo == 'credit_card':
-                cartao = {
-                    'creditCard': {
-                        'holderName': (request.form.get('card_holder_name') or '').strip(),
-                        'number': _somente_digitos(request.form.get('card_number')),
-                        'expiryMonth': (request.form.get('card_expiry_month') or '').strip(),
-                        'expiryYear': (request.form.get('card_expiry_year') or '').strip(),
-                        'ccv': _somente_digitos(request.form.get('card_ccv')),
-                    },
-                    'creditCardHolderInfo': {
-                        'name': (request.form.get('holder_name') or dados['nome'] or '').strip(),
-                        'email': dados['email'],
-                        'cpfCnpj': _somente_digitos(dados['cpf']),
-                        'postalCode': _somente_digitos(request.form.get('postal_code')),
-                        'addressNumber': (request.form.get('address_number') or '').strip(),
-                        'phone': _somente_digitos(dados['telefone']),
-                        'mobilePhone': _somente_digitos(dados['telefone']),
-                    },
-                    'remoteIp': request.headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip(),
-                }
-                obrigatorios = [
-                    cartao['creditCard']['holderName'], cartao['creditCard']['number'],
-                    cartao['creditCard']['expiryMonth'], cartao['creditCard']['expiryYear'],
-                    cartao['creditCard']['ccv'], cartao['creditCardHolderInfo']['cpfCnpj'],
-                    cartao['creditCardHolderInfo']['postalCode'], cartao['creditCardHolderInfo']['addressNumber']
-                ]
-                if not all(obrigatorios):
-                    flash('Preencha todos os dados do cartão e do endereço do titular.', 'erro')
-                    return redirect(url_for('minha_assinatura'))
-
-            sub_id = dados['gateway_subscription_id']
-            if not sub_id:
-                sub = _asaas_criar_assinatura(dados['id'], customer_id, metodo, vencimento, cartao)
-                sub_id = sub.get('id')
+                # Se já houver checkout válido, não cria uma segunda assinatura.
+                if cid_atual and dados['checkout_status']=='aguardando' and \
+                        (dados['checkout_expira_em'] or '') > datetime.now(timezone.utc).isoformat():
+                    db.commit()
+                    return redirect(f'https://asaas.com/checkoutSession/show?id={cid_atual}')
+                urls = {'successUrl':url_for('retorno_checkout_professor',situacao='sucesso',_external=True,_scheme='https'),
+                        'cancelUrl':url_for('retorno_checkout_professor',situacao='cancelado',_external=True,_scheme='https'),
+                        'expiredUrl':url_for('retorno_checkout_professor',situacao='expirado',_external=True,_scheme='https')}
+                cid,link = _asaas_criar_checkout_cartao(dados['id'],customer_id,vencimento,urls)
+                try:
+                    if sub_id:
+                        _asaas_request('DELETE',f'/subscriptions/{sub_id}')
+                except Exception:
+                    _asaas_request('POST',f'/checkouts/{cid}/cancel')
+                    raise
+                cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,
+                    gateway_subscription_id=NULL,gateway_checkout_id=?,checkout_status='aguardando',
+                    checkout_expira_em=?,metodo_pagamento='credit_card',renovacao_automatica=1,
+                    plano_pos_teste='professor',proxima_cobranca=?,atualizado_em=CURRENT_TIMESTAMP
+                    WHERE id=?""",
+                    (customer_id,cid,(datetime.now(timezone.utc)+timedelta(minutes=60)).isoformat(),vencimento,dados['id']))
+                db.commit()
+                return redirect(link)
+            # PIX utiliza assinatura mensal normal no Asaas. Cartão utiliza checkout hospedado.
+            if cid_atual and dados['checkout_status']=='aguardando':
+                _asaas_request('POST',f'/checkouts/{cid_atual}/cancel')
+            if sub_id:
+                sub = _asaas_request('PUT',f'/subscriptions/{sub_id}',json_data={
+                    'billingType': 'PIX',
+                    'updatePendingPayments':True})
             else:
-                billing_type = {'pix': 'PIX', 'boleto': 'BOLETO', 'credit_card': 'CREDIT_CARD'}[metodo]
-                # Atualiza também cobranças pendentes já geradas, para que a
-                # próxima cobrança acompanhe a opção escolhida pelo usuário.
-                _asaas_request('PUT', f'/subscriptions/{sub_id}', json_data={
-                    'billingType': billing_type,
-                    'updatePendingPayments': True,
-                })
-                if metodo == 'credit_card':
-                    # Endpoint próprio do Asaas: troca o cartão sem efetuar
-                    # cobrança imediata e atualiza cobranças pendentes.
-                    _asaas_request('PUT', f'/subscriptions/{sub_id}/creditCard', json_data=cartao)
-
-            pg = _asaas_primeiro_pagamento(sub_id) if sub_id else None
-            cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,gateway_subscription_id=?,
-                metodo_pagamento=?,renovacao_automatica=1,plano_pos_teste='professor',proxima_cobranca=?,
-                observacao_cobranca=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
-                (customer_id, sub_id, metodo, vencimento,
-                 'Forma de pagamento configurada pelo assinante. A cobrança segue o vencimento informado.', dados['id']))
-
-            if pg and pg.get('id'):
-                existente = cur.execute('SELECT id FROM pagamentos_saas WHERE gateway_payment_id=? LIMIT 1', (pg.get('id'),)).fetchone()
-                valores = (metodo, float(pg.get('value') or 39.90), str(pg.get('status') or 'PENDING').lower(),
-                           pg.get('dueDate') or vencimento, pg.get('invoiceUrl'), pg.get('bankSlipUrl'))
-                if existente:
-                    cur.execute("""UPDATE pagamentos_saas SET forma_pagamento=?,valor=?,status=?,vencimento=?,
-                        invoice_url=?,bank_slip_url=? WHERE id=?""", valores + (existente['id'],))
-                else:
-                    cur.execute("""INSERT INTO pagamentos_saas
-                        (assinatura_id,gateway,gateway_payment_id,forma_pagamento,valor,status,vencimento,invoice_url,bank_slip_url)
-                        VALUES(?,?,?,?,?,?,?,?,?)""",
-                        (dados['id'], 'asaas', pg.get('id')) + valores)
-
+                sub = _asaas_criar_assinatura(dados['id'],customer_id,metodo,vencimento)
+                sub_id = sub.get('id')
+            if not sub_id:
+                raise RuntimeError('O Asaas não confirmou a assinatura.')
+            pg = _asaas_primeiro_pagamento(sub_id)
+            cur.execute("""UPDATE assinaturas_saas SET gateway='asaas',gateway_customer_id=?,
+                gateway_subscription_id=?,gateway_checkout_id=NULL,checkout_status=NULL,
+                metodo_pagamento=?,renovacao_automatica=1,plano_pos_teste='professor',
+                proxima_cobranca=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?""",
+                (customer_id,sub_id,metodo,sub.get('nextDueDate') or vencimento,dados['id']))
+            _registrar_pagamento(cur,dados['id'],metodo,pg)
+            reconcile(cur,dados['id'])
             db.commit()
-            flash('Forma de pagamento atualizada com sucesso. Nenhuma cobrança adicional foi feita agora.', 'sucesso')
+            flash('Forma de pagamento atualizada. O acesso pago depende da confirmação pelo Asaas.', 'sucesso')
             return redirect(url_for('minha_assinatura'))
-        except Exception as e:
-            db.rollback(); app.logger.exception('Erro ao atualizar forma de pagamento no Asaas')
-            flash(f'Não foi possível atualizar a forma de pagamento: {e}', 'erro')
+        except Exception:
+            db.rollback(); app.logger.exception('Falha ao configurar forma de pagamento')
+            flash('Não foi possível configurar a cobrança. Confira os dados e tente novamente.', 'erro')
             return redirect(url_for('minha_assinatura'))
         finally:
             db.close()
@@ -1217,7 +1313,8 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
         permitidos = {
             'login', 'logout', 'static', 'pagina_planos', 'site_planos',
             'cadastro_professor_autonomo', 'cadastro_concluido',
-            'minha_assinatura', 'configurar_forma_pagamento', 'checkout_professor', 'checkout_aguardando',
+            'minha_assinatura', 'configurar_forma_pagamento', 'cancelar_minha_assinatura',
+            'upgrade_plano_professor', 'retorno_checkout_professor', 'checkout_professor', 'checkout_aguardando',
             'asaas_webhook', 'site_inicio', 'site_recursos', 'site_professores',
             'site_instituicoes', 'site_contato', 'site_sobre', 'site_termos',
             'site_privacidade', 'gestao_cortesias', 'gestao_assinaturas'

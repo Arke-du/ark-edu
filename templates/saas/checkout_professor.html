@@ -8,21 +8,15 @@
 <div class="trial"><strong>7 dias grátis.</strong><br>Você não será cobrado hoje. A primeira cobrança será programada somente para o fim do período gratuito.</div>
 {% if asaas_configurado %}<p class="notice">Pagamento seguro processado pelo Asaas. Escolha como deseja pagar após os 7 dias grátis.</p>{% else %}<p class="notice"><strong>Integração aguardando credenciais.</strong><br>Configure <code>ASAAS_API_KEY</code> e <code>ASAAS_WEBHOOK_TOKEN</code> no Render.</p>{% endif %}
 <form method="post" action="{{ url_for('checkout_aguardando') }}" autocomplete="off">
-<div class="field"><label for="metodo_pagamento">Método de pagamento</label><select id="metodo_pagamento" name="metodo_pagamento" required><option value="pix">PIX</option><option value="boleto">Boleto bancário</option><option value="credit_card">Cartão de crédito</option></select></div>
-<div id="cardFields" style="display:none;margin-top:18px">
+<input type="hidden" name="saas_csrf" value="{{ saas_csrf }}">
+<div class="field"><label for="metodo_pagamento">Método de pagamento</label><select id="metodo_pagamento" name="metodo_pagamento" required><option value="pix">PIX</option><option value="credit_card">Cartão de crédito</option></select></div>
 <div class="grid">
-<div class="full"><label>Nome impresso no cartão</label><input name="card_holder_name" autocomplete="cc-name"></div>
-<div class="full"><label>Número do cartão</label><input name="card_number" inputmode="numeric" autocomplete="cc-number" maxlength="23"></div>
-<div><label>Mês de validade</label><input name="card_expiry_month" inputmode="numeric" autocomplete="cc-exp-month" placeholder="MM" maxlength="2"></div>
-<div><label>Ano de validade</label><input name="card_expiry_year" inputmode="numeric" autocomplete="cc-exp-year" placeholder="AAAA" maxlength="4"></div>
-<div><label>CVV</label><input name="card_ccv" inputmode="numeric" autocomplete="cc-csc" maxlength="4"></div>
-<div><label>CEP do titular</label><input name="postal_code" inputmode="numeric" autocomplete="postal-code" maxlength="9"></div>
-<div class="full"><label>Número do endereço do titular</label><input name="address_number" autocomplete="address-line2"></div>
+  <div class="field"><label>CPF do titular</label><input name="billing_cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off"></div>
+  <div class="field"><label>Telefone com DDD</label><input name="billing_phone" inputmode="tel" maxlength="16" placeholder="(63) 99999-9999" autocomplete="tel"></div>
 </div>
-<p class="small">Os dados do cartão são enviados ao Asaas para validação e não são gravados no banco de dados da ARK EDUS.</p>
-</div>
+<p class="small">Para cartão, você será direcionado à página segura do Asaas. A ARK EDUS nunca receberá o número ou CVV do seu cartão. As cobranças via PIX são geradas pelo Asaas.</p>
 <button class="btn" {% if not asaas_configurado %}disabled title="Configure o Asaas antes de continuar"{% endif %}>Ativar 7 dias grátis e agendar assinatura</button>
 </form>
 </div></div>
-<script>const metodo=document.getElementById('metodo_pagamento'), box=document.getElementById('cardFields');function toggleCard(){const on=metodo.value==='credit_card';box.style.display=on?'block':'none';box.querySelectorAll('input').forEach(i=>i.required=on)}metodo.addEventListener('change',toggleCard);toggleCard();</script>
+
 </body></html>

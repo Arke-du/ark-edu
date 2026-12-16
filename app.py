@@ -15968,6 +15968,9 @@ def nova_instituicao():
         if assinatura_status not in {"ativa", "pendente", "trial"}:
             assinatura_status = "ativa"
         metodo_pagamento = (request.form.get("metodo_pagamento") or "manual").strip().lower()
+        if metodo_pagamento not in {"pix", "credit_card", "manual"}:
+            flash("Escolha uma forma de pagamento válida: PIX, cartão ou manual.", "erro")
+            return render_template("gestao/nova_instituicao.html")
         proxima_cobranca = (request.form.get("proxima_cobranca") or "").strip() or None
         renovacao_automatica = 1 if request.form.get("renovacao_automatica") == "1" else 0
         observacao_cobranca = (request.form.get("observacao_cobranca") or "").strip() or None
