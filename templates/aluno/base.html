@@ -13,6 +13,11 @@
 <link rel="stylesheet" href="{{ url_for('static',filename='css/ark-design-system.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/aluno-portal.css') }}">
 {% block estilos %}{% endblock %}
+    <!-- ArkEdus instalável: Android e iOS (PWA) -->
+    <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
+    <meta name="theme-color" content="#052752">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
 </head>
 <body>
 <button type="button" id="alunoMenuAbrir" class="aluno-menu-toggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
@@ -42,5 +47,6 @@
 </div>
 <script>(function(){const b=document.getElementById('alunoMenuAbrir'),s=document.getElementById('alunoSidebar'),f=document.getElementById('alunoMenuFundo');function alternar(ativo){s.classList.toggle('aberta',ativo);f.hidden=!ativo;b.setAttribute('aria-expanded',String(ativo));}b.addEventListener('click',()=>alternar(!s.classList.contains('aberta')));f.addEventListener('click',()=>alternar(false));s.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>alternar(false)));})();</script>
 {% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/arkedus-install.js') }}" defer></script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+{
+  "id": "/login",
+  "name": "ArkEdus — Plataforma Educacional",
+  "short_name": "ArkEdus",
+  "description": "Avaliações digitais, correção de cartões-resposta e resultados escolares.",
+  "lang": "pt-BR",
+  "start_url": "/login?origem=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#052752",
+  "theme_color": "#052752",
+  "icons": [
+    {
+      "src": "/static/img/arkedus-app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/arkedus-app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/arkedus-app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

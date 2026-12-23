@@ -338,6 +338,11 @@
         }
 </style>
 <style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4ff;color:#174ea6;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
+    <!-- ArkEdus instalável: Android e iOS (PWA) -->
+    <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
+    <meta name="theme-color" content="#052752">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
 </head>
 
 <body>
@@ -1068,6 +1073,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 {% block scripts %}{% endblock %}
 
+<script src="{{ url_for('static', filename='js/arkedus-install.js') }}" defer></script>
 </body>
 
 </html>

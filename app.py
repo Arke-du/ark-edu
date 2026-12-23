@@ -98,6 +98,29 @@ if os.environ.get("RENDER") and not PERSISTENT_DISK_PATH and not os.environ.get(
 
 app = Flask(__name__)
 
+# ARKEDUS MOBILE / PWA — arquivos públicos, sem dados de usuários.
+@app.get('/manifest.webmanifest')
+def pwa_manifest():
+    resposta = send_from_directory(app.static_folder, 'manifest.webmanifest', mimetype='application/manifest+json')
+    resposta.headers['Cache-Control'] = 'public, max-age=3600'
+    return resposta
+
+
+@app.get('/service-worker.js')
+def pwa_service_worker():
+    resposta = send_from_directory(os.path.join(app.static_folder, 'js'), 'arkedus-sw.js', mimetype='application/javascript')
+    resposta.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    resposta.headers['Service-Worker-Allowed'] = '/'
+    return resposta
+
+
+@app.get('/offline')
+def pwa_offline():
+    resposta = send_from_directory(app.static_folder, 'offline.html', mimetype='text/html; charset=utf-8')
+    resposta.headers['Cache-Control'] = 'public, max-age=3600'
+    return resposta
+
+
 TERMOS_VERSAO = os.environ.get("TERMOS_VERSAO", "1.0")
 PRIVACIDADE_VERSAO = os.environ.get("PRIVACIDADE_VERSAO", "1.0")
 CANAL_PRIVACIDADE = os.environ.get("CANAL_PRIVACIDADE", "privacidade@arkedus.com.br")
@@ -19234,7 +19257,7 @@ def aplicar_seguranca_sessao():
     if not session.get("usuario_id"):
         return None
     session.permanent = True
-    rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static"}
+    rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static", "pwa_manifest", "pwa_service_worker", "pwa_offline"}
     if request.endpoint in rotas_livres or request.path.startswith("/static/"):
         return None
     try:
