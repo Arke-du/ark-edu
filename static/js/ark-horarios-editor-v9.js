@@ -47,6 +47,7 @@ function toneForComponent(name, id) {
 let visao = 'turma';
 let turmaAtiva = d.turmas.length ? Number(d.turmas[0].id) : null;
 let selecionado = null;
+let origemSelecionada = null;
 let ocupado = false;
 const board = $('board'), modal = $('ark-p-confirmar');
 const modalState = {resolver:null};
@@ -94,7 +95,7 @@ function perClass(tid){
 function selectTurma(id){
   const valid=d.turmas.some(t=>Number(t.id)===Number(id));
   if(!valid)return;
-  turmaAtiva=Number(id);selecionado=null;
+  turmaAtiva=Number(id);selecionado=null;origemSelecionada=null;marcarOrigem();
   $('filtroTurma').value=String(id);
   bandeja();linhaAtiva();
 }
@@ -120,7 +121,7 @@ function bandeja(){
    button.innerHTML=`<span class="ark-t-chip-abbr">${esc(abrev(v.componente))}</span><span class="ark-t-chip-name">${esc(v.componente)}</span><span class="ark-t-chip-count">${remaining} restante(s) · ${used}/${limit} · ${esc(v.professor)}</span>`;
    button.title=`${v.componente} — ${v.professor}. ${remaining} aula(s) disponíveis. ${used} de ${limit} semanais.`;
    if(d.editavel){
-     button.addEventListener('click',()=>{selecionado={...v};bandeja();notify(`Selecionado: ${v.componente} (${v.professor}). Clique em um horário na linha da turma.`);});
+     button.addEventListener('click',()=>{origemSelecionada=null;marcarOrigem();selecionado={...v};bandeja();notify(`Selecionado: ${v.componente} (${v.professor}). Clique em um horário na linha da turma.`);});
      button.draggable=remaining>0;
      button.addEventListener('dragstart',e=>{
        if(remaining<=0){e.preventDefault();return;}
@@ -270,7 +271,7 @@ function render(){
       slot.addEventListener('dragend',()=>slot.classList.remove('dragging'));
     }
   });
-  kpis();linhaAtiva();
+  kpis();linhaAtiva();marcarOrigem();
   requestAnimationFrame(ajustarGrade);
 }
 function endModal(result=false){if(modal.open)modal.close();if(modalState.resolver){const callback=modalState.resolver;modalState.resolver=null;callback(result);}}
@@ -309,19 +310,23 @@ async function alocarChip(tid,pid,v){
   try{ocupado=true;await post(d.alocarUrl,{turma_id:tid,periodo_id:pid,componente_id:cid,professor_id:uid});updateLocal(tid,pid,cid,uid);notify(`Horário salvo: ${v.componente}.`);}
   catch(e){notify(e.message,true);}finally{ocupado=false;}
 }
+function marcarOrigem(){
+ board.querySelectorAll('.ark-t-slot').forEach(b=>{const active=!!origemSelecionada&&Number(b.dataset.tid)===origemSelecionada.tid&&Number(b.dataset.pid)===origemSelecionada.pid;b.classList.toggle('ark-t-selected-origin',active);b.setAttribute('aria-pressed',String(active));});
+}
 async function clickCell(el){
- if(!d.editavel){notify('Este perfil tem acesso somente à visualização da grade.',true);return;}
- if(visao!=='turma'){notify('Para distribuir aulas, selecione a visualização “Turmas”.',true);return;}
- const tid=Number(el.dataset.tid),pid=Number(el.dataset.pid);
- if(!tid || !pid){return;}
- if(tid!==turmaAtiva){selectTurma(tid);notify('Turma selecionada. Escolha a disciplina na bandeja inferior.');return;}
+ if(ocupado||!d.editavel||visao!=='turma')return;
+ const tid=Number(el.dataset.tid),pid=Number(el.dataset.pid);if(!tid||!pid)return;
  const current=d.alocacoes.find(a=>Number(a.turma_id)===tid&&Number(a.periodo_id)===pid);
+ if(origemSelecionada){
+   if(tid!==origemSelecionada.tid){notify('Escolha um horário da mesma turma.',true);return;}
+   if(pid===origemSelecionada.pid){origemSelecionada=null;marcarOrigem();return;}
+   if(current){notify('Escolha um horário livre.',true);return;}
+   try{ocupado=true;await post(d.moverUrl,{turma_id:tid,origem_periodo_id:origemSelecionada.pid,destino_periodo_id:pid});const a=d.alocacoes.find(a=>Number(a.turma_id)===tid&&Number(a.periodo_id)===origemSelecionada.pid);a.periodo_id=pid;a.dia=findPeriodo(pid)?.dia;a.ordem=findPeriodo(pid)?.ordem;origemSelecionada=null;render();bandeja();notify('Aula movida com sucesso.');}catch(e){notify(e.message,true);}finally{ocupado=false;}return;
+ }
+ if(tid!==turmaAtiva)selectTurma(tid);
  if(selecionado){await alocarChip(tid,pid,selecionado);return;}
- if(!current){notify('Escolha um cartão de disciplina na bandeja inferior ou arraste um cartão até esta célula.');return;}
- const ok=await confirmacao('Remover aula da grade',`Remover ${current.componente} do horário? O componente e sua carga na matriz serão preservados.`,true);
- if(!ok)return;
- try{ocupado=true;await post(d.alocarUrl,{turma_id:tid,periodo_id:pid,componente_id:'',professor_id:0,confirmacao:'EXCLUIR'});updateLocal(tid,pid,null,0);notify('Aula removida da grade.');}
- catch(e){notify(e.message,true);}finally{ocupado=false;}
+ if(current){origemSelecionada={tid,pid};marcarOrigem();notify('Aula selecionada. Clique em um horário livre da mesma turma ou devolva à bandeja.');return;}
+ notify('Escolha uma aula ou cartão da bandeja.');
 }
 async function dropCell(e,el){
  if(ocupado||visao!=='turma'||!d.editavel)return;
@@ -342,7 +347,7 @@ async function dropCell(e,el){
    try{ocupado=true;await post(d.moverUrl,{turma_id:tid,origem_periodo_id:Number(drag.periodo_id),destino_periodo_id:pid});
      const original=d.alocacoes.find(a=>Number(a.turma_id)===tid&&Number(a.periodo_id)===Number(drag.periodo_id));
      original.periodo_id=pid;original.dia=findPeriodo(pid)?.dia;original.ordem=findPeriodo(pid)?.ordem;
-     render();bandeja();notify(`Aula de ${source.componente} movida para outro horário.`);
+     origemSelecionada=null;render();bandeja();notify(`Aula de ${source.componente} movida para outro horário.`);
    }catch(err){notify(err.message,true);}finally{ocupado=false;}
  }
 }
@@ -360,21 +365,21 @@ tray.addEventListener('drop',async e=>{
 const dlg=$('disponibilidadeDialog');let dispData,dispUid,dispStates;
 function dispList(){
  dispUid=null;$('dispTitulo').textContent='Disponibilidade dos professores';$('dispVoltar').hidden=true;$('dispSalvar').hidden=true;
- $('dispConteudo').innerHTML='<input id="dispBusca" type="search" placeholder="Buscar professor" style="width:100%;padding:10px"><div id="dispLista" style="display:grid;gap:8px;margin-top:12px"></div>';
- const draw=()=>{$('dispLista').innerHTML=dispData.professores.filter(p=>p.nome.toLowerCase().includes($('dispBusca').value.toLowerCase())).map(p=>`<button type="button" class="ark-t-tool-btn" data-uid="${Number(p.id)}">${esc(p.nome)}</button>`).join('');$('dispLista').querySelectorAll('button').forEach(b=>b.onclick=()=>dispGrid(Number(b.dataset.uid)));};$('dispBusca').oninput=draw;draw();
+ $('dispConteudo').innerHTML='<input id="dispBusca" type="search" placeholder="Buscar professor" class="ark-d-search"><div id="dispLista" class="ark-d-list"></div>';
+ const draw=()=>{$('dispLista').innerHTML=dispData.professores.filter(p=>p.nome.toLowerCase().includes($('dispBusca').value.toLowerCase())).map(p=>`<button type="button" class="ark-d-prof" data-uid="${Number(p.id)}"><span class="ark-d-avatar">${esc(p.nome.slice(0,2).toUpperCase())}</span><span>${esc(p.nome)}</span><span class="ark-d-arrow">›</span></button>`).join('');$('dispLista').querySelectorAll('button').forEach(b=>b.onclick=()=>dispGrid(Number(b.dataset.uid)));};$('dispBusca').oninput=draw;draw();
 }
 function dispGrid(uid){
  dispUid=uid;dispStates=Object.fromEntries(dispData.periodos.map(p=>[p.id,0]));dispData.estados.filter(x=>x.professor_id===uid).forEach(x=>{if(x.periodo_id in dispStates)dispStates[x.periodo_id]=x.estado;});
  $('dispTitulo').textContent=dispData.professores.find(p=>p.id===uid).nome;$('dispVoltar').hidden=false;$('dispSalvar').hidden=false;
- const root=$('dispConteudo');root.innerHTML='<p>✓ Disponível · ? Condicional · ✕ Indisponível. Clique para alternar. Fundo cinza: aula já alocada.</p><div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" id="dispLiberar">Liberar todos</button><button type="button" id="dispBloquear">Bloquear todos</button></div><div id="dispQuadros" style="overflow:auto"></div>';
- const paint=()=>{ $('dispQuadros').innerHTML=dispData.turnos.map(t=>{const ps=dispData.periodos.filter(p=>p.turno===t);if(!ps.length)return '';const ord=[...new Set(ps.map(p=>p.ordem))].sort((a,b)=>a-b);return `<h3>${esc(t)}</h3><table style="width:100%;border-collapse:collapse;text-align:center"><thead><tr><th>Dia</th>${ord.map((o,i)=>`<th>${i+1}º<br><small>${esc(ps.find(p=>p.ordem===o).inicio)}</small></th>`).join('')}</tr></thead><tbody>${DIAS.map((day,i)=>`<tr><th>${day}</th>${ord.map(o=>{const p=ps.find(p=>p.dia===i+1&&p.ordem===o);if(!p)return '<td>—</td>';const v=dispStates[p.id];const busy=dispData.ocupados.some(x=>x.professor_id===uid&&x.periodo_id===p.id);return `<td><button type="button" data-pid="${p.id}" aria-label="${['Disponível','Condicional','Indisponível'][v]}" style="width:100%;min-width:35px;padding:8px;border:1px solid #cbd5df;background:${busy?'#d1d5db':'#f8fafc'};color:${['#16803d','#176bb4','#c62828'][v]};font-size:22px;font-weight:bold">${['✓','?','✕'][v]}</button></td>`;}).join('')}</tr>`).join('')}</tbody></table>`;}).join('');$('dispQuadros').querySelectorAll('button').forEach(b=>b.onclick=()=>{dispStates[b.dataset.pid]=(dispStates[b.dataset.pid]+1)%3;paint();});};paint();
+ const root=$('dispConteudo');root.innerHTML='<p>✓ Disponível · ? Condicional · ✕ Indisponível. Clique para alternar. Fundo cinza: aula já alocada.</p><div class="ark-d-actions"><button type="button" id="dispLiberar">Liberar todos</button><button type="button" id="dispBloquear">Bloquear todos</button></div><div id="dispQuadros" class="ark-d-boards"></div>';
+ const paint=()=>{ $('dispQuadros').innerHTML=dispData.turnos.map(t=>{const ps=dispData.periodos.filter(p=>p.turno===t);if(!ps.length)return '';const ord=[...new Set(ps.map(p=>p.ordem))].sort((a,b)=>a-b);return `<h3>${esc(t)}</h3><table class="ark-d-table"><thead><tr><th>Dia</th>${ord.map((o,i)=>`<th>${i+1}º<br><small>${esc(ps.find(p=>p.ordem===o).inicio)}</small></th>`).join('')}</tr></thead><tbody>${DIAS.map((day,i)=>`<tr><th>${day}</th>${ord.map(o=>{const p=ps.find(p=>p.dia===i+1&&p.ordem===o);if(!p)return '<td>—</td>';const v=dispStates[p.id];const busy=dispData.ocupados.some(x=>x.professor_id===uid&&x.periodo_id===p.id);return `<td><button type="button" data-pid="${p.id}" aria-label="${['Disponível','Condicional','Indisponível'][v]}" class="ark-d-state state-${v} ${busy?'busy':''}">${['✓','?','✕'][v]}</button></td>`;}).join('')}</tr>`).join('')}</tbody></table>`;}).join('');$('dispQuadros').querySelectorAll('button').forEach(b=>b.onclick=()=>{dispStates[b.dataset.pid]=(dispStates[b.dataset.pid]+1)%3;paint();});};paint();
  $('dispLiberar').onclick=()=>{Object.keys(dispStates).forEach(k=>dispStates[k]=0);paint();};$('dispBloquear').onclick=()=>{Object.keys(dispStates).forEach(k=>dispStates[k]=2);paint();};
 }
 $('abrirDisponibilidade')?.addEventListener('click',async()=>{try{const r=await fetch(d.disponibilidadeUrl,{credentials:'same-origin'});if(!r.ok)throw Error('Não foi possível carregar a disponibilidade.');dispData=await r.json();$('dispMsg').textContent='';dispList();dlg.showModal();}catch(e){notify(e.message,true);}});
 $('dispFechar').onclick=()=>dlg.close();$('dispVoltar').onclick=()=>{$('dispMsg').textContent='';dispList();};
 $('dispSalvar').onclick=async()=>{const uid=dispUid;const states={...dispStates};$('dispSalvar').disabled=true;try{await post(d.disponibilidadeUrl,{professor_id:uid,estados:JSON.stringify(states)});dispData.estados=dispData.estados.filter(x=>x.professor_id!==uid).concat(Object.entries(states).filter(([k,v])=>v).map(([k,v])=>({professor_id:uid,periodo_id:Number(k),estado:v})));$('dispMsg').textContent='Disponibilidade salva. Aulas existentes são preservadas.';}catch(e){$('dispMsg').textContent=e.message;}finally{$('dispSalvar').disabled=false;}};
 $('visao').querySelectorAll('[data-visao]').forEach(b=>b.addEventListener('click',()=>{
-  visao=b.dataset.visao;selecionado=null;
+  visao=b.dataset.visao;selecionado=null;origemSelecionada=null;
   $('visao').querySelectorAll('button').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});
   render();bandeja();notify(visao==='turma'?'Visualizando o quadro completo por turmas.':'Visualização por professores: cada célula mostra a disciplina e a turma atendida.');
 }));
@@ -386,7 +391,9 @@ $('turno').addEventListener('change',()=>{
 });
 $('filtroBusca').addEventListener('input',render);
 $('filtroTurma').addEventListener('change',()=>{selectTurma($('filtroTurma').value);});
-$('limparCartao').addEventListener('click',()=>{selecionado=null;bandeja();notify('Seleção limpa. Clique em uma aula existente para removê-la, com confirmação.');});
+$('limparCartao').addEventListener('click',()=>{selecionado=null;origemSelecionada=null;marcarOrigem();bandeja();notify('Seleção limpa.');});
+$('limparGrade')?.addEventListener('click',async()=>{if(ocupado)return;const ok=await confirmacao('Limpar grade de horários',`Remover todas as aulas dos turnos exibidos (${d.turno})? A matriz e a disponibilidade serão preservadas.`,true);if(!ok)return;try{ocupado=true;await post(d.limparUrl,{turno:d.turno,confirmacao:'EXCLUIR'});d.alocacoes=[];origemSelecionada=null;selecionado=null;render();bandeja();notify('Grade limpa. Aulas devolvidas à bandeja.');}catch(e){notify(e.message,true);}finally{ocupado=false;}});
+$('devolverSelecionada')?.addEventListener('click',async()=>{if(ocupado||!origemSelecionada)return;const {tid,pid}=origemSelecionada;try{ocupado=true;await post(d.alocarUrl,{turma_id:tid,periodo_id:pid,componente_id:'',confirmacao:'EXCLUIR'});origemSelecionada=null;updateLocal(tid,pid,null,0);notify('Aula devolvida à bandeja.');}catch(e){notify(e.message,true);}finally{ocupado=false;}});
 $('ark-p-reload').addEventListener('click',()=>window.location.reload());
 const printDialog=$('ark-p-imprimir');
 $('ark-p-print').addEventListener('click',()=>{

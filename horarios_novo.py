@@ -132,7 +132,10 @@ def _configurar_turno(con, escola):
             atual_por_ordem.get(ordem, {}).get('tipo') == tipo
             for ordem, _, _, tipo in novos)
         if ocupados and not mesma_estrutura:
-            raise ValueError('Para alterar a quantidade de aulas ou a posição do intervalo, libere primeiro os horários já ocupados. Você pode editar os horários de início e duração sem perder as aulas.')
+            if request.form.get('confirmar_estrutura') != '1':
+                raise ValueError('Confirme a alteração estrutural para devolver as aulas à bandeja.')
+            con.execute('DELETE FROM horario_grade WHERE escola_id=? AND periodo_id IN (SELECT id FROM horario_periodos WHERE escola_id=? AND turno=? AND dia=?)', (escola, escola, turno, dia))
+            ocupados = []
         if ocupados:
             # Mudanças de horários preservam os IDs e não podem colocar um professor
             # em períodos simultâneos de turnos diferentes.
@@ -157,6 +160,7 @@ def _configurar_turno(con, escola):
                     (inicio_a, fim_a, atual_por_ordem[ordem]['id'], escola))
         else:
             # Sem aulas referenciadas, pode mudar o número de períodos.
+            con.execute('DELETE FROM horario_disponibilidade WHERE escola_id=? AND periodo_id IN (SELECT id FROM horario_periodos WHERE escola_id=? AND turno=? AND dia=?)', (escola, escola, turno, dia))
             con.execute('DELETE FROM horario_periodos WHERE escola_id=? AND turno=? AND dia=?',
                         (escola, turno, dia))
             for ordem, inicio_a, fim_a, tipo in novos:
@@ -229,9 +233,8 @@ def excluir_turno():
             abort(404)
         ocupado = con.execute('''SELECT COUNT(*) n FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id
                                      WHERE g.escola_id=? AND p.escola_id=? AND p.turno=?''', (escola, escola, turno)).fetchone()['n']
-        if ocupado:
-            flash('Este turno contém aulas no horário. Remova as alocações antes de excluir a configuração.', 'erro')
-            return redirect(url_for('.index', escola_id=escola, configurar=1))
+        for tabela in ('horario_grade', 'horario_disponibilidade'):
+            con.execute(f'DELETE FROM {tabela} WHERE escola_id=? AND periodo_id IN (SELECT id FROM horario_periodos WHERE escola_id=? AND turno=?)', (escola, escola, turno))
         con.execute('DELETE FROM horario_periodos WHERE escola_id=? AND turno=?', (escola, turno))
         con.commit()
         flash('Configuração de horários do turno excluída. As turmas permanecem cadastradas.', 'sucesso')
@@ -693,3 +696,22 @@ def mover_aula():
         return jsonify(ok=True)
     finally:
         con.close()
+
+
+@bp.route('/limpar-grade', methods=['POST'])
+def limpar_grade():
+    con = db()
+    try:
+        escola, cargo = scope(con, request.form.get('escola_id'))
+        if not editable(cargo): abort(403)
+        validar_csrf()
+        if request.form.get('confirmacao') != 'EXCLUIR': abort(400)
+        turno = request.form.get('turno')
+        if turno != 'todos' and turno not in turnos(con, escola): abort(400)
+        con.execute('BEGIN IMMEDIATE')
+        ids = [t['id'] for t in turmas(con, escola, cargo) if turno == 'todos' or t['turno'] == turno]
+        for tid in ids:
+            con.execute('DELETE FROM horario_grade WHERE escola_id=? AND turma_id=? AND periodo_id IN (SELECT id FROM horario_periodos WHERE escola_id=? AND (?=? OR turno=?))', (escola, tid, escola, turno, "todos", turno))
+        con.commit()
+        return jsonify(ok=True)
+    finally: con.close()

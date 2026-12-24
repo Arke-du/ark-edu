@@ -27,7 +27,7 @@
         <label>Duração de cada aula (min) <input type="number" name="duracao" min="20" max="120" required value="50"></label>
         <label>Intervalo após a aula <input type="number" name="apos" min="0" max="12" value="3"></label>
         <label>Intervalo (min) <input type="number" name="intervalo" min="0" max="90" value="15"></label>
-        <div id="ark-h-edit-banner" class="ark-h-edit-banner" role="status"></div><p class="ark-h-help">Você pode ajustar início, duração e intervalo sem perder as aulas, desde que mantenha a mesma estrutura de períodos e não crie conflito entre professores. Para mudar a quantidade de aulas, a grade do turno precisa estar vazia.</p>
+        <label><input type="checkbox" name="confirmar_estrutura" value="1"> Confirmo a devolução das aulas e a redefinição da disponibilidade se a estrutura mudar.</label><div id="ark-h-edit-banner" class="ark-h-edit-banner" role="status"></div><p class="ark-h-help">Você pode ajustar início, duração e intervalo sem perder as aulas, desde que mantenha a mesma estrutura de períodos e não crie conflito entre professores. Ao mudar a estrutura, as aulas do turno retornam à bandeja e a disponibilidade desse turno é reiniciada.</p>
         <button class="ark-h-btn ark-h-btn-primary" id="ark-h-salvar-turno" type="submit">Salvar configuração do turno</button>
       </form>
       {% else %}<p>Seu perfil possui acesso somente para consulta.</p>{% endif %}
@@ -52,7 +52,7 @@
 <dialog id="ark-h-excluir-modal" class="ark-h-modal"><form id="ark-h-excluir-form" method="post" action="{{ url_for('horarios_novo.excluir_turno') }}">
 <input type="hidden" name="escola_id" value="{{ escola }}"><input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf','') }}"><input type="hidden" name="turno" id="ark-h-turno-excluir">
 <div class="ark-h-modal-heading"><span>ARK EDUS · CONFIRMAÇÃO</span><button type="button" class="ark-h-close" id="ark-h-cancelar-topo" aria-label="Fechar">×</button></div>
-<div class="ark-h-modal-body"><h2>Excluir configuração do turno?</h2><p>Você está prestes a remover os <strong>períodos e intervalos</strong> de <strong id="ark-h-turno-label"></strong>. As turmas, alunos, matrizes e vínculos permanecem cadastrados.</p><p class="ark-h-alert">Esta ação só é permitida se o turno não contiver aulas alocadas.</p><label>Digite <strong>EXCLUIR</strong> para confirmar:<input id="ark-h-palavra" name="confirmacao" autocomplete="off" spellcheck="false" required></label></div>
+<div class="ark-h-modal-body"><h2>Excluir configuração do turno?</h2><p>Você está prestes a remover os <strong>períodos e intervalos</strong> de <strong id="ark-h-turno-label"></strong>. As turmas, alunos, matrizes e vínculos permanecem cadastrados.</p><p class="ark-h-alert">As aulas alocadas e a disponibilidade deste turno serão removidas. A matriz curricular será preservada.</p><label>Digite <strong>EXCLUIR</strong> para confirmar:<input id="ark-h-palavra" name="confirmacao" autocomplete="off" spellcheck="false" required></label></div>
 <div class="ark-h-modal-actions"><button type="button" id="ark-h-cancelar" class="ark-h-btn ark-h-btn-outline">Cancelar</button><button type="submit" id="ark-h-confirmar" class="ark-h-btn ark-h-btn-danger" disabled>Excluir turno</button></div></form></dialog>
 <script src="{{ url_for('static',filename='js/ark-horarios-index-v8.js') }}" defer></script>
 {% endif %}

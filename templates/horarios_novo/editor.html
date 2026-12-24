@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-editor-v9.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-light-v10.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-fit-v12.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-v14.css') }}">
 {% if standalone %}
 <style>
 body .sidebar, body .ark-mobile-menu-toggle, body .ark-mobile-menu-backdrop{display:none!important}
@@ -19,18 +20,18 @@ body{background:#f2f6fa!important}
     <img class="ark-t-logo" src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt="Logo ArkEdus" width="44" height="44">
     <span class="ark-t-brand-name"><strong>ARK<span>EDUS</span></strong><small>PLANEJADOR DE HORÁRIOS</small></span>
   </a>
-  <div class="ark-t-top-right"><span class="ark-t-live"><i></i>Matriz curricular integrada</span>{% if not standalone %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=turno, janela=1) }}" target="_blank" rel="noopener">↗ Abrir em nova tela</a>{% endif %}<a href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}">⚙ Configurar turnos</a></div>
+  <div class="ark-t-top-right"><span class="ark-t-live"><i></i>Matriz curricular integrada</span>{% if not standalone %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=turno, janela=1) }}" target="_blank" rel="noopener"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg> Abrir em nova tela</a>{% endif %}<a href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg> Configurar turnos</a></div>
 </header>
 <main class="ark-t-main">
   <section class="ark-t-page-head">
     <div><div class="ark-t-overline">GESTÃO PEDAGÓGICA <span> / </span> QUADRO SEMANAL</div>
-      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V13</span></h1>
+      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V14</span></h1>
       <p>Visualização semanal completa por turmas ou professores, com Matutino e Vespertino no mesmo quadro quando necessário, sem perder o padrão visual da ArkEdus.</p>
     </div>
     <div class="ark-t-head-actions">
-      {% if not standalone %}<a class="ark-t-ghost ark-t-link-btn" href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=turno, janela=1) }}" target="_blank" rel="noopener" title="Abrir o quadro em uma nova tela">↗ <span>Tela ampliada</span></a>{% endif %}
-      <button id="ark-p-print" type="button" class="ark-t-ghost" title="Imprimir uma página por turma ou professor">▤ <span>Imprimir horários / PDF</span></button>
-      <button id="ark-p-reload" type="button" class="ark-t-ghost" title="Buscar a versão atual da grade">↻ <span>Atualizar</span></button>
+      {% if not standalone %}<a class="ark-t-ghost ark-t-link-btn" href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=turno, janela=1) }}" target="_blank" rel="noopener" title="Abrir o quadro em uma nova tela"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg> <span>Tela ampliada</span></a>{% endif %}
+      <button id="ark-p-print" type="button" class="ark-t-ghost" title="Imprimir uma página por turma ou professor"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h8"/></svg> <span>Imprimir horários / PDF</span></button>
+      {% if editavel %}<button id="limparGrade" type="button" class="ark-t-ghost ark-d-danger"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg> Limpar grade</button>{% endif %}<button id="ark-p-reload" type="button" class="ark-t-ghost" title="Buscar a versão atual da grade"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg> <span>Atualizar</span></button>
     </div>
   </section>
 
@@ -38,8 +39,8 @@ body{background:#f2f6fa!important}
     <div class="ark-t-toolbar-group" aria-label="Modo de visualização">
       <span class="ark-t-toolbar-label">VISUALIZAR</span>
       <div class="ark-t-segment" id="visao" role="group" aria-label="Escolher visualização">
-        <button type="button" data-visao="turma" class="active" aria-pressed="true">▦ Turmas</button>
-        <button type="button" data-visao="professor" aria-pressed="false">♙ Professores</button>
+        <button type="button" data-visao="turma" class="active" aria-pressed="true"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18M15 3v18M3 15h18"/></svg> Turmas</button>
+        <button type="button" data-visao="professor" aria-pressed="false"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg> Professores</button>
       </div>
     </div>
     <div class="ark-t-toolbar-group"><label for="turno" class="ark-t-toolbar-label">TURNO</label>
@@ -49,9 +50,9 @@ body{background:#f2f6fa!important}
       <input type="search" id="filtroBusca" placeholder="Buscar turma ou professor…" autocomplete="off">
     </div>
     <div class="ark-t-toolbar-divider"></div>
-    <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" title="Configurar ou excluir turnos">⚙ <span>Turnos</span></a>
-    <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" title="Consultar ou editar cargas semanais">▤ <span>Matriz curricular</span></a>
-    {% if editavel %}<button class="ark-t-tool-btn" id="abrirDisponibilidade" type="button">◷ Disponibilidade dos professores</button><button class="ark-t-tool-btn ark-t-auto" id="autoGerar" type="button" title="Preencher aulas livres respeitando os conflitos conhecidos">✦ <span>Distribuição assistida</span></button>{% endif %}
+    <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" title="Configurar ou excluir turnos"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg> <span>Turnos</span></a>
+    <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" title="Consultar ou editar cargas semanais"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h8"/></svg> <span>Matriz curricular</span></a>
+    {% if editavel %}<button class="ark-t-tool-btn" id="abrirDisponibilidade" type="button"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg> Disponibilidade dos professores</button><button class="ark-t-tool-btn ark-t-auto" id="autoGerar" type="button" title="Preencher aulas livres respeitando os conflitos conhecidos"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg> <span>Distribuição assistida</span></button>{% endif %}
   </section>
 
   <div class="ark-t-status-row">
@@ -71,7 +72,7 @@ body{background:#f2f6fa!important}
   <section class="ark-t-tray" id="bandeja" aria-label="Aulas disponíveis para distribuição">
     <div class="ark-t-tray-header">
       <div><div class="ark-t-overline">AULAS A DISTRIBUIR</div><h2>Cartões de disciplinas</h2><p>Selecione um cartão e clique em uma célula vazia, ou arraste o cartão até o horário desejado. Arraste uma aula da grade para cá para devolvê-la.</p></div>
-      <div class="ark-t-tray-filters"><label for="filtroTurma">Turma selecionada</label><select id="filtroTurma" aria-label="Turma para distribuir as aulas"></select><button type="button" id="limparCartao" class="ark-t-ghost">✕ Limpar seleção</button></div>
+      <div class="ark-t-tray-filters"><label for="filtroTurma">Turma selecionada</label><select id="filtroTurma" aria-label="Turma para distribuir as aulas"></select><button type="button" id="limparCartao" class="ark-t-ghost"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> Limpar seleção</button>{% if editavel %}<button type="button" id="devolverSelecionada" class="ark-t-ghost">Devolver aula selecionada</button>{% endif %}</div>
     </div>
     <div class="ark-t-progress-line"><span>Progresso desta turma</span><strong id="turmaProgress">0/0</strong><div class="ark-t-progress-bar"><span id="turmaProgressFill"></span></div></div>
     <div id="chips" class="ark-t-chips"></div>
@@ -106,6 +107,7 @@ window.ARK_HORARIO_V9 = {
  vinculos: {{ vinculos|tojson }}, matriz: {{ matriz|tojson }}, alocacoes: {{ alocacoes|tojson }},
  editavel: {{ editavel|tojson }}, csrf: {{ session.get('portal_csrf', '')|tojson }},
  editorUrl: {{ url_for('horarios_novo.editor', escola_id=escola)|tojson }},
+ limparUrl: {{ url_for('horarios_novo.limpar_grade')|tojson }},
  alocarUrl: {{ url_for('horarios_novo.alocar')|tojson }},
  disponibilidadeUrl: {{ url_for('horarios_novo.disponibilidade', escola_id=escola)|tojson }},
  moverUrl: {{ url_for('horarios_novo.mover_aula')|tojson }},
@@ -113,6 +115,6 @@ window.ARK_HORARIO_V9 = {
  imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }},
  standalone: {{ standalone|tojson }}
 };
-</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=13" defer></script>
+</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=14" defer></script>
 </div>
 {% endblock %}
