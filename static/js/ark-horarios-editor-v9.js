@@ -247,7 +247,7 @@ function tableHtml(turno, busca){
 function render(){
   const busca=$('filtroBusca').value.trim().toLocaleLowerCase('pt-BR');
   const allTurnos = d.turno === 'todos';
-  $('tituloGrade').textContent=`Grade geral por ${visao==='turma'?'turmas':'professores'}`;
+
   $('bandeja').style.display=visao==='turma'?'':'none';
   const visibleTurnos = turnosSelecionados();
   if(!visibleTurnos.length){board.innerHTML='<div class="ark-t-empty">Configure os períodos dos turnos para montar a grade.</div>';kpis();return;}

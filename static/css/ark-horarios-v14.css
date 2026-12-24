@@ -2,3 +2,16 @@
 /* V15: estação de edição compacta, inspirada no fluxo do aSc. */
 .ark-v15-destination{box-shadow:inset 0 0 0 1px #14a3a8!important;background:#e4f8f6!important}.ark-v15-destination:hover{box-shadow:inset 0 0 0 2px #087d89!important}.ark-t-slot.ark-t-selected-origin{outline:3px solid #087d89!important;filter:saturate(1.35)}#ark-v15-selection:not([hidden]){padding:7px 10px;background:#e4f8f6;color:#075c69;border-radius:7px;font-size:12px;font-weight:700;margin:5px 0}.ark-t-chip:disabled{opacity:.65}
 @media(min-width:1000px){.ark-v15-workspace .ark-t-shift-board{max-height:max(180px,calc(100vh - 425px))}.ark-v15-workspace .ark-t-tray{position:sticky;bottom:0;z-index:20;margin-top:8px;padding:9px 12px;box-shadow:0 -4px 18px #12345420}.ark-v15-workspace .ark-t-tray-header p{display:none}.ark-v15-workspace .ark-t-tray h2{font-size:15px;margin:2px 0}.ark-v15-workspace .ark-t-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:5px 0}.ark-v15-workspace .ark-t-chip{flex:0 0 145px;min-width:145px;min-height:48px;padding:6px}.ark-v15-workspace .ark-t-chip-count{font-size:9px}.ark-v15-workspace .ark-t-tray-bottom{margin-top:4px}.ark-v15-workspace .ark-t-progress-line{margin:5px 0}.ark-v15-workspace .ark-t-board tbody td{height:25px}.ark-v15-workspace .ark-t-slot{height:23px;min-height:23px;max-height:23px}}
+
+/* V16: maximizar a área útil da grade. */
+.ark-t-main{padding:6px 8px 12px!important}
+.ark-t-page-head{margin:0 0 6px!important;padding:0 2px!important}
+.ark-t-page-head .ark-t-overline,.ark-t-page-head p{display:none}
+.ark-t-page-head h1{font-size:clamp(20px,2vw,27px)!important;margin:0!important}
+.ark-t-toolbar{margin-bottom:5px!important;padding:6px 8px!important}
+.ark-t-status-row{margin-bottom:5px!important}
+.ark-t-grid-panel{padding:0!important}
+.ark-t-grid-panel .ark-t-shift-panel{margin:4px!important}
+.ark-t-grid-panel .ark-t-shift-header{min-height:24px;padding:4px 8px}
+.ark-t-grid-panel .ark-t-grid-footer{padding:4px 8px}
+@media(min-width:1000px){.ark-v15-workspace .ark-t-shift-board{max-height:max(260px,calc(100dvh - 235px))!important}.ark-v15-workspace .ark-t-tray{position:sticky;bottom:0}.ark-t-page:not(.ark-v15-workspace) .ark-t-shift-board{max-height:75vh!important}}
