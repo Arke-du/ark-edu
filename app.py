@@ -19935,6 +19935,9 @@ def ver_instituicao(id):
             "ativo": componente["ativo"]
         })
 
+    # Currículo, cargas reais da matriz e turmas do ano letivo ativo.
+    from horarios_integracao_v8 import consultar_curriculo
+    consulta_curricular = consultar_curriculo(banco, id)
     banco.close()
 
     return render_template(
@@ -19942,7 +19945,8 @@ def ver_instituicao(id):
         escola=escola,
         administrador=administrador,
         usuarios_instituicao=usuarios_instituicao,
-        componentes_salvos=componentes_salvos
+        componentes_salvos=componentes_salvos,
+        consulta_curricular=consulta_curricular
     )
 
 @app.route("/gestao/instituicoes/inativar/<int:id>")

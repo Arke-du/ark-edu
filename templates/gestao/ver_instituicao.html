@@ -338,105 +338,44 @@
 
 
 <!-- ==================================================
-     COMPONENTES CURRICULARES
+     CURRÍCULO INTEGRADO — ARK EDUS V8
 =================================================== -->
-
-<div class="card form-card card-visualizacao">
-
-    <div class="card-visualizacao-cabecalho">
-        <div>
-            <span class="card-visualizacao-etiqueta">Currículo</span>
-            <h2>Componentes Curriculares</h2>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-instituicao-v8.css') }}">
+<section class="card form-card card-visualizacao" id="consulta-curricular">
+    <div class="card-visualizacao-cabecalho"><div><span class="card-visualizacao-etiqueta">Organização curricular</span><h2>Componentes, carga horária e turmas</h2></div></div>
+    <div class="ark-inst-v8">
+        <div class="ark-inst-resumo" aria-label="Resumo da instituição">
+            <div><strong>{{ consulta_curricular.totais.componentes }}</strong><span>Componentes ativos</span></div>
+            <div><strong>{{ consulta_curricular.totais.turmas }}</strong><span>Turmas do ano ativo</span></div>
+            <div><strong>{{ consulta_curricular.totais.vinculos }}</strong><span>Ofertas de componentes</span></div>
         </div>
+        <p>Os valores semanais abaixo consideram a carga da matriz de cada turma quando configurada. Caso contrário, exibem a carga padrão cadastrada na instituição. As informações históricas dos demais anos permanecem preservadas.</p>
+        <h3>Componentes curriculares</h3>
+        <div class="ark-inst-grid">
+        {% for c in consulta_curricular.componentes %}
+            <article class="ark-inst-componente">
+              <div class="ark-inst-componente-head"><h4>{{ c.nome }}</h4><div class="ark-inst-ch"><span>{{ c.carga_horaria_semanal or 0 }} aulas/sem. (padrão)</span><span>{{ c.carga_horaria_anual or 0 }} h/ano</span></div></div>
+              <div class="ark-inst-etapa">{{ c.etapa_ensino or 'Etapa não informada' }}</div>
+              <div class="ark-inst-turmas">
+                {% for t in c.turmas %}<span title="{{ t.turno }}">{{ t.nome }} · {{ t.semanal }} aulas/sem.</span>{% else %}<span>Sem turma vinculada no ano ativo</span>{% endfor %}
+              </div>
+            </article>
+        {% else %}<div class="ark-inst-vazio">Nenhum componente curricular ativo nesta instituição.</div>{% endfor %}
+        </div>
+        <h3>Turmas cadastradas no ano letivo ativo</h3>
+        {% if consulta_curricular.turmas %}<div class="ark-inst-table-wrap"><table><thead><tr><th>Turma</th><th>Etapa</th><th>Turno</th><th>Componentes</th><th>Aulas semanais</th></tr></thead><tbody>
+        {% for t in consulta_curricular.turmas %}<tr><td><strong>{{ t.nome }}</strong></td><td>{{ t.etapa or '—' }}</td><td>{{ t.turno }}</td><td>{{ t.componentes }}</td><td><strong>{{ t.aulas }}</strong></td></tr>{% endfor %}
+        </tbody></table></div>{% else %}<div class="ark-inst-vazio">Nenhuma turma disponível no ano letivo ativo.</div>{% endif %}
+        {% if consulta_curricular.arquivadas %}
+        <details><summary style="cursor:pointer;color:#1c5675;font-weight:750">Consultar {{ consulta_curricular.arquivadas|length }} turma(s) de anos anteriores</summary>
+          <div class="ark-inst-table-wrap" style="margin-top:12px"><table><thead><tr><th>Turma</th><th>Ano letivo</th><th>Etapa</th><th>Turno</th></tr></thead><tbody>
+          {% for t in consulta_curricular.arquivadas %}<tr><td>{{t.nome}}</td><td>{{t.ano_letivo or 'Não informado'}}</td><td>{{t.etapa or '—'}}</td><td>{{t.turno}}</td></tr>{% endfor %}
+          </tbody></table></div>
+        </details>
+        {% endif %}
+        <div class="ark-inst-links"><a href="{{ url_for('horarios_novo.matriz', escola_id=escola['id']) }}">Configurar matriz em lote</a><a href="{{ url_for('horarios_novo.index', escola_id=escola['id']) }}">Ver horários e turnos</a></div>
     </div>
-
-    {% if componentes_por_etapa is defined and componentes_por_etapa %}
-
-        <div class="componentes-visualizacao-grid">
-
-            {% for etapa, componentes in componentes_por_etapa.items() %}
-
-                <section class="componentes-etapa-card">
-
-                    <div class="componentes-etapa-topo">
-                        <h3>{{ etapa }}</h3>
-
-                        <span class="componentes-contagem">
-                            {{ componentes|length }}
-                            {% if componentes|length == 1 %}
-                                componente
-                            {% else %}
-                                componentes
-                            {% endif %}
-                        </span>
-                    </div>
-
-                    <div class="lista-badges">
-                        {% for componente in componentes %}
-                            <span class="badge-informacao">
-                                {% if componente is mapping %}
-                                    {{ componente["nome"] }}
-                                {% else %}
-                                    {{ componente }}
-                                {% endif %}
-                            </span>
-                        {% endfor %}
-                    </div>
-
-                </section>
-
-            {% endfor %}
-
-        </div>
-
-    {% elif componentes_salvos is defined and componentes_salvos %}
-
-        <div class="componentes-visualizacao-grid">
-
-            {% for grupo in componentes_salvos|groupby("etapa") %}
-
-                <section class="componentes-etapa-card">
-
-                    <div class="componentes-etapa-topo">
-                        <h3>{{ grupo.grouper }}</h3>
-
-                        <span class="componentes-contagem">
-                            {{ grupo.list|length }}
-                            {% if grupo.list|length == 1 %}
-                                componente
-                            {% else %}
-                                componentes
-                            {% endif %}
-                        </span>
-                    </div>
-
-                    <div class="lista-badges">
-                        {% for componente in grupo.list %}
-                            <span class="badge-informacao">
-                                {{ componente["nome"] }}
-                            </span>
-                        {% endfor %}
-                    </div>
-
-                </section>
-
-            {% endfor %}
-
-        </div>
-
-    {% else %}
-
-        <div class="estado-vazio estado-vazio-visualizacao">
-            <h3>Nenhum componente carregado</h3>
-            <p>
-                Os componentes curriculares não foram enviados pela rota desta página.
-            </p>
-        </div>
-
-    {% endif %}
-
-</div>
-
+</section>
 
 
 <!-- ==================================================
