@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="{{ url_for('static',filename='css/formularios.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/dashboard.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/ark-design-system.css') }}">
-<link rel="stylesheet" href="{{ url_for('static',filename='css/aluno-portal.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/aluno-portal.css') }}?v=mobile2">
 {% block estilos %}{% endblock %}
     <!-- ArkEdus instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
@@ -20,10 +20,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
 </head>
 <body>
-<button type="button" id="alunoMenuAbrir" class="aluno-menu-toggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
+<button type="button" id="alunoMenuAbrir" class="aluno-menu-toggle" aria-label="Abrir menu" aria-controls="alunoSidebar" aria-expanded="false">☰</button>
 <div id="alunoMenuFundo" class="aluno-menu-fundo" hidden></div>
 <div class="app">
-<aside class="sidebar" id="alunoSidebar">
+<aside class="sidebar" id="alunoSidebar" aria-label="Navegação do estudante">
+ <button type="button" id="alunoMenuFechar" class="aluno-menu-fechar" aria-label="Fechar menu">×</button>
  <div class="sidebar-logo"><a href="{{ url_for('portal_aluno') }}"><img src="{{ url_for('static',filename='img/logo.png') }}" alt="ARK EDUS"></a></div>
  <nav class="menu" aria-label="Menu do estudante">
  {% set itens=[('portal_aluno','Início','M3 11L12 3L21 11 M5 10V21H19V10 M9 21V15H15V21'),('aluno_avaliacoes','Avaliações','M6 4h12v17H6z M9 3h6 M9 9h6 M9 13h6 M9 17h4'),('aluno_resultados','Resultados','M4 20V12h4v8 M10 20V5h4v15 M16 20V9h4v11'),('aluno_materiais','Materiais','M12 5C9 3 6 3 3 4v16c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1z'),('aluno_turmas','Minhas turmas','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-3c0-3 3-5 7-5s7 2 7 5v3 M17 5c4 0 4 6 0 6 M18 14c3 0 4 2 4 5v2')] %}
@@ -45,7 +46,29 @@
 <footer class="aluno-rodape">ARK EDUS © 2026 · Plataforma Educacional</footer>
 </main>
 </div>
-<script>(function(){const b=document.getElementById('alunoMenuAbrir'),s=document.getElementById('alunoSidebar'),f=document.getElementById('alunoMenuFundo');function alternar(ativo){s.classList.toggle('aberta',ativo);f.hidden=!ativo;b.setAttribute('aria-expanded',String(ativo));}b.addEventListener('click',()=>alternar(!s.classList.contains('aberta')));f.addEventListener('click',()=>alternar(false));s.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>alternar(false)));})();</script>
+<script>(function(){
+ const abrir=document.getElementById('alunoMenuAbrir');
+ const fechar=document.getElementById('alunoMenuFechar');
+ const lateral=document.getElementById('alunoSidebar');
+ const fundo=document.getElementById('alunoMenuFundo');
+ const mobile=window.matchMedia('(max-width: 900px)');
+ function alternar(ativo){
+   ativo=Boolean(ativo && mobile.matches);
+   lateral.classList.toggle('aberta',ativo);
+   fundo.hidden=!ativo;
+   document.body.classList.toggle('aluno-menu-aberto',ativo);
+   abrir.setAttribute('aria-expanded',String(ativo));
+   if(ativo)fechar.focus();
+   else if(lateral.contains(document.activeElement))abrir.focus();
+ }
+ abrir.addEventListener('click',()=>alternar(!lateral.classList.contains('aberta')));
+ fechar.addEventListener('click',()=>alternar(false));
+ fundo.addEventListener('click',()=>alternar(false));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lateral.classList.contains('aberta'))alternar(false);});
+ lateral.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>alternar(false)));
+ if (mobile.addEventListener) mobile.addEventListener('change',()=>alternar(false));
+ else if (mobile.addListener) mobile.addListener(()=>alternar(false));
+})();</script>
 {% block scripts %}{% endblock %}
 <script src="{{ url_for('static', filename='js/arkedus-install.js') }}" defer></script>
 </body>
