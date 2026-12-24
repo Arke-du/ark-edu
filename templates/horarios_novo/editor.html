@@ -3,21 +3,32 @@
 {% block conteudo %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-editor-v9.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-light-v10.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-fit-v12.css') }}">
+{% if standalone %}
+<style>
+body .sidebar, body .ark-mobile-menu-toggle, body .ark-mobile-menu-backdrop{display:none!important}
+body .app{display:block!important}body .main{width:100%!important;margin-left:0!important;overflow:visible!important}body .topbar{display:none!important}body .main>footer{display:none!important}
+body .content{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body .content > *{max-width:none!important}
+body{background:#f2f6fa!important}
+</style>
+{% endif %}
 <div class="ark-t-page">
 <header class="ark-t-topbar">
   <a class="ark-t-brand" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" aria-label="Voltar à gestão de horários">
     <img class="ark-t-logo" src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt="Logo ArkEdus" width="44" height="44">
     <span class="ark-t-brand-name"><strong>ARK<span>EDUS</span></strong><small>PLANEJADOR DE HORÁRIOS</small></span>
   </a>
-  <div class="ark-t-top-right"><span class="ark-t-live"><i></i>Matriz curricular integrada</span><a href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}">⚙ Configurar turnos</a></div>
+  <div class="ark-t-top-right"><span class="ark-t-live"><i></i>Matriz curricular integrada</span>{% if not standalone %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=turno, janela=1) }}" target="_blank" rel="noopener">↗ Abrir em nova tela</a>{% endif %}<a href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}">⚙ Configurar turnos</a></div>
 </header>
 <main class="ark-t-main">
   <section class="ark-t-page-head">
     <div><div class="ark-t-overline">GESTÃO PEDAGÓGICA <span> / </span> QUADRO SEMANAL</div>
-      <h1>Grade de horários <span class="ark-t-version">NOVO EDITOR</span></h1>
-      <p>Visualização completa por turmas ou professores, com aulas em cartões coloridos, como em um quadro de horários escolar.</p>
+      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V12</span></h1>
+      <p>Visualização semanal completa por turmas ou professores, com Matutino e Vespertino no mesmo quadro quando necessário, sem perder o padrão visual da ArkEdus.</p>
     </div>
     <div class="ark-t-head-actions">
+      {% if not standalone %}<a class="ark-t-ghost ark-t-link-btn" href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=turno, janela=1) }}" target="_blank" rel="noopener" title="Abrir o quadro em uma nova tela">↗ <span>Tela ampliada</span></a>{% endif %}
       <button id="ark-p-print" type="button" class="ark-t-ghost" title="Imprimir uma página por turma ou professor">▤ <span>Imprimir horários / PDF</span></button>
       <button id="ark-p-reload" type="button" class="ark-t-ghost" title="Buscar a versão atual da grade">↻ <span>Atualizar</span></button>
     </div>
@@ -48,13 +59,13 @@
     <span><strong id="mCargas">0</strong> aulas previstas</span>
     <span><strong id="mAlocadas">0</strong> distribuídas</span>
     <span class="ark-t-pending"><strong id="mPendentes">0</strong> pendentes</span>
-    <div class="ark-t-zoom"><label for="escalaGrade">Tamanho da grade</label><input id="escalaGrade" aria-label="Tamanho dos quadrinhos" type="range" min="42" max="70" step="2" value="54"></div>
+    <div class="ark-t-zoom"><label for="escalaGrade">Tamanho da grade</label><button id="ajustarGrade" class="ark-t-fit-button" type="button" title="Mostrar a semana completa na largura da tela">Ajustar à tela</button><input id="escalaGrade" aria-label="Tamanho dos quadrinhos" type="range" min="28" max="54" step="2" value="36"></div>
   </div>
 
   <section class="ark-t-grid-panel" aria-label="Quadro semanal de horários">
-    <div class="ark-t-grid-caption"><div><strong id="tituloGrade">Grade geral por turmas</strong><small>Segunda a sexta-feira · {% if turno=='todos' %}Todos os turnos{% else %}{{ turno }}{% endif %} · arraste a barra para visualizar outros períodos</small></div><span class="ark-t-tip"> <span class="ark-t-tip-symbol">↔</span> Grade com rolagem horizontal</span></div>
+    <div class="ark-t-grid-caption"><div><strong id="tituloGrade">Grade geral por turmas</strong><small>Segunda a sexta-feira · {% if turno=='todos' %}Matutino e Vespertino no mesmo quadro{% else %}{{ turno }}{% endif %} · horários compactos</small></div><span class="ark-t-tip"><span class="ark-t-tip-symbol">▦</span><span id="ark-t-view-hint">Semana completa numa só tela</span></span></div>
     <div id="board" class="ark-t-board" tabindex="0" aria-label="Grade de horários. Deslize na horizontal para ver os dias."></div>
-    <div class="ark-t-grid-footer"><span>■ Disciplina alocada</span><span>× Horário livre</span><span>▧ Intervalo</span><span>As cores identificam componentes curriculares.</span></div>
+    <div class="ark-t-grid-footer"><span>■ Disciplina alocada</span><span>× Sem aula / horário livre</span><span>▧ Intervalo</span><span>Cores por componente curricular · M = Matutino · V = Vespertino</span></div>
   </section>
 
   <section class="ark-t-tray" id="bandeja" aria-label="Aulas disponíveis para distribuição">
@@ -94,7 +105,8 @@ window.ARK_HORARIO_V9 = {
  alocarUrl: {{ url_for('horarios_novo.alocar')|tojson }},
  moverUrl: {{ url_for('horarios_novo.mover_aula')|tojson }},
  gerarUrl: {{ url_for('horarios_novo.gerar_assistido')|tojson }},
- imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }}
+ imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }},
+ standalone: {{ standalone|tojson }}
 };
 </script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}" defer></script>
 </div>

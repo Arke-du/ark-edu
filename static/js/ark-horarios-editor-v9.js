@@ -1,34 +1,82 @@
-/* ArkEdus V9 — grade em matriz, inspirada na organização de quadros escolares.
-   Fonte de verdade: matriz e horario_grade no servidor. Não elimina validações do backend. */
+/* ArkEdus V11 — grade semanal unificada, com visual mais claro e opção de tela ampliada. */
 (() => {
 'use strict';
 const d = window.ARK_HORARIO_V9;
 if (!d) return;
 const DIAS = ['Segunda','Terça','Quarta','Quinta','Sexta'];
+const TURNO_SIGLA = {Matutino:'M', Vespertino:'V', Noturno:'N', Integral:'I'};
+const TURNOS_PADRAO = ['Matutino','Vespertino','Noturno','Integral'];
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const findTurma = id => d.turmas.find(t => Number(t.id) === Number(id));
 const findPeriodo = id => d.periodos.find(p => Number(p.id) === Number(id));
-const tons = n => Math.abs(Number(n) || 0) % 10;
-const curtaTurma = name => String(name||'').replace(/\b(Ano|Série|Serie)\b/giu,'').replace(/\s+/g,' ').trim().slice(0,8);
-const curtoProfessor = name => String(name||'A definir').replace(/^(Prof\.?|Professor[a]?)\s*/iu,'').trim().split(/\s+/)[0].slice(0,9);
+const trim = value => String(value || '').replace(/\s+/g, ' ').trim();
+const curtaTurma = name => trim(name).replace(/\b(Ano|Série|Serie)\b/giu,'').replace(/\s+/g,' ').trim().slice(0,8);
+const curtoProfessor = name => trim(name).replace(/^(Prof\.?|Professor[a]?)\s*/iu,'').split(/\s+/)[0].slice(0,10) || '—';
+const formatProfessorRow = name => {
+  const words = trim(name).replace(/^(Prof\.?|Professor[a]?)\s*/iu,'').split(/\s+/).filter(Boolean);
+  if (words.length <= 2) return words.join(' ');
+  return `${words[0]} ${words[words.length-1]}`;
+};
 const abrev = value => {
-  const name = String(value||'').trim();
+  const name = trim(value);
   const special = {'LÍNGUA PORTUGUESA':'LP','LINGUA PORTUGUESA':'LP','MATEMÁTICA':'MAT','MATEMATICA':'MAT','EDUCAÇÃO FÍSICA':'EF','EDUCACAO FISICA':'EF','ENSINO RELIGIOSO':'ER','LÍNGUA INGLESA':'ING','LINGUA INGLESA':'ING','HISTÓRIA':'HIS','HISTORIA':'HIS','GEOGRAFIA':'GEO','CIÊNCIAS':'CIE','CIENCIAS':'CIE','ARTE':'ART','PRODUÇÃO TEXTUAL':'PT','PRODUCAO TEXTUAL':'PT','FILOSOFIA':'FIL','SOCIOLOGIA':'SOC','BIOLOGIA':'BIO','QUÍMICA':'QUI','QUIMICA':'QUI','FÍSICA':'FIS','FISICA':'FIS'};
   const key = name.toLocaleUpperCase('pt-BR');
   if (special[key]) return special[key];
   const words = name.replace(/[^\p{L}\p{N}\s]/gu,'').split(/\s+/).filter(Boolean);
   return words.length > 1 ? words.map(w => w[0]).join('').slice(0,5).toUpperCase() : name.slice(0,5).toUpperCase();
 };
+function toneForComponent(name, id) {
+  const key = trim(name).toLocaleUpperCase('pt-BR');
+  const fixed = {
+    'LÍNGUA PORTUGUESA': 'amarelo', 'LINGUA PORTUGUESA': 'amarelo',
+    'MATEMÁTICA': 'laranja', 'MATEMATICA': 'laranja',
+    'CIÊNCIAS': 'rosa', 'CIENCIAS': 'rosa',
+    'HISTÓRIA': 'verde', 'HISTORIA': 'verde',
+    'GEOGRAFIA': 'ciano',
+    'ENSINO RELIGIOSO': 'azul',
+    'EDUCAÇÃO FÍSICA': 'lilas', 'EDUCACAO FISICA': 'lilas',
+    'ARTE': 'magenta',
+    'LÍNGUA INGLESA': 'menta', 'LINGUA INGLESA': 'menta',
+    'PRODUÇÃO TEXTUAL': 'coral', 'PRODUCAO TEXTUAL': 'coral'
+  };
+  if (fixed[key]) return fixed[key];
+  const extras = ['amarelo','laranja','rosa','verde','ciano','azul','lilas','magenta','menta','coral'];
+  return extras[Math.abs(Number(id) || 0) % extras.length];
+}
 let visao = 'turma';
 let turmaAtiva = d.turmas.length ? Number(d.turmas[0].id) : null;
 let selecionado = null;
 let ocupado = false;
-let transferido = null;
 const board = $('board'), modal = $('ark-p-confirmar');
 const modalState = {resolver:null};
 function notify(message, error = false) {
-  const target = $('msg');target.textContent=message;target.className='ark-t-notice '+(error?'error':'success');
+  const target = $('msg');
+  target.textContent = message;
+  target.className = 'ark-t-notice ' + (error ? 'error' : 'success');
+}
+function turnosSelecionados(){
+  const set = [...new Set(d.periodos.map(p => p.turno))];
+  return (d.turno === 'todos' ? set : [d.turno]).sort((a,b)=>{
+    const ia = TURNOS_PADRAO.indexOf(a), ib = TURNOS_PADRAO.indexOf(b);
+    return (ia<0?99:ia) - (ib<0?99:ib) || a.localeCompare(b,'pt-BR');
+  });
+}
+function buildColumns(turnos) {
+  const cols = [];
+  for (let dia = 1; dia <= 5; dia++) {
+    for (const turno of turnos) {
+      const ps = d.periodos
+        .filter(p => p.turno === turno && Number(p.dia) === dia)
+        .sort((a,b) => Number(a.ordem) - Number(b.ordem));
+      let aula = 0;
+      for (const p of ps) {
+        if (p.tipo !== 'intervalo') aula += 1;
+        cols.push({ ...p, dia, turno, numeroAula: aula });
+      }
+    }
+  }
+  return cols;
 }
 function kpis(){
   const total=d.matriz.filter(m=>d.turmas.some(t=>Number(t.id)===Number(m.turma_id)))
@@ -66,7 +114,7 @@ function bandeja(){
    const limit=Number((d.matriz.find(m=>Number(m.turma_id)===tid&&Number(m.componente_id)===Number(v.componente_id))||{}).aulas_semanais||0);
    const used=d.alocacoes.filter(a=>Number(a.turma_id)===tid&&Number(a.componente_id)===Number(v.componente_id)).length;
    const remaining=Math.max(0,limit-used);
-   const button=document.createElement('button');button.type='button';button.className='ark-t-chip';button.dataset.tone=String(tons(v.componente_id));
+   const button=document.createElement('button');button.type='button';button.className='ark-t-chip';button.dataset.tone=toneForComponent(v.componente, v.componente_id);
    const active=selecionado&&Number(selecionado.turma_id)===tid&&Number(selecionado.componente_id)===Number(v.componente_id)&&Number(selecionado.professor_id)===Number(v.professor_id);
    button.classList.toggle('active',!!active);button.disabled=!d.editavel||!limit;
    button.innerHTML=`<span class="ark-t-chip-abbr">${esc(abrev(v.componente))}</span><span class="ark-t-chip-name">${esc(v.componente)}</span><span class="ark-t-chip-count">${remaining} restante(s) · ${used}/${limit} · ${esc(v.professor)}</span>`;
@@ -86,7 +134,8 @@ function bandeja(){
 function professores(turno){
  const seen=new Map();
  for(const v of [...d.vinculos,...d.alocacoes]) {
-   if(findTurma(v.turma_id)?.turno!==turno || Number(v.professor_id)<=0)continue;
+   if(turno!=='todos' && findTurma(v.turma_id)?.turno!==turno) continue;
+   if(Number(v.professor_id)<=0)continue;
    if(!seen.has(Number(v.professor_id)))seen.set(Number(v.professor_id),{id:Number(v.professor_id),rotulo:v.professor||`Professor ${v.professor_id}`});
  }
  return [...seen.values()].sort((a,b)=>a.rotulo.localeCompare(b.rotulo,'pt-BR'));
@@ -96,57 +145,121 @@ function allocationOf(row, p){
  if(visao==='turma')return d.alocacoes.find(a=>Number(a.turma_id)===Number(row.id)&&Number(a.periodo_id)===Number(p.id));
  return d.alocacoes.find(a=>Number(a.professor_id)===Number(row.id)&&Number(a.periodo_id)===Number(p.id));
 }
-function tabelaTurno(turno, busca){
-  const ps=d.periodos.filter(p=>p.turno===turno);
-  const ordens=[...new Set(ps.map(p=>Number(p.ordem)))].sort((a,b)=>a-b);
-  const periodos=new Map(ps.map(p=>[`${p.dia}:${p.ordem}`,p]));
-  const candidatos=visao==='turma'
-    ?d.turmas.filter(t=>t.turno===turno).sort((a,b)=>String(a.rotulo).localeCompare(String(b.rotulo),'pt-BR',{numeric:true}))
-    :professores(turno);
-  const linhas=candidatos.filter(r=>!busca || String(r.rotulo).toLocaleLowerCase('pt-BR').includes(busca));
-  if(!ps.length)return `<div class="ark-t-empty">O turno ${esc(turno)} ainda não tem períodos configurados.</div>`;
-  if(!linhas.length)return `<div class="ark-t-empty">${busca?'Nenhum nome encontrado neste turno.':'Não há turmas ou professores cadastrados neste turno.'}</div>`;
-  let html=`<table><thead><tr><th class="ark-t-corner" rowspan="2">${visao==='turma'?'TURMAS':'PROFESSORES'}<small>${esc(turno)} · ${linhas.length} linha(s)</small></th>`;
-  for(const dia of DIAS)html+=`<th class="ark-t-day" colspan="${ordens.length}">${dia}</th>`;
-  html+='</tr><tr>';
-  for(let dia=1;dia<=5;dia++)for(const ordem of ordens){
-    const p=periodos.get(`${dia}:${ordem}`);
-    html+=`<th class="ark-t-period-head" title="${esc(p?p.inicio+' às '+p.fim:'Período indisponível')}">${p?.tipo==='intervalo'?'I':ordem}<small>${p?.tipo==='intervalo'?'–':p?.inicio||'–'}</small></th>`;
+function rowList(turno){
+  return visao === 'turma'
+    ? d.turmas.filter(t => turno==='todos' ? true : t.turno===turno).sort((a,b)=>String(a.rotulo).localeCompare(String(b.rotulo),'pt-BR',{numeric:true}))
+    : professores(turno);
+}
+function rowSubLabel(row, turno){
+  const tid=Number(row.id);
+  if (visao === 'turma') {
+    const count = perClass(tid);
+    return `${count.count}/${count.max} aulas · ${row.turno || turno}`;
   }
-  html+='</tr></thead><tbody>';
-  for(const row of linhas){
-    const tid=Number(row.id), ativo=visao==='turma'&&tid===turmaAtiva;
-    const count=visao==='turma'?perClass(tid):{count:d.alocacoes.filter(a=>Number(a.professor_id)===tid&&findTurma(a.turma_id)?.turno===turno).length,max:0};
-    const label=visao==='turma'?`${count.count}/${count.max} aulas`:`${count.count} aulas`;
-    html+=`<tr ${visao==='turma'?`data-turma="${tid}"`:''} class="${ativo?'ark-t-row-active':''}"><th ${visao==='turma'?`data-choose="${tid}" title="Selecionar turma ${esc(row.rotulo)}"`:''}><span class="ark-t-row-title">${esc(row.rotulo)}</span><span class="ark-t-row-sub">${esc(label)}</span></th>`;
-    for(let dia=1;dia<=5;dia++)for(const [i,ordem] of ordens.entries()){
-      const p=periodos.get(`${dia}:${ordem}`);
-      let cls=i===0?'ark-t-first-day':'';
-      if(!p){html+=`<td class="${cls} ark-t-interval" title="Sem período configurado">—</td>`;continue;}
-      if(p.tipo==='intervalo'){html+=`<td class="${cls} ark-t-interval" title="Intervalo ${esc(p.inicio)} – ${esc(p.fim)}">≋</td>`;continue;}
-      const a=allocationOf(row,p);
-      const sub=visao==='turma'?a?.professor:(a?findTurma(a.turma_id)?.rotulo:null);
-      const texto=visao==='turma'?a?.componente:(a?findTurma(a.turma_id)?.rotulo:null);
-      const title=a?`${p.inicio}–${p.fim} · ${a.componente} · ${a.professor} · ${findTurma(a.turma_id)?.rotulo||''}`:`${DIAS[dia-1]} ${ordem}º período (${p.inicio}–${p.fim}) · Livre`;
-      const celula=a?`<span class="ark-t-abbr">${esc(visao==='turma'?abrev(texto):curtaTurma(texto))}</span><span class="ark-t-slot-sub">${esc(visao==='turma'?curtoProfessor(sub):abrev(sub))}</span>`:'<span class="ark-t-free">×</span>';
-      html+=`<td class="${cls}"><button class="ark-t-slot ${a?'occupied':'empty'}" type="button" data-pid="${Number(p.id)}" data-tid="${visao==='turma'?tid:Number(a?.turma_id||0)}" ${a?`data-tone="${tons(a.componente_id)}" data-allocated="1"`:''} ${visao==='turma'&&a&&d.editavel?'draggable="true"':''} title="${esc(title)}" aria-label="${esc(title)}">${celula}</button></td>`;
+  const total = d.alocacoes.filter(a => Number(a.professor_id)===tid && (turno==='todos' ? true : findTurma(a.turma_id)?.turno===turno)).length;
+  const nomes = [...new Set(d.vinculos.filter(v => Number(v.professor_id)===tid).map(v => findTurma(v.turma_id)?.turno).filter(Boolean))];
+  const sinais = nomes.map(v => TURNO_SIGLA[v] || v[0]).join('/');
+  return `${total} aulas${sinais?' · '+sinais:''}`;
+}
+function rowTitle(row){
+  return visao === 'professor' ? formatProfessorRow(row.rotulo) : row.rotulo;
+}
+function renderCell(row, p, isUnified=false){
+  const tid = Number(row.id);
+  const turma = visao === 'turma' ? row : null;
+  const atuaNoTurno = visao==='professor' && d.vinculos.some(v => Number(v.professor_id)===tid && findTurma(v.turma_id)?.turno===p.turno);
+  const temAulaNoTurno = visao==='professor' && d.alocacoes.some(a => Number(a.professor_id)===tid && findTurma(a.turma_id)?.turno===p.turno);
+  const blocked = isUnified && ((visao==='turma' && turma && row.turno !== p.turno) || (visao==='professor' && !atuaNoTurno && !temAulaNoTurno));
+  let cls = '';
+  if (blocked) {
+    return `<td><button class="ark-t-slot blocked" type="button" disabled title="Sem aula neste turno"><span class="ark-t-free">×</span></button></td>`;
+  }
+  if (p.tipo === 'intervalo') {
+    return `<td class="ark-t-interval" title="Intervalo ${esc(p.inicio)} – ${esc(p.fim)}">≋</td>`;
+  }
+  const a = allocationOf(row, p);
+  const title = a
+    ? `${p.turno} · ${DIAS[Number(p.dia)-1]} · ${p.inicio}–${p.fim} · ${a.componente} · ${a.professor}${findTurma(a.turma_id) ? ' · ' + findTurma(a.turma_id).rotulo : ''}`
+    : `${p.turno} · ${DIAS[Number(p.dia)-1]} ${p.ordem}º período (${p.inicio}–${p.fim}) · Livre`;
+  if (!a) {
+    return `<td><button class="ark-t-slot empty" type="button" data-pid="${Number(p.id)}" data-tid="${visao==='turma' ? tid : 0}" title="${esc(title)}" aria-label="${esc(title)}"><span class="ark-t-free">×</span></button></td>`;
+  }
+  const tone = toneForComponent(a.componente, a.componente_id);
+  const primary = visao === 'turma' ? abrev(a.componente) : abrev(a.componente);
+  const nomeTurma = findTurma(a.turma_id)?.rotulo || '';
+  const turmaCurta = nomeTurma.replace(/[\"“”]/g, '').replace(/\b(Ano|Série|Serie)\b/giu,'').replace(/\s+/g,'').slice(0,6);
+  const secondary = visao === 'turma' ? curtoProfessor(a.professor) : turmaCurta;
+  const targetTid = visao === 'turma' ? tid : Number(a.turma_id || 0);
+  return `<td><button class="ark-t-slot occupied" type="button" data-pid="${Number(p.id)}" data-tid="${targetTid}" data-tone="${tone}" data-allocated="1" ${visao==='turma'&&d.editavel?'draggable="true"':''} title="${esc(title)}" aria-label="${esc(title)}"><span class="ark-t-abbr">${esc(primary)}</span><span class="ark-t-slot-sub">${esc(secondary)}</span></button></td>`;
+}
+function headerHtml(columns, totalRows) {
+  let html = `<tr><th class="ark-t-corner" rowspan="3">${visao==='turma'?'TURMAS':'PROFESSORES'}<small>${totalRows} linha(s) · Mat./Vesp.</small></th>`;
+  DIAS.forEach((dia, idx) => {
+    const count=columns.filter(c=>Number(c.dia)===idx+1).length;
+    html+=`<th class="ark-t-day" colspan="${Math.max(1,count)}">${dia}</th>`;
+  });
+  html+='</tr><tr class="ark-t-shift-row">';
+  for (let dia=1; dia<=5; dia++) {
+    for (const turno of turnosSelecionados()) {
+      const n=columns.filter(c=>Number(c.dia)===dia && c.turno===turno).length;
+      if(!n)continue;
+      const sigla=TURNO_SIGLA[turno]||turno.slice(0,1);
+      html+=`<th class="ark-t-shift-label" data-turno="${esc(sigla)}" colspan="${n}">${esc(turno)}</th>`;
     }
-    html+='</tr>';
   }
-  return html+'</tbody></table>';
+  html+='</tr><tr class="ark-t-hour-row">';
+  let previousDay=null, previousTurno=null;
+  for (const c of columns) {
+    const inicioDia=previousDay!==c.dia;
+    const inicioTurno=previousTurno!==c.turno || inicioDia;
+    const classe=`ark-t-period-head${inicioDia?' ark-t-start-day':''}${inicioTurno?' ark-t-start-turno':''}`;
+    const rotulo=c.tipo==='intervalo'?'I':c.numeroAula;
+    html+=`<th class="${classe}" title="${esc(c.turno)} · ${esc(c.inicio)} às ${esc(c.fim)}">${rotulo}</th>`;
+    previousDay=c.dia;previousTurno=c.turno;
+  }
+  return html+'</tr>';
+}
+function tableHtml(turno, busca){
+  const turnos = turno === 'todos' ? turnosSelecionados() : [turno];
+  const rows = rowList(turno).filter(r => !busca || String(r.rotulo).toLocaleLowerCase('pt-BR').includes(busca));
+  const columns = buildColumns(turnos);
+  if (!columns.length) return `<div class="ark-t-empty">Configure os períodos dos turnos para montar a grade.</div>`;
+  if (!rows.length) return `<div class="ark-t-empty">${busca?'Nenhum nome encontrado.':'Não há turmas ou professores cadastrados.'}</div>`;
+  let html = `<table><thead>${headerHtml(columns, rows.length)}</thead><tbody>`;
+  for (const row of rows) {
+    const id = Number(row.id);
+    const ativo = visao==='turma' && id===turmaAtiva;
+    const turnoBadge=visao==='turma'?`<span class="ark-t-row-turno">${esc(TURNO_SIGLA[row.turno]||row.turno?.slice(0,1)||'')}</span>`:'';
+    html += `<tr ${visao==='turma'?`data-turma="${id}"`:''} class="${ativo?'ark-t-row-active':''}"><th ${visao==='turma'?`data-choose="${id}"`:''} title="${esc(row.rotulo)}"><span class="ark-t-row-title">${esc(rowTitle(row))}${turnoBadge}</span><span class="ark-t-row-sub">${esc(rowSubLabel(row, turno))}</span></th>`;
+    let previous=null;
+    for (const col of columns) {
+      const cls=(previous?.dia!==col.dia?'ark-t-start-day ':'')+(previous?.turno!==col.turno?'ark-t-start-turno':'');
+      const cel=renderCell(row,col,turnos.length>1);
+      html+=cel.replace(/^<td(\s|>)/, (m,tail)=>`<td data-start="${cls.trim()}"${tail}`);
+      previous=col;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  return html;
 }
 function render(){
-  const scrolls=[...board.querySelectorAll('.ark-t-shift-board')].map(e=>[e.dataset.turno,e.scrollLeft,e.scrollTop]);
   const busca=$('filtroBusca').value.trim().toLocaleLowerCase('pt-BR');
+  const allTurnos = d.turno === 'todos';
   $('tituloGrade').textContent=`Grade geral por ${visao==='turma'?'turmas':'professores'}`;
   $('bandeja').style.display=visao==='turma'?'':'none';
-  const selecionados=d.turno==='todos'?[...new Set(d.periodos.map(p=>p.turno))]:[d.turno];
-  if(!selecionados.length){board.innerHTML='<div class="ark-t-empty">Configure os períodos dos turnos para montar a grade.</div>';kpis();return;}
-  board.innerHTML=selecionados.map(turno=>`<section class="ark-t-shift-panel"><header class="ark-t-shift-header"><strong>${esc(turno)}</strong><span>Quadro semanal · ${visao==='turma'?'turmas':'professores'}</span></header><div class="ark-t-shift-board" data-turno="${esc(turno)}" tabindex="0" role="region" aria-label="Horários do turno ${esc(turno)}">${tabelaTurno(turno,busca)}</div></section>`).join('');
+  const visibleTurnos = turnosSelecionados();
+  if(!visibleTurnos.length){board.innerHTML='<div class="ark-t-empty">Configure os períodos dos turnos para montar a grade.</div>';kpis();return;}
+  if (allTurnos) {
+    board.innerHTML = `<section class="ark-t-shift-panel ark-t-shift-panel-unified"><header class="ark-t-shift-header"><strong>Todos os turnos</strong><span>Matutino, Vespertino e demais turnos no mesmo quadro</span></header><div class="ark-t-shift-board" data-turno="todos" tabindex="0" role="region" aria-label="Horários de todos os turnos">${tableHtml('todos', busca)}</div></section>`;
+  } else {
+    board.innerHTML=visibleTurnos.map(turno=>`<section class="ark-t-shift-panel"><header class="ark-t-shift-header"><strong>${esc(turno)}</strong><span>Quadro semanal · ${visao==='turma'?'turmas':'professores'}</span></header><div class="ark-t-shift-board" data-turno="${esc(turno)}" tabindex="0" role="region" aria-label="Horários do turno ${esc(turno)}">${tableHtml(turno,busca)}</div></section>`).join('');
+  }
   board.querySelectorAll('th[data-choose]').forEach(th=>th.addEventListener('click',()=>selectTurma(th.dataset.choose)));
   board.querySelectorAll('.ark-t-slot').forEach(slot=>{
+    if (slot.classList.contains('blocked')) return;
     slot.addEventListener('click',()=>clickCell(slot));
-    if(visao==='turma' && d.editavel){
+    if(visao==='turma' && d.editavel && !slot.disabled){
       slot.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect=slot.dataset.allocated?'none':'move';slot.classList.add('ark-t-drop-target');});
       slot.addEventListener('dragleave',()=>slot.classList.remove('ark-t-drop-target'));
       slot.addEventListener('drop',e=>{e.preventDefault();slot.classList.remove('ark-t-drop-target');dropCell(e,slot);});
@@ -157,10 +270,9 @@ function render(){
       slot.addEventListener('dragend',()=>slot.classList.remove('dragging'));
     }
   });
-  scrolls.forEach(([name,x,y])=>{const section=[...board.querySelectorAll('.ark-t-shift-board')].find(e=>e.dataset.turno===name);if(section){section.scrollLeft=x;section.scrollTop=y;}});
   kpis();linhaAtiva();
+  requestAnimationFrame(ajustarGrade);
 }
-
 function endModal(result=false){if(modal.open)modal.close();if(modalState.resolver){const callback=modalState.resolver;modalState.resolver=null;callback(result);}}
 function confirmacao(title,text,needsWord=false){
   return new Promise(resolve=>{
@@ -201,6 +313,7 @@ async function clickCell(el){
  if(!d.editavel){notify('Este perfil tem acesso somente à visualização da grade.',true);return;}
  if(visao!=='turma'){notify('Para distribuir aulas, selecione a visualização “Turmas”.',true);return;}
  const tid=Number(el.dataset.tid),pid=Number(el.dataset.pid);
+ if(!tid || !pid){return;}
  if(tid!==turmaAtiva){selectTurma(tid);notify('Turma selecionada. Escolha a disciplina na bandeja inferior.');return;}
  const current=d.alocacoes.find(a=>Number(a.turma_id)===tid&&Number(a.periodo_id)===pid);
  if(selecionado){await alocarChip(tid,pid,selecionado);return;}
@@ -215,6 +328,7 @@ async function dropCell(e,el){
  let drag;
  try{drag=JSON.parse(e.dataTransfer.getData('application/x-arkedus')||e.dataTransfer.getData('text/plain'));}catch{return;}
  const tid=Number(el.dataset.tid),pid=Number(el.dataset.pid);
+ if(!tid || !pid) return;
  if(tid!==Number(drag.turma_id)){notify('Solte o cartão na linha da mesma turma. Para outra turma, selecione-a na bandeja.',true);return;}
  if(d.alocacoes.some(a=>Number(a.turma_id)===tid&&Number(a.periodo_id)===pid)){notify('O horário de destino já está ocupado. Remova ou substitua a aula antes.',true);return;}
  if(drag.kind==='chip'){
@@ -235,9 +349,14 @@ async function dropCell(e,el){
 $('visao').querySelectorAll('[data-visao]').forEach(b=>b.addEventListener('click',()=>{
   visao=b.dataset.visao;selecionado=null;
   $('visao').querySelectorAll('button').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});
-  render();bandeja();notify(visao==='turma'?'Visualizando o quadro completo por turmas.':'Visualização por professores: a edição é realizada no modo Turmas.');
+  render();bandeja();notify(visao==='turma'?'Visualizando o quadro completo por turmas.':'Visualização por professores: cada célula mostra a disciplina e a turma atendida.');
 }));
-$('turno').addEventListener('change',()=>{window.location.href=d.editorUrl+'&turno='+encodeURIComponent($('turno').value);});
+$('turno').addEventListener('change',()=>{
+  const url = new URL(d.editorUrl, window.location.origin);
+  url.searchParams.set('turno', $('turno').value);
+  if (d.standalone) url.searchParams.set('janela','1');
+  window.location.href = url.toString();
+});
 $('filtroBusca').addEventListener('input',render);
 $('filtroTurma').addEventListener('change',()=>{selectTurma($('filtroTurma').value);});
 $('limparCartao').addEventListener('click',()=>{selecionado=null;bandeja();notify('Seleção limpa. Clique em uma aula existente para removê-la, com confirmação.');});
@@ -258,7 +377,27 @@ $('abrirPreviaImpressao').addEventListener('click',()=>{
   const aba=window.open(url.toString(),'_blank');
   if(aba){aba.opener=null;}else{window.location.assign(url.toString());}
 });
-$('escalaGrade').addEventListener('input',e=>document.documentElement.style.setProperty('--ark-cell',`${e.target.value}px`));
+let gradeManual=false;
+function ajustarGrade(){
+  if (gradeManual) return;
+  const tabela=board.querySelector('.ark-t-shift-board table');
+  const viewport=board.querySelector('.ark-t-shift-board');
+  if(!tabela||!viewport)return;
+  const total=tabela.querySelectorAll('thead tr.ark-t-hour-row th').length;
+  if(!total)return;
+  const row=window.innerWidth < 800 ? 134 : 156;
+  const disponivel=viewport.clientWidth-row-8;
+  const largura=Math.max(window.innerWidth<800?22:17,Math.min(48,Math.floor(disponivel/total)));
+  document.documentElement.style.setProperty('--ark-cell',largura+'px');
+  const scale=$('escalaGrade');if(scale)scale.value=String(Math.min(54,Math.max(18,largura)));
+  const pequeno=largura<23;
+  board.classList.toggle('ark-t-ultra-compact',pequeno);
+  const hint=$('ark-t-view-hint');
+  if(hint)hint.textContent=largura>=17&&largura*total+row<=viewport.clientWidth?'Semana inteira ajustada à tela':'Grade compacta · role para os demais períodos em telas menores';
+}
+$('escalaGrade').addEventListener('input',e=>{gradeManual=true;document.documentElement.style.setProperty('--ark-cell',`${e.target.value}px`);board.classList.toggle('ark-t-ultra-compact',Number(e.target.value)<23);});
+$('ajustarGrade')?.addEventListener('click',()=>{gradeManual=false;ajustarGrade();notify('Grade reajustada para mostrar a semana inteira.');});
+window.addEventListener('resize',()=>{if(!gradeManual)ajustarGrade();});
 $('autoGerar')?.addEventListener('click',async()=>{
   if(ocupado)return;
   const turnoAlvo=d.turno==='todos'?findTurma(turmaAtiva)?.turno:d.turno;

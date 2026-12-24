@@ -8,7 +8,7 @@
   <header class="ark-h-hero">
     <div><span class="ark-h-eyebrow">ORGANIZAÇÃO ESCOLAR · MATRIZ INTEGRADA</span><h1>Planejamento de horários</h1>
     <p>Turnos, componentes e cargas horárias conectados ao cadastro da instituição. Monte as grades sem repetir os cadastros.</p></div>
-    <a class="ark-h-btn ark-h-btn-primary" href="{{ url_for('horarios_novo.editor', escola_id=escola) }}">Abrir editor de horários ↗</a>
+    <a class="ark-h-btn ark-h-btn-primary" href="{{ url_for('horarios_novo.editor', escola_id=escola, janela=1) }}" target="_blank" rel="noopener">Abrir editor de horários ↗</a>
   </header>
   <div class="ark-h-stats">
     <div><span>Turmas do ano ativo</span><strong>{{ turmas|length }}</strong></div>
@@ -37,7 +37,7 @@
       {% for t in turnos_configurados %}
       {% set lista = periodos|selectattr('turno','equalto',t)|list %}
       <div class="ark-h-turno-row"><div><strong>{{ t }}</strong><small>{{ lista|selectattr('tipo','equalto','aula')|list|length }} aulas/dia · {{ lista[0].inicio if lista else '--:--' }}{% if lista %} às {{ (lista|last).fim }}{% endif %}</small></div>
-        <div class="ark-h-row-actions">{% if editavel %}<button type="button" class="ark-h-btn ark-h-btn-outline" data-editar-turno="{{ t }}">Editar turno</button>{% endif %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=t) }}" class="ark-h-btn ark-h-btn-outline">Abrir grade</a>
+        <div class="ark-h-row-actions">{% if editavel %}<button type="button" class="ark-h-btn ark-h-btn-outline" data-editar-turno="{{ t }}">Editar turno</button>{% endif %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=t, janela=1) }}" target="_blank" rel="noopener" class="ark-h-btn ark-h-btn-outline">Abrir grade</a>
           {% if pode_excluir %}<button type="button" class="ark-h-btn ark-h-btn-danger" data-excluir-turno="{{ t }}" data-ocupado="{{ grade_ocupada.get(t,0) }}">Excluir</button>{% endif %}
         </div>
       </div>
@@ -46,7 +46,7 @@
       <div class="ark-h-scroll"><table class="ark-h-table"><thead><tr><th>Turno</th><th>Aula</th><th>Início</th><th>Fim</th></tr></thead><tbody>{% for p in periodos %}<tr><td>{{ p.turno }}</td><td>{{ 'Intervalo' if p.tipo=='intervalo' else p.ordem }}</td><td>{{ p.inicio }}</td><td>{{ p.fim }}</td></tr>{% else %}<tr><td colspan="4">Sem aulas configuradas.</td></tr>{% endfor %}</tbody></table></div>
     </section>
   </div>
-  <section class="ark-h-panel ark-h-next"><div><span class="ark-h-overline">ETAPA 03</span><h2>Componentes e distribuição</h2><p>Os componentes e as cargas semanais configurados na instituição alimentam a matriz do ano ativo. Ajustes individuais permanecem protegidos.</p></div><div class="ark-h-actions">{% if editavel %}<a href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" class="ark-h-btn ark-h-btn-outline">Matriz curricular em lote</a>{% endif %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola) }}" class="ark-h-btn ark-h-btn-primary">Criar horário</a></div></section>
+  <section class="ark-h-panel ark-h-next"><div><span class="ark-h-overline">ETAPA 03</span><h2>Componentes e distribuição</h2><p>Os componentes e as cargas semanais configurados na instituição alimentam a matriz do ano ativo. Ajustes individuais permanecem protegidos.</p></div><div class="ark-h-actions">{% if editavel %}<a href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" class="ark-h-btn ark-h-btn-outline">Matriz curricular em lote</a>{% endif %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, janela=1) }}" target="_blank" rel="noopener" class="ark-h-btn ark-h-btn-primary">Criar horário</a></div></section>
 </section>
 {% if pode_excluir %}
 <dialog id="ark-h-excluir-modal" class="ark-h-modal"><form id="ark-h-excluir-form" method="post" action="{{ url_for('horarios_novo.excluir_turno') }}">

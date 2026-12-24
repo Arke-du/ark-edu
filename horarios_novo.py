@@ -192,7 +192,7 @@ def index():
             configurados = [t for t in todos_turnos if t in ativos_no_turno
                             and any(p['turno'] == t for p in periodo_rows)]
             if configurados:
-                return redirect(url_for('.editor', escola_id=escola,
+                return redirect(url_for('.editor', escola_id=escola, janela=1,
                                         turno='todos' if len(configurados) > 1 else configurados[0]))
         grade_ocupada = {r['turno']: r['n'] for r in con.execute('''SELECT p.turno,COUNT(*) n
              FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id
@@ -348,10 +348,11 @@ def editor():
                LEFT JOIN usuarios u ON u.id=g.professor_id
                WHERE g.escola_id=? AND p.escola_id=?''', (escola, escola)) if a['turma_id'] in ids and a['periodo_id'] in {p['id'] for p in grade}]
         if professor_only(cargo): aloc = [a for a in aloc if a['professor_id'] == session['usuario_id']]
+        standalone = request.args.get('janela') == '1'
         return render_template('horarios_novo/editor.html', escola=escola, cargo=cargo,
             editavel=editable(cargo), turno=turno, turnos=turnos_disponiveis,
             turmas=ts, periodos=[dict(p) for p in grade], vinculos=vinculados,
-            matriz=matriz, alocacoes=aloc)
+            matriz=matriz, alocacoes=aloc, standalone=standalone)
     finally: con.close()
 
 
