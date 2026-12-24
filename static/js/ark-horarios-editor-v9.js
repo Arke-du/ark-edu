@@ -46,6 +46,7 @@ function toneForComponent(name, id) {
 }
 let visao = 'turma';
 let turmaAtiva = d.turmas.length ? Number(d.turmas[0].id) : null;
+let todasPendentes = new URLSearchParams(location.search).get("pendentes") === "1";
 let selecionado = null;
 let origemSelecionada = null;
 let ocupado = false;
@@ -96,7 +97,7 @@ function perClass(tid){
 function selectTurma(id){
   const valid=d.turmas.some(t=>Number(t.id)===Number(id));
   if(!valid)return;
-  turmaAtiva=Number(id);selecionado=null;origemSelecionada=null;marcarOrigem();
+  todasPendentes=false;turmaAtiva=Number(id);selecionado=null;origemSelecionada=null;marcarOrigem();
   $('filtroTurma').value=String(id);
   bandeja();linhaAtiva();
 }
@@ -105,24 +106,27 @@ function linhaAtiva(){
 }
 function bandeja(){
  const target=$('chips');target.replaceChildren();
- const tid=turmaAtiva;if(tid==null){target.innerHTML='<div class="ark-t-hint">Nenhuma turma neste turno.</div>';return;}
- const {count,max}=perClass(tid);
+ const tid=turmaAtiva;if(tid==null && !todasPendentes){target.innerHTML='<div class="ark-t-hint">Nenhuma turma neste turno.</div>';return;}
+ const {count,max}=todasPendentes?d.turmas.reduce((r,t)=>{const p=perClass(Number(t.id));return {count:r.count+p.count,max:r.max+p.max};},{count:0,max:0}):perClass(tid);
+ $('progressLabel').textContent=todasPendentes?'Progresso geral':'Progresso desta turma';
  $('turmaProgress').textContent=`${count}/${max}`;
  $('turmaProgressFill').style.width=`${max?Math.min(100,count/max*100):0}%`;
  $('resumoRodape').textContent=`${Math.max(0,max-count)} aula(s) ainda não distribuída(s)`;
- const cards=d.vinculos.filter(v=>Number(v.turma_id)===tid && d.matriz.some(m=>Number(m.turma_id)===tid&&Number(m.componente_id)===Number(v.componente_id)&&Number(m.aulas_semanais)>0));
+ const cards=d.vinculos.filter(v=>(todasPendentes||Number(v.turma_id)===tid) && d.matriz.some(m=>Number(m.turma_id)===Number(v.turma_id)&&Number(m.componente_id)===Number(v.componente_id)&&Number(m.aulas_semanais)>0));
  if(!cards.length){target.innerHTML='<div class="ark-t-hint">Não há componentes com carga semanal positiva para esta turma. Confira a matriz curricular.</div>';return;}
  for(const v of cards){
+   const tid=Number(v.turma_id);
    const limit=Number((d.matriz.find(m=>Number(m.turma_id)===tid&&Number(m.componente_id)===Number(v.componente_id))||{}).aulas_semanais||0);
    const used=d.alocacoes.filter(a=>Number(a.turma_id)===tid&&Number(a.componente_id)===Number(v.componente_id)).length;
    const remaining=Math.max(0,limit-used);
+   if(todasPendentes && !remaining)continue;
    const button=document.createElement('button');button.type='button';button.className='ark-t-chip';button.dataset.tone=toneForComponent(v.componente, v.componente_id);
    const active=selecionado&&Number(selecionado.turma_id)===tid&&Number(selecionado.componente_id)===Number(v.componente_id)&&Number(selecionado.professor_id)===Number(v.professor_id);
    button.classList.toggle('active',!!active);button.disabled=!d.editavel||!limit;
-   button.innerHTML=`<span class="ark-t-chip-abbr">${esc(abrev(v.componente))}</span><span class="ark-t-chip-name">${esc(v.componente)}</span><span class="ark-t-chip-count">${remaining} restante(s) · ${used}/${limit} · ${esc(v.professor)}</span>`;
+   button.innerHTML=`<span class="ark-t-chip-abbr">${esc(abrev(v.componente))}</span><span class="ark-t-chip-name">${esc(v.componente)}</span><span class="ark-t-chip-count">${remaining} restante(s) · ${used}/${limit} · ${esc(v.professor)}${todasPendentes?` · ${esc(findTurma(tid)?.rotulo)}`:""}</span>`;
    button.title=`${v.componente} — ${v.professor}. ${remaining} aula(s) disponíveis. ${used} de ${limit} semanais.`;
    if(d.editavel){
-     button.addEventListener('click',()=>{origemSelecionada=null;marcarOrigem();selecionado={...v};bandeja();notify(`Selecionado: ${v.componente} (${v.professor}). Clique em um horário na linha da turma.`);});
+     button.addEventListener('click',()=>{if(todasPendentes)selectTurma(tid);origemSelecionada=null;marcarOrigem();selecionado={...v};bandeja();notify(`Selecionado: ${v.componente} (${v.professor}). Clique em um horário na linha da turma.`);});
      button.draggable=remaining>0;
      button.addEventListener('dragstart',e=>{
        if(remaining<=0){e.preventDefault();return;}
@@ -132,6 +136,7 @@ function bandeja(){
    }
    target.append(button);
  }
+ if(todasPendentes&&!target.children.length)target.textContent="Nenhuma aula pendente nos turnos exibidos.";
 }
 function professores(turno){
  const seen=new Map();
@@ -393,7 +398,7 @@ $('turno').addEventListener('change',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&(origemSelecionada||selecionado)){selecionado=null;origemSelecionada=null;marcarOrigem();bandeja();notify('Seleção cancelada.');}});
 $('filtroBusca').addEventListener('input',render);
-$('filtroTurma').addEventListener('change',()=>{selectTurma($('filtroTurma').value);});
+$('filtroTurma').addEventListener('change',()=>{if($('filtroTurma').value==='pendentes'){todasPendentes=true;selecionado=null;origemSelecionada=null;marcarOrigem();bandeja();}else selectTurma($('filtroTurma').value);});
 $('limparCartao').addEventListener('click',()=>{selecionado=null;origemSelecionada=null;marcarOrigem();bandeja();notify('Seleção limpa.');});
 $('limparGrade')?.addEventListener('click',async()=>{if(ocupado)return;const ok=await confirmacao('Limpar grade de horários',`Remover todas as aulas dos turnos exibidos (${d.turno})? A matriz e a disponibilidade serão preservadas.`,true);if(!ok)return;try{ocupado=true;await post(d.limparUrl,{turno:d.turno,confirmacao:'EXCLUIR'});d.alocacoes=[];origemSelecionada=null;selecionado=null;render();bandeja();notify('Grade limpa. Aulas devolvidas à bandeja.');}catch(e){notify(e.message,true);}finally{ocupado=false;}});
 $('devolverSelecionada')?.addEventListener('click',async()=>{if(ocupado||!origemSelecionada)return;const {tid,pid}=origemSelecionada;try{ocupado=true;await post(d.alocarUrl,{turma_id:tid,periodo_id:pid,componente_id:'',confirmacao:'EXCLUIR'});origemSelecionada=null;updateLocal(tid,pid,null,0);notify('Aula devolvida à bandeja.');}catch(e){notify(e.message,true);}finally{ocupado=false;}});
@@ -440,7 +445,7 @@ $('autoGerar')?.addEventListener('click',async()=>{
   const turnoAlvo=d.turno;
   if(!turnoAlvo){notify('Selecione uma turma para escolher o turno da distribuição.',true);return;}
   const ok=await confirmacao('Distribuição assistida',`Gerar novo horário (${turnoAlvo})? Todas as aulas não bloqueadas serão redistribuídas. A distribuição não garante uma solução ótima.`);if(!ok)return;
-  try{ocupado=true;const result=await post(d.gerarUrl,{turno:turnoAlvo});notify(`Distribuição concluída: ${result.adicionadas} aula(s) inserida(s); ${result.pendentes} pendência(s). Recarregando...`);window.location.reload();}
+  try{ocupado=true;const result=await post(d.gerarUrl,{turno:turnoAlvo});notify(`Distribuição concluída: ${result.adicionadas} aula(s) inserida(s); ${result.pendentes} pendência(s). Recarregando...`);const url=new URL(location.href);url.searchParams.set("pendentes","1");location.assign(url.toString());}
   catch(e){notify(e.message,true);}finally{ocupado=false;}
 });
 $('lockMode')?.addEventListener('change',()=>{$('lockDay').hidden=$('lockMode').value!=='dia';});
@@ -451,7 +456,8 @@ async function lockApply(estado){
  try{ocupado=true;await post(d.bloquearUrl,{modo,estado,turno:d.turno,turma_id:tid,periodo_id:pid,dia});for(const a of d.alocacoes){if(modo==='grade'||(modo==='turma'&&Number(a.turma_id)===tid)||(modo==='aula'&&Number(a.turma_id)===tid&&Number(a.periodo_id)===pid)||(modo==='dia'&&Number(a.dia)===dia))a.bloqueada=estado;}render();bandeja();}catch(e){notify(e.message,true);}finally{ocupado=false;}
 }
 $('lockOn')?.addEventListener('click',()=>lockApply(1));$('lockOff')?.addEventListener('click',()=>lockApply(0));
+$('filtroTurma').add(new Option('Todas as pendências','pendentes'));
 for(const turma of d.turmas)$('filtroTurma').add(new Option(turma.rotulo,turma.id));
-if(turmaAtiva!=null)$('filtroTurma').value=String(turmaAtiva);
+if(turmaAtiva!=null)$('filtroTurma').value=todasPendentes?'pendentes':String(turmaAtiva);
 render();bandeja();
 })();
