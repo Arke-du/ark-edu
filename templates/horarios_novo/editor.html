@@ -14,7 +14,7 @@ body .content > *{max-width:none!important}
 body{background:#f2f6fa!important}
 </style>
 {% endif %}
-<div class="ark-t-page">
+<div class="ark-t-page {% if standalone %}ark-v15-workspace{% endif %}">
 <header class="ark-t-topbar">
   <a class="ark-t-brand" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" aria-label="Voltar à gestão de horários">
     <img class="ark-t-logo" src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt="Logo ArkEdus" width="44" height="44">
@@ -25,7 +25,7 @@ body{background:#f2f6fa!important}
 <main class="ark-t-main">
   <section class="ark-t-page-head">
     <div><div class="ark-t-overline">GESTÃO PEDAGÓGICA <span> / </span> QUADRO SEMANAL</div>
-      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V14</span></h1>
+      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V15</span></h1>
       <p>Visualização semanal completa por turmas ou professores, com Matutino e Vespertino no mesmo quadro quando necessário, sem perder o padrão visual da ArkEdus.</p>
     </div>
     <div class="ark-t-head-actions">
@@ -75,7 +75,7 @@ body{background:#f2f6fa!important}
       <div class="ark-t-tray-filters"><label for="filtroTurma">Turma selecionada</label><select id="filtroTurma" aria-label="Turma para distribuir as aulas"></select><button type="button" id="limparCartao" class="ark-t-ghost"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> Limpar seleção</button>{% if editavel %}<button type="button" id="devolverSelecionada" class="ark-t-ghost">Devolver aula selecionada</button>{% endif %}</div>
     </div>
     <div class="ark-t-progress-line"><span>Progresso desta turma</span><strong id="turmaProgress">0/0</strong><div class="ark-t-progress-bar"><span id="turmaProgressFill"></span></div></div>
-    <div id="chips" class="ark-t-chips"></div>
+    <div id="ark-v15-selection" role="status" aria-live="polite" hidden></div><div id="chips" class="ark-t-chips"></div>
     <div class="ark-t-tray-bottom"><span>Cartões coloridos = aulas ainda disponíveis ou já usadas na matriz</span><span id="resumoRodape"></span></div>
   </section>
 
@@ -115,6 +115,6 @@ window.ARK_HORARIO_V9 = {
  imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }},
  standalone: {{ standalone|tojson }}
 };
-</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=14" defer></script>
+</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=15" defer></script>
 </div>
 {% endblock %}

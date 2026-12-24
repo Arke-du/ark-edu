@@ -311,7 +311,8 @@ async function alocarChip(tid,pid,v){
   catch(e){notify(e.message,true);}finally{ocupado=false;}
 }
 function marcarOrigem(){
- board.querySelectorAll('.ark-t-slot').forEach(b=>{const active=!!origemSelecionada&&Number(b.dataset.tid)===origemSelecionada.tid&&Number(b.dataset.pid)===origemSelecionada.pid;b.classList.toggle('ark-t-selected-origin',active);b.setAttribute('aria-pressed',String(active));});
+ const info=$('ark-v15-selection');const a=origemSelecionada&&d.alocacoes.find(x=>Number(x.turma_id)===origemSelecionada.tid&&Number(x.periodo_id)===origemSelecionada.pid);if(info){info.hidden=!a;info.textContent=a?`${a.componente} · ${a.professor} — escolha um horário livre ou devolva à bandeja.`:'';}
+ board.querySelectorAll('.ark-t-slot').forEach(b=>{b.classList.toggle('ark-v15-destination',!!origemSelecionada&&!b.dataset.allocated&&!b.disabled&&!b.classList.contains('blocked')&&Number(b.dataset.tid)===origemSelecionada.tid);const active=!!origemSelecionada&&Number(b.dataset.tid)===origemSelecionada.tid&&Number(b.dataset.pid)===origemSelecionada.pid;b.classList.toggle('ark-t-selected-origin',active);b.setAttribute('aria-pressed',String(active));});
 }
 async function clickCell(el){
  if(ocupado||!d.editavel||visao!=='turma')return;
@@ -324,8 +325,8 @@ async function clickCell(el){
    try{ocupado=true;await post(d.moverUrl,{turma_id:tid,origem_periodo_id:origemSelecionada.pid,destino_periodo_id:pid});const a=d.alocacoes.find(a=>Number(a.turma_id)===tid&&Number(a.periodo_id)===origemSelecionada.pid);a.periodo_id=pid;a.dia=findPeriodo(pid)?.dia;a.ordem=findPeriodo(pid)?.ordem;origemSelecionada=null;render();bandeja();notify('Aula movida com sucesso.');}catch(e){notify(e.message,true);}finally{ocupado=false;}return;
  }
  if(tid!==turmaAtiva)selectTurma(tid);
- if(selecionado){await alocarChip(tid,pid,selecionado);return;}
- if(current){origemSelecionada={tid,pid};marcarOrigem();notify('Aula selecionada. Clique em um horário livre da mesma turma ou devolva à bandeja.');return;}
+ if(selecionado&&!current){await alocarChip(tid,pid,selecionado);return;}
+ if(current){selecionado=null;origemSelecionada={tid,pid};bandeja();marcarOrigem();notify('Aula selecionada. Clique em um horário livre da mesma turma ou devolva à bandeja.');return;}
  notify('Escolha uma aula ou cartão da bandeja.');
 }
 async function dropCell(e,el){
@@ -389,6 +390,7 @@ $('turno').addEventListener('change',()=>{
   if (d.standalone) url.searchParams.set('janela','1');
   window.location.href = url.toString();
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&(origemSelecionada||selecionado)){selecionado=null;origemSelecionada=null;marcarOrigem();bandeja();notify('Seleção cancelada.');}});
 $('filtroBusca').addEventListener('input',render);
 $('filtroTurma').addEventListener('change',()=>{selectTurma($('filtroTurma').value);});
 $('limparCartao').addEventListener('click',()=>{selecionado=null;origemSelecionada=null;marcarOrigem();bandeja();notify('Seleção limpa.');});
