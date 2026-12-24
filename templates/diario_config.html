@@ -2,26 +2,27 @@
 {% block titulo %}Configurações do Diário | ArkEdus{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-classe.css') }}">{% endblock %}
 {% block conteudo %}
-<section class="diario-page">
-  <header class="diario-heading"><div class="diario-symbol">⚙</div><div class="diario-title"><h1>Configurações do Diário</h1><p>Organize as etapas do ano letivo e as regras para os registros experimentais.</p></div><a class="diario-button diario-button-light" href="{{ url_for('diario_beta.index',escola=e,ano=a) }}">← Voltar ao diário</a></header>
-  <div class="diario-warning" role="status">ⓘ Estas configurações pertencem ao ambiente experimental e não alteram a estrutura acadêmica oficial.</div>
-  {% if request.args.get('salvo') %}<div class="diario-saved" role="status">✓ Configurações de teste salvas.</div>{% endif %}
-  <form method="get" class="diario-panel diario-filter">
-   <label class="diario-field diario-field-escola"><span>Escola</span><select name="escola" onchange="this.form.querySelector('[name=ano]').disabled=true;this.form.submit()">{% for it in escolas %}<option value="{{ it.id }}" {% if e==it.id %}selected{% endif %}>{{ it.nome }}</option>{% endfor %}</select></label>
-   <label class="diario-field"><span>Ano letivo</span><select name="ano" onchange="this.form.submit()">{% for it in anos %}<option value="{{ it.id }}" {% if a==it.id %}selected{% endif %}>{{ it.nome }}</option>{% endfor %}</select></label>
-   <button class="diario-button diario-button-primary">Consultar</button>
-  </form>
-  {% if e and a %}
-  <form method="post" class="diario-panel diario-settings">
-    <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
-    <h2>Datas dos bimestres</h2><p>Defina o período de início e fim de cada bimestre. Os períodos não podem se sobrepor.</p>
-    <div class="diario-period-grid">
-      {% for n in range(1,5) %}
-      <div class="diario-period-card"><strong>{{ n }}º Bimestre</strong><label>Início<input type="date" name="inicio_{{ n }}" value="{{ periodos[n].inicio }}"></label><label>Fim<input type="date" name="fim_{{ n }}" value="{{ periodos[n].fim }}"></label></div>
-      {% endfor %}
-    </div>
-    <h2>Configurações avançadas</h2><div class="diario-advanced"><label>Nota máxima experimental<input type="text" inputmode="decimal" name="nota_maxima" value="{{ config.nota_maxima }}" required maxlength="5" pattern="[0-9]+([.,][0-9]{1,2})?"></label><label class="diario-check"><input type="checkbox" name="permitir_justificada" {% if config.permitir_justificada %}checked{% endif %}> Permitir falta justificada</label><label class="diario-check"><input type="checkbox" name="restringir_datas" {% if config.restringir_datas %}checked{% endif %}> Impedir registros fora dos bimestres definidos</label></div>
-    <div class="diario-form-footer"><p>Alterações aplicam-se apenas aos testes desta escola e ano.</p><button class="diario-button diario-button-primary">Salvar configurações</button></div>
-  </form>{% else %}<div class="diario-panel diario-empty">Não há ano letivo disponível para configurar.</div>{% endif %}
+{% macro icon(n) %}{% if n=='settings' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 16 1 2-3 2-2-1a8 8 0 0 1-2 1l-1 2h-3l-.5-2a8 8 0 0 1-2-1l-2 1-2-3 1-2a8 8 0 0 1 0-2l-1-2 2-3 2 1a8 8 0 0 1 2-1L9 5h4l.5 2a8 8 0 0 1 2 1l2-1 2 3-1 2a8 8 0 0 1 0 2Z"/></svg>{% elif n=='calendar' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>{% elif n=='arrow' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6M8 12h13"/></svg>{% elif n=='shield' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4Z"/><path d="m8 12 3 3 5-6"/></svg>{% endif %}{% endmacro %}
+<section class="diario-page diario-config-page">
+<header class="diario-heading"><div class="diario-heading-main"><div class="diario-symbol">{{ icon('settings') }}</div><div class="diario-title"><div class="diario-eyebrow">GESTÃO PEDAGÓGICA <span>/</span> DIÁRIO DE CLASSE</div><div class="diario-title-row"><h1>Configurações do Diário</h1><span class="diario-beta-pill">Experimental</span></div><p>Defina os períodos e as regras de lançamento da instituição.</p></div></div><a class="diario-button diario-button-light" href="{{ url_for('diario_beta.index',escola=e,ano=a) }}">{{ icon('arrow') }} Voltar ao diário</a></header>
+<div class="diario-warning">{{ icon('shield') }} <span>As configurações são <strong>experimentais</strong> e não alteram o calendário nem as avaliações oficiais.</span></div>
+{% if request.args.get('salvo') %}<div class="diario-saved">Configurações de teste salvas com sucesso.</div>{% endif %}
+<form method="get" class="diario-panel diario-filter diario-config-filter">
+ <label class="diario-field diario-field-escola"><span>Escola</span><select name="escola" onchange="this.form.querySelector('[name=ano]').disabled=true;this.form.submit()" aria-label="Selecionar escola">{% for it in escolas %}<option value="{{ it.id }}" {% if e==it.id %}selected{% endif %}>{{ it.nome }}</option>{% endfor %}</select></label>
+ <label class="diario-field"><span>Ano letivo</span><select name="ano" onchange="this.form.submit()" aria-label="Selecionar ano letivo">{% for it in anos %}<option value="{{ it.id }}" {% if a==it.id %}selected{% endif %}>{{ it.nome }}</option>{% endfor %}</select></label>
+ <button class="diario-button diario-button-primary" type="submit">Consultar</button>
+</form>
+{% if e and a %}
+<form method="post" class="diario-panel diario-settings">
+ <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
+ <div class="diario-settings-heading">{{ icon('calendar') }}<div><h2>Datas dos bimestres</h2><p>Configure o início e o término de cada etapa. As datas não podem se sobrepor.</p></div></div>
+ <div class="diario-period-grid">
+ {% for n in range(1,5) %}<div class="diario-period-card"><strong>{{ n }}º Bimestre</strong><label>Data de início<input type="date" name="inicio_{{ n }}" value="{{ periodos[n].inicio }}"></label><label>Data de término<input type="date" name="fim_{{ n }}" value="{{ periodos[n].fim }}"></label></div>{% endfor %}
+ </div>
+ <div class="diario-settings-heading">{{ icon('settings') }}<div><h2>Regras avançadas de lançamento</h2><p>Personalize as validações utilizadas somente neste ambiente de testes.</p></div></div>
+ <div class="diario-advanced"><label>Nota máxima experimental<input type="text" inputmode="decimal" name="nota_maxima" value="{{ config.nota_maxima }}" required maxlength="5" pattern="[0-9]+([.,][0-9]{1,2})?"></label><label class="diario-check"><input type="checkbox" name="permitir_justificada" {% if config.permitir_justificada %}checked{% endif %}> Permitir falta justificada</label><label class="diario-check"><input type="checkbox" name="restringir_datas" {% if config.restringir_datas %}checked{% endif %}> Restringir lançamentos aos bimestres configurados</label></div>
+ <div class="diario-form-footer"><p>{{ icon('shield') }} Aplicável somente aos registros experimentais desta instituição.</p><button class="diario-button diario-button-primary" type="submit">Salvar configurações</button></div>
+</form>
+{% else %}<div class="diario-panel diario-empty"><h2>Nenhum ano letivo disponível</h2><p>Selecione uma instituição com ano letivo cadastrado para começar.</p></div>{% endif %}
 </section>
 {% endblock %}
