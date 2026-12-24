@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-editor-v9.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-light-v10.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-fit-v12.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-v14.css') }}?v=16">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-v14.css') }}?v=17">
 {% if standalone %}
 <style>
 body .sidebar, body .ark-mobile-menu-toggle, body .ark-mobile-menu-backdrop{display:none!important}
@@ -19,7 +19,7 @@ body{background:#f2f6fa!important}
 <main class="ark-t-main">
   <section class="ark-t-page-head">
     <div><div class="ark-t-overline">GESTÃO PEDAGÓGICA <span> / </span> QUADRO SEMANAL</div>
-      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V16</span></h1>
+      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V17</span></h1>
       <p>Visualização semanal completa por turmas ou professores, com Matutino e Vespertino no mesmo quadro quando necessário, sem perder o padrão visual da ArkEdus.</p>
     </div>
     <div class="ark-t-head-actions">
@@ -49,6 +49,7 @@ body{background:#f2f6fa!important}
     {% if editavel %}<button class="ark-t-tool-btn" id="abrirDisponibilidade" type="button"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg> Disponibilidade dos professores</button><button class="ark-t-tool-btn ark-t-auto" id="autoGerar" type="button" title="Preencher aulas livres respeitando os conflitos conhecidos"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg> <span>Distribuição assistida</span></button>{% endif %}
   </section>
 
+  {% if editavel %}<div class="ark-t-toolbar" id="lockTools"><svg class="ark-v14-icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><select id="lockMode"><option value="aula">Aula selecionada</option><option value="dia">Dia inteiro</option><option value="turma">Turma selecionada</option><option value="grade">Grade exibida</option></select><select id="lockDay" hidden>{% for dia in ['Segunda','Terça','Quarta','Quinta','Sexta'] %}<option value="{{ loop.index }}">{{ dia }}</option>{% endfor %}</select><button type="button" class="ark-t-tool-btn" id="lockOn">Bloquear</button><button type="button" class="ark-t-tool-btn" id="lockOff">Desbloquear</button></div>{% endif %}
   <div class="ark-t-status-row">
     <span><strong id="mTurmas">{{ turmas|length }}</strong> turmas</span>
     <span><strong id="mCargas">0</strong> aulas previstas</span>
@@ -73,7 +74,7 @@ body{background:#f2f6fa!important}
     <div class="ark-t-tray-bottom"><span>Cartões coloridos = aulas ainda disponíveis ou já usadas na matriz</span><span id="resumoRodape"></span></div>
   </section>
 
-  <div id="msg" class="ark-t-notice" role="status" aria-live="polite">Selecione uma disciplina na bandeja abaixo da grade para distribuir os horários.</div>
+  <div hidden id="msg" class="ark-t-notice" role="status" aria-live="polite"></div>
 </main>
 
 <dialog id="ark-p-imprimir" class="ark-t-dialog ark-t-print-dialog">
@@ -105,10 +106,11 @@ window.ARK_HORARIO_V9 = {
  alocarUrl: {{ url_for('horarios_novo.alocar')|tojson }},
  disponibilidadeUrl: {{ url_for('horarios_novo.disponibilidade', escola_id=escola)|tojson }},
  moverUrl: {{ url_for('horarios_novo.mover_aula')|tojson }},
+ bloquearUrl: {{ url_for('horarios_novo.bloquear_aulas')|tojson }},
  gerarUrl: {{ url_for('horarios_novo.gerar_assistido')|tojson }},
  imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }},
  standalone: {{ standalone|tojson }}
 };
-</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=16" defer></script>
+</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=17" defer></script>
 </div>
 {% endblock %}

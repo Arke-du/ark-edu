@@ -1,6 +1,7 @@
 """Módulo Horários v1 refeito sem dependências do módulo anterior."""
 import sqlite3
 import secrets
+import random
 import json
 from collections import defaultdict
 from horarios_integracao_v8 import turmas_ativas, preencher_matriz_institucional
@@ -36,6 +37,9 @@ def db():
     con.execute("""CREATE TABLE IF NOT EXISTS horario_disponibilidade (
         escola_id INTEGER NOT NULL, professor_id INTEGER NOT NULL, periodo_id INTEGER NOT NULL,
         estado INTEGER NOT NULL CHECK(estado IN (1,2)), PRIMARY KEY(escola_id,professor_id,periodo_id))""")
+    if not any(r[1] == "bloqueada" for r in con.execute("PRAGMA table_info(horario_grade)")):
+        con.execute("ALTER TABLE horario_grade ADD COLUMN bloqueada INTEGER NOT NULL DEFAULT 0")
+        con.commit()
     return con
 
 def scope(con, escola_param=None):
@@ -558,6 +562,8 @@ def alocar():
         if not tid or not pid: return jsonify(erro='Dados incompletos.'), 400
         atual = con.execute('SELECT 1 FROM horario_grade WHERE escola_id=? AND turma_id=? AND periodo_id=?',
                             (escola, tid, pid)).fetchone()
+        if con.execute('SELECT 1 FROM horario_grade WHERE escola_id=? AND turma_id=? AND periodo_id=? AND bloqueada=1',(escola,tid,pid)).fetchone():
+            return jsonify(erro='Desbloqueie a aula antes de alterar.'),409
         if not cid:
             if not atual: return jsonify(erro='Não existe aula nessa posição.'), 404
             # Reforça o escopo mesmo nas exclusões de células.
@@ -593,13 +599,16 @@ def gerar_assistido():
         validar_csrf()
         con.execute('BEGIN IMMEDIATE')
         turno = (request.form.get('turno') or '').strip()
-        if turno not in turnos(con, escola): abort(400)
-        lista = [t for t in turmas(con, escola, cargo) if t['turno'] == turno]
+        if turno != 'todos' and turno not in turnos(con, escola): abort(400)
+        lista = [t for t in turmas(con, escola, cargo) if turno == 'todos' or t['turno'] == turno]
         preencher_matriz_institucional(con, escola, lista)
         periodos = [dict(p) for p in con.execute('''SELECT * FROM horario_periodos
-            WHERE escola_id=? AND turno=? AND tipo='aula' ORDER BY dia,ordem''', (escola, turno))]
+            WHERE escola_id=? AND (?='todos' OR turno=?) AND tipo='aula' ORDER BY dia,ordem''', (escola, turno, turno))]
         if not periodos or not lista:
             return jsonify(erro='Configure os períodos e cadastre as turmas deste turno antes de gerar.'), 400
+        for turma in lista:
+            con.execute("DELETE FROM horario_grade WHERE escola_id=? AND turma_id=? AND bloqueada=0", (escola,turma["id"]))
+        random.shuffle(lista)
         adicionadas = 0
         pendentes = 0
         for turma in lista:
@@ -622,7 +631,7 @@ def gerar_assistido():
                         JOIN horario_periodos p ON p.id=g.periodo_id
                         WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? GROUP BY p.dia''',
                         (escola, tid, cid))}
-                    candidatos = sorted(periodos, key=lambda p:(_estado_disponibilidade(con, escola, uid, p['id']), usados_dia.get(p['dia'], 0), p['ordem'], p['dia']))
+                    candidatos = sorted((p for p in periodos if p["turno"] == turma["turno"]), key=lambda p:(_estado_disponibilidade(con, escola, uid, p['id']), usados_dia.get(p['dia'], 0), random.random()))
                     alocado = False
                     for p in candidatos:
                         if con.execute('SELECT 1 FROM horario_grade WHERE escola_id=? AND turma_id=? AND periodo_id=?',
@@ -639,7 +648,7 @@ def gerar_assistido():
                     if not alocado: pendentes += 1
         con.commit()
         return jsonify(ok=True, adicionadas=adicionadas, pendentes=pendentes,
-                       aviso='Sugestão assistida: não altera aulas anteriores e não garante uma grade ótima.')
+                       aviso='Sugestão assistida: preserva aulas bloqueadas e não garante uma grade ótima.')
     finally: con.close()
 
 @bp.route('/mover-aula', methods=['POST'])
@@ -661,9 +670,11 @@ def mover_aula():
         if not tid or not origem or not destino or origem == destino:
             return jsonify(erro='Informe uma aula de origem e outro período de destino.'), 400
         con.execute('BEGIN IMMEDIATE')
-        aula = con.execute('''SELECT componente_id, professor_id FROM horario_grade
+        aula = con.execute('''SELECT componente_id, professor_id, bloqueada FROM horario_grade
             WHERE escola_id=? AND turma_id=? AND periodo_id=?''',
             (escola, tid, origem)).fetchone()
+        if aula is not None and aula["bloqueada"]:
+            return jsonify(erro="Desbloqueie a aula antes de mover."),409
         if aula is None:
             return jsonify(erro='A aula de origem não foi encontrada.'), 404
         if con.execute('''SELECT 1 FROM horario_grade
@@ -712,6 +723,32 @@ def limpar_grade():
         ids = [t['id'] for t in turmas(con, escola, cargo) if turno == 'todos' or t['turno'] == turno]
         for tid in ids:
             con.execute('DELETE FROM horario_grade WHERE escola_id=? AND turma_id=? AND periodo_id IN (SELECT id FROM horario_periodos WHERE escola_id=? AND (?=? OR turno=?))', (escola, tid, escola, turno, "todos", turno))
+        con.commit()
+        return jsonify(ok=True)
+    finally: con.close()
+
+@bp.route('/bloquear-aulas', methods=['POST'])
+def bloquear_aulas():
+    con = db()
+    try:
+        escola,cargo = scope(con,request.form.get('escola_id'))
+        if not editable(cargo): abort(403)
+        validar_csrf()
+        turno=request.form.get('turno')
+        modo=request.form.get('modo')
+        estado=request.form.get('estado',type=int)
+        tid=request.form.get('turma_id',type=int)
+        pid=request.form.get('periodo_id',type=int)
+        dia=request.form.get('dia',type=int)
+        if estado not in (0,1) or modo not in ('aula','dia','turma','grade') or (turno!='todos' and turno not in turnos(con,escola)): abort(400)
+        ids=[t['id'] for t in turmas(con,escola,cargo) if turno=='todos' or t['turno']==turno]
+        if modo in ('aula','turma') and tid not in ids: abort(400)
+        if modo=='dia' and dia not in range(1,6): abort(400)
+        if modo=='aula' and not pid: abort(400)
+        con.execute('BEGIN IMMEDIATE')
+        for i in ids:
+            if modo in ('aula','turma') and i!=tid: continue
+            con.execute("""UPDATE horario_grade SET bloqueada=? WHERE escola_id=? AND turma_id=? AND periodo_id IN (SELECT id FROM horario_periodos WHERE escola_id=? AND (?='todos' OR turno=?) AND (? IS NULL OR dia=?) AND (? IS NULL OR id=?))""",(estado,escola,i,escola,turno,turno,dia if modo=='dia' else None,dia,pid if modo=='aula' else None,pid))
         con.commit()
         return jsonify(ok=True)
     finally: con.close()

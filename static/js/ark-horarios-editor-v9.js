@@ -53,6 +53,7 @@ const board = $('board'), modal = $('ark-p-confirmar');
 const modalState = {resolver:null};
 function notify(message, error = false) {
   const target = $('msg');
+  target.hidden = !error;
   target.textContent = message;
   target.className = 'ark-t-notice ' + (error ? 'error' : 'success');
 }
@@ -191,7 +192,7 @@ function renderCell(row, p, isUnified=false){
   const turmaCurta = nomeTurma.replace(/[\"“”]/g, '').replace(/\b(Ano|Série|Serie)\b/giu,'').replace(/\s+/g,'').slice(0,6);
   const secondary = visao === 'turma' ? curtoProfessor(a.professor) : turmaCurta;
   const targetTid = visao === 'turma' ? tid : Number(a.turma_id || 0);
-  return `<td><button class="ark-t-slot occupied" type="button" data-pid="${Number(p.id)}" data-tid="${targetTid}" data-tone="${tone}" data-allocated="1" ${visao==='turma'&&d.editavel?'draggable="true"':''} title="${esc(title)}" aria-label="${esc(title)}"><span class="ark-t-abbr">${esc(primary)}</span><span class="ark-t-slot-sub">${esc(secondary)}</span></button></td>`;
+  return `<td><button class="ark-t-slot occupied" type="button" data-pid="${Number(p.id)}" data-tid="${targetTid}" data-tone="${tone}" data-allocated="1" ${a.bloqueada?'data-locked="1"':''} ${visao==='turma'&&d.editavel?'draggable="true"':''} title="${esc(title)}" aria-label="${esc(title)}"><span class="ark-t-abbr">${esc(primary)}${a.bloqueada?'<svg class="ark-lock-icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':''}</span><span class="ark-t-slot-sub">${esc(secondary)}</span></button></td>`;
 }
 function headerHtml(columns, totalRows) {
   let html = `<tr><th class="ark-t-corner" rowspan="3">${visao==='turma'?'TURMAS':'PROFESSORES'}<small>${totalRows} linha(s) · Mat./Vesp.</small></th>`;
@@ -436,12 +437,20 @@ $('ajustarGrade')?.addEventListener('click',()=>{gradeManual=false;ajustarGrade(
 window.addEventListener('resize',()=>{if(!gradeManual)ajustarGrade();});
 $('autoGerar')?.addEventListener('click',async()=>{
   if(ocupado)return;
-  const turnoAlvo=d.turno==='todos'?findTurma(turmaAtiva)?.turno:d.turno;
+  const turnoAlvo=d.turno;
   if(!turnoAlvo){notify('Selecione uma turma para escolher o turno da distribuição.',true);return;}
-  const ok=await confirmacao('Distribuição assistida',`Preencher os horários livres do turno ${turnoAlvo} respeitando a matriz e os conflitos de professores conhecidos? Aulas existentes serão preservadas. A distribuição não garante uma solução ótima.`);if(!ok)return;
+  const ok=await confirmacao('Distribuição assistida',`Gerar novo horário (${turnoAlvo})? Todas as aulas não bloqueadas serão redistribuídas. A distribuição não garante uma solução ótima.`);if(!ok)return;
   try{ocupado=true;const result=await post(d.gerarUrl,{turno:turnoAlvo});notify(`Distribuição concluída: ${result.adicionadas} aula(s) inserida(s); ${result.pendentes} pendência(s). Recarregando...`);window.location.reload();}
   catch(e){notify(e.message,true);}finally{ocupado=false;}
 });
+$('lockMode')?.addEventListener('change',()=>{$('lockDay').hidden=$('lockMode').value!=='dia';});
+async function lockApply(estado){
+ if(ocupado)return;const modo=$('lockMode').value;
+ if(modo==='aula'&&!origemSelecionada){notify('Selecione uma aula na grade.',true);return;}
+ const tid=modo==='aula'?origemSelecionada.tid:turmaAtiva,pid=origemSelecionada?.pid||0,dia=Number($('lockDay').value);
+ try{ocupado=true;await post(d.bloquearUrl,{modo,estado,turno:d.turno,turma_id:tid,periodo_id:pid,dia});for(const a of d.alocacoes){if(modo==='grade'||(modo==='turma'&&Number(a.turma_id)===tid)||(modo==='aula'&&Number(a.turma_id)===tid&&Number(a.periodo_id)===pid)||(modo==='dia'&&Number(a.dia)===dia))a.bloqueada=estado;}render();bandeja();}catch(e){notify(e.message,true);}finally{ocupado=false;}
+}
+$('lockOn')?.addEventListener('click',()=>lockApply(1));$('lockOff')?.addEventListener('click',()=>lockApply(0));
 for(const turma of d.turmas)$('filtroTurma').add(new Option(turma.rotulo,turma.id));
 if(turmaAtiva!=null)$('filtroTurma').value=String(turmaAtiva);
 render();bandeja();
