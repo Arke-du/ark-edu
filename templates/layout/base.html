@@ -567,6 +567,9 @@
             </a>
             {% endif %}
 
+            {% if session.get('usuario_cargo') == 'Administrador Geral' %}
+            <a href="{{ url_for('diario_beta.index') }}" class="{% if request.path.startswith('/diario-experimental') %}ativo-menu{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 3 5v15c4-2 7-1 9 1 2-2 5-3 9-1V5c-4-2-7-1-9 1v15"/></svg><span>Diário de Classe · Beta</span></a>
+            {% endif %}
             <!-- ARK PLAY / Jogos -->
 
             <a

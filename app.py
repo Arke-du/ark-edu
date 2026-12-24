@@ -27113,6 +27113,8 @@ init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao)
 # Horários de aulas: módulo independente reconstruído.
 from horarios_novo import init_horarios
 init_horarios(app, conectar_banco)
+from diario_experimental import init_diario
+init_diario(app, DB_PATH)
 
 from portal_aluno import init_portal, salvar_acesso
 init_portal(app, conectar_banco, cargo_permitido, obter_escola_usuario,

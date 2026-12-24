@@ -322,11 +322,16 @@ def horario_pessoal(con, escola):
     turnos_docente = {t['turno'] for t in lista}
     periodos = [dict(p) for p in con.execute('SELECT * FROM horario_periodos WHERE escola_id=? ORDER BY dia,ordem', (escola,)) if p['turno'] in turnos_docente]
     aulas = defaultdict(list)
-    for a in con.execute('''SELECT g.turma_id,g.periodo_id,c.nome AS componente
+    for a in con.execute('''SELECT g.turma_id,g.periodo_id,c.id AS componente_id,c.nome AS componente
         FROM horario_grade g JOIN componentes_curriculares c ON c.id=g.componente_id AND c.escola_id=g.escola_id
         WHERE g.escola_id=? AND g.professor_id=?''', (escola,uid)):
         if a['turma_id'] in ids:
-            aulas[a['periodo_id']].append(dict(componente=a['componente'],turma=ids[a['turma_id']]))
+            cores=['#f5d458','#f3bf8d','#efb4db','#9de0b0','#75ddd7','#b2bdfb','#d4a8f2','#f08ac2','#9fe5c2','#f7b7a3']
+            import unicodedata
+            chave=''.join(x for x in unicodedata.normalize('NFD',a['componente'].upper()) if not unicodedata.combining(x))
+            nomes=['LINGUA PORTUGUESA','MATEMATICA','CIENCIAS','HISTORIA','GEOGRAFIA','ENSINO RELIGIOSO','EDUCACAO FISICA','ARTE','LINGUA INGLESA','PRODUCAO TEXTUAL']
+            cor=cores[nomes.index(chave) if chave in nomes else a['componente_id']%10]
+            aulas[a['periodo_id']].append(dict(componente=a['componente'],turma=ids[a['turma_id']],cor=cor))
     quadros=[]
     for turno in turnos(con,escola):
         ps=[p for p in periodos if p['turno']==turno]
