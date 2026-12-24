@@ -1,0 +1,26 @@
+name: ArkEdus - Sincronizar ano letivo
+
+on:
+  schedule:
+    # Executa por volta de 00h10 no fuso de Tocantins (-03), diariamente.
+    - cron: "10 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aplicar abertura ou encerramento programado
+        env:
+          ARKEDUS_URL: ${{ secrets.ARKEDUS_URL }}
+          ARKEDUS_CRON_SECRET: ${{ secrets.ARKEDUS_CRON_SECRET }}
+        run: |
+          set -eu
+          if [ -z "$ARKEDUS_URL" ] || [ -z "$ARKEDUS_CRON_SECRET" ]; then
+            echo "Configure ARKEDUS_URL e ARKEDUS_CRON_SECRET como segredos do GitHub Actions."
+            exit 1
+          fi
+          curl --fail-with-body --show-error --silent --retry 3 \
+            --connect-timeout 10 --max-time 45 \
+            -X POST -H "X-Arkedus-Cron: $ARKEDUS_CRON_SECRET" \
+            "${ARKEDUS_URL%/}/interno/anos-letivos/sincronizar"

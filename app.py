@@ -4,6 +4,8 @@ import json
 import os
 import sqlite3
 from gestao_matriculas import renovar_matriculas, transferir_aluno
+from ano_letivo_fluxo import (preparar_schema, sincronizar_datas, alunos_origem,
+    sugerir_destino, TURNOS, DECISOES, escola_termina_5_ano)
 import secrets
 import uuid
 import re
@@ -753,7 +755,7 @@ def garantir_ano_atual_para_escola(escola_id):
 
     try:
         cursor.execute("""
-            SELECT id, escola_id, ano, ativo, encerrado
+            SELECT id, escola_id, ano, ativo, encerrado, data_inicio
             FROM anos_letivos
             WHERE escola_id = ? AND ano = ?
             LIMIT 1
@@ -775,7 +777,8 @@ def garantir_ano_atual_para_escola(escola_id):
             """, (escola_id,))
             ativo_existente = cursor.fetchone()
 
-            if ativo_existente is None and (existente["ativo"] != 1 or existente["encerrado"] != 0):
+            if (ativo_existente is None and existente["encerrado"] == 0
+                    and existente["ativo"] != 1 and not existente["data_inicio"]):
                 cursor.execute("""
                     UPDATE anos_letivos
                     SET ativo = 1,
@@ -807,6 +810,11 @@ def garantir_ano_atual_para_escola(escola_id):
         """, (escola_id,))
 
         possui_ativo = cursor.fetchone() is not None
+        # Se existe histórico, nunca cria um novo ano ativo sem decisão do gestor.
+        cursor.execute('SELECT COUNT(*) AS total FROM anos_letivos WHERE escola_id=?', (escola_id,))
+        tem_historico = cursor.fetchone()['total'] > 0
+        if tem_historico and not possui_ativo:
+            return None
 
         cursor.execute("""
             INSERT INTO anos_letivos (
@@ -819,7 +827,7 @@ def garantir_ano_atual_para_escola(escola_id):
         """, (
             escola_id,
             ano_atual,
-            0 if possui_ativo else 1
+            0 if (possui_ativo or tem_historico) else 1
         ))
 
         novo_id = cursor.lastrowid
@@ -879,9 +887,15 @@ def corrigir_ano_corrente_inconsistente():
 
             # Não desfaz um ano futuro ativado intencionalmente pelo gestor.
             # Corrige apenas escolas que ficaram sem nenhum ano ativo.
+            # Nunca reabre automaticamente ano datado/encerrado pelo fluxo de gestão.
+            # A rotina antiga serve somente para registros legados sem datas.
+            cursor.execute("SELECT data_inicio, data_fim, publicacao_confirmada FROM anos_letivos WHERE id=?", (atual['id'],))
+            controle = cursor.fetchone()
             precisa_corrigir = (
-                atual["ativo"] != 1 or atual["encerrado"] != 0
-            ) and ativo is None
+                atual["ativo"] != 1 and atual["encerrado"] == 0
+                and not controle['data_inicio'] and not controle['data_fim']
+                and not controle['publicacao_confirmada'] and ativo is None
+            )
 
             if not precisa_corrigir:
                 continue
@@ -13322,7 +13336,7 @@ def atualizar_prova(prova_id):
 # EXCLUIR PROFESSOR
 # ==========================
 
-@app.route("/excluir_professor/<int:professor_id>")
+@app.route("/excluir_professor/<int:professor_id>", methods=["GET", "POST"])
 def excluir_professor(professor_id):
 
     if not cargo_permitido([
@@ -13334,6 +13348,14 @@ def excluir_professor(professor_id):
 
     banco = conectar_banco()
     cursor = banco.cursor()
+    cursor.execute('SELECT escola_id FROM professores WHERE id=?', (professor_id,))
+    professor=cursor.fetchone()
+    if (not professor or
+        (session.get('usuario_cargo') != 'Administrador Geral' and
+         professor[0] != obter_escola_usuario())):
+        banco.close()
+        flash('Professor não encontrado ou fora da sua instituição.', 'erro')
+        return redirect('/professores')
 
     cursor.execute(
         "DELETE FROM professor_disciplinas WHERE professor_id = ?",
@@ -19256,6 +19278,7 @@ def registrar_auditoria(acao, recurso=None, recurso_id=None, detalhes=None):
 def aplicar_seguranca_sessao():
     if not session.get("usuario_id"):
         return None
+    session.setdefault('portal_csrf',secrets.token_hex(32))
     session.permanent = True
     rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static", "pwa_manifest", "pwa_service_worker", "pwa_offline"}
     if request.endpoint in rotas_livres or request.path.startswith("/static/"):
@@ -19273,6 +19296,82 @@ def aplicar_seguranca_sessao():
     except sqlite3.Error:
         app.logger.exception("Falha ao validar aceite legal")
     return None
+
+
+# Exclusão administrativa: palavra obrigatória no servidor, nunca apenas no JavaScript.
+# Rotas legadas em GET apresentam confirmação e não executam exclusão.
+@app.before_request
+def confirmar_exclusao_administrativa():
+    cargo=session.get('usuario_cargo','').strip()
+    if cargo not in ('Administrador Geral','Administrador da Instituição'):
+        return None
+    caminho=request.path.lower().rstrip('/')
+    endpoint=(request.endpoint or '').lower()
+    exclusao=(endpoint.startswith(('excluir_', 'remover_')) or endpoint.endswith(('.excluir','.remover'))
+              or caminho.endswith(('/excluir','/remover')) or '/excluir/' in caminho or '/remover/' in caminho
+              or (request.endpoint=='acoes_lote_alunos' and request.form.get('acao')=='excluir'))
+    if not exclusao:
+        return None
+    token=session.setdefault('portal_csrf',secrets.token_hex(32))
+    if request.method=='GET':
+        return render_template('gestao/confirmar_exclusao.html',destino=request.path,
+                               titulo='Confirmar exclusão',csrf_token=token),200
+    if request.method not in ('POST','DELETE'):
+        return 'Método não autorizado.',405
+    palavra = request.form.get('confirmacao_exclusao') or request.headers.get('X-Confirmacao-Exclusao','')
+    csrf = request.form.get('csrf_token') or request.headers.get('X-Arkedus-CSRF','')
+    if (not secrets.compare_digest(str(palavra).strip().upper(),'EXCLUIR') or
+            not secrets.compare_digest(str(csrf),str(token))):
+        if request.headers.get('Accept','').find('application/json')>=0:
+            return jsonify({'erro':'Digite EXCLUIR e confirme a sessão antes de excluir.'}),403
+        flash('Exclusão bloqueada: digite EXCLUIR e confirme a sessão.', 'erro')
+        return redirect(request.referrer if request.referrer and request.referrer.startswith(request.host_url)
+                        else '/anos-letivos')
+    return None
+
+
+_ano_agendamento_ultimo = 0.0
+
+
+def _executar_transicoes_anos():
+    banco=conectar_banco();banco.row_factory=sqlite3.Row
+    try:
+        cursor=banco.cursor();cursor.execute('BEGIN IMMEDIATE')
+        resultado=sincronizar_datas(cursor,agora_sistema().date().isoformat())
+        banco.commit()
+        return resultado
+    except Exception:
+        banco.rollback();app.logger.exception('Falha nas transições dos anos letivos')
+        raise
+    finally:
+        banco.close()
+
+
+@app.before_request
+def acompanhar_ano_letivo_planejado():
+    # Fallback: processa transições no primeiro acesso após a data.
+    # Para execução sem acessos, configure cron autenticado no Render.
+    global _ano_agendamento_ultimo
+    if request.path.startswith('/static/') or request.endpoint == 'sincronizar_anos_cron':
+        return None
+    instante=time.monotonic()
+    if instante - _ano_agendamento_ultimo < 60:
+        return None
+    _ano_agendamento_ultimo=instante
+    try:
+        _executar_transicoes_anos()
+    except Exception:
+        pass
+    return None
+
+
+@app.route('/interno/anos-letivos/sincronizar',methods=['POST'])
+def sincronizar_anos_cron():
+    segredo=os.environ.get('ARKEDUS_CRON_SECRET','')
+    informado=request.headers.get('X-Arkedus-Cron','')
+    if not segredo or not secrets.compare_digest(segredo,informado):
+        abort(404)
+    return jsonify(_executar_transicoes_anos())
 
 
 @app.after_request
@@ -19300,6 +19399,8 @@ def aplicar_cabecalhos_seguranca(resposta):
 
 
 criar_tabelas()
+with conectar_banco() as _ano_banco:
+    preparar_schema(_ano_banco.cursor())
 
 # Migração defensiva para bancos persistentes criados por versões antigas.
 # IMPORTANTE: apenas cria estruturas ausentes; nunca apaga tabelas nem dados.
@@ -19927,7 +20028,7 @@ def ativar_instituicao(id):
 
     return redirect("/gestao/instituicoes")
 
-@app.route("/gestao/instituicoes/excluir/<int:id>")
+@app.route("/gestao/instituicoes/excluir/<int:id>", methods=["GET", "POST"])
 def excluir_instituicao(id):
 
     if not cargo_permitido(["Administrador Geral"]):
@@ -19966,7 +20067,7 @@ def excluir_instituicao(id):
 
     return redirect("/gestao/instituicoes")
 
-@app.route("/excluir_usuario/<int:id>")
+@app.route("/excluir_usuario/<int:id>", methods=["GET", "POST"])
 def excluir_usuario(id):
 
     if not cargo_permitido([
@@ -21145,359 +21246,273 @@ def anos_letivos():
 
 @app.route("/anos-letivos/abrir", methods=["POST"])
 def abrir_ano_letivo():
-
-    if not cargo_permitido([
-        "Administrador Geral",
-        "Administrador da Instituição"
-    ]):
+    # Passo 1: cria ano PLANEJADO, sem encerrar o atual ou promover alunos.
+    if not cargo_permitido(["Administrador Geral", "Administrador da Instituição"]):
         return redirect("/acesso_negado")
     token = session.get('portal_csrf')
     if not token or not secrets.compare_digest(str(token), str(request.form.get('csrf_token') or '')):
-        flash("Sessão expirada. Atualize a página e tente novamente.", "erro")
-        return redirect("/anos-letivos")
-
-    cargo = session.get("usuario_cargo", "").strip()
-
-    if cargo == "Administrador Geral":
-        escola_id = request.form.get("escola_id", "").strip()
-    else:
-        escola_id = obter_escola_usuario()
-
-    ano = request.form.get("ano", "").strip()
-    data_inicio = request.form.get("data_inicio", "").strip()
-    data_fim = request.form.get("data_fim", "").strip()
-
-    copiar_turmas = request.form.get("copiar_turmas") == "1"
-    promover_alunos = request.form.get("promover_alunos") == "1"
-    copiar_vinculos = (
-        copiar_turmas
-        and request.form.get("copiar_vinculos") == "1"
-    )
-
-    if not escola_id:
-        flash("Selecione uma instituição.", "erro")
-        return redirect("/anos-letivos")
-
+        flash("Sessão expirada. Recarregue a página.", 'erro')
+        return redirect('/anos-letivos')
+    cargo = session.get('usuario_cargo', '').strip()
+    escola_valor = request.form.get('escola_id') if cargo == 'Administrador Geral' else obter_escola_usuario()
     try:
-        escola_id = int(escola_id)
-    except (TypeError, ValueError):
-        flash("A instituição selecionada é inválida.", "erro")
-        return redirect("/anos-letivos")
-
+        escola_id = int(escola_valor)
+        ano = int(request.form.get('ano', ''))
+        inicio = datetime.strptime(request.form.get('data_inicio', ''), '%Y-%m-%d').date()
+        fim = datetime.strptime(request.form.get('data_fim', ''), '%Y-%m-%d').date()
+        if not 2000 <= ano <= 2100 or inicio > fim:
+            raise ValueError('Datas ou ano letivo inválidos.')
+    except (ValueError, TypeError):
+        flash('Informe instituição, ano, início e fim válidos (fim posterior ao início).', 'erro')
+        return redirect('/anos-letivos')
+    banco = conectar_banco(); banco.row_factory = sqlite3.Row
     try:
-        ano = int(ano)
-    except (TypeError, ValueError):
-        flash("Informe um ano letivo válido.", "erro")
-        return redirect("/anos-letivos")
-
-    if ano < 2000 or ano > 2100:
-        flash("Informe um ano entre 2000 e 2100.", "erro")
-        return redirect("/anos-letivos")
-
-    banco = conectar_banco()
-    banco.row_factory = sqlite3.Row
-    cursor = banco.cursor()
-
-    try:
-
-        cursor.execute("""
-            SELECT id, nome_instituicao
-            FROM escolas
-            WHERE id = ?
-              AND COALESCE(status, 1) = 1
-            LIMIT 1
-        """, (
-            escola_id,
-        ))
-
-        escola = cursor.fetchone()
-
-        if escola is None:
-            flash(
-                "A instituição não existe ou está inativa.",
-                "erro"
-            )
-            return redirect("/anos-letivos")
-
-        cursor.execute("""
-            SELECT id
-            FROM anos_letivos
-            WHERE escola_id = ?
-              AND ano = ?
-            LIMIT 1
-        """, (
-            escola_id,
-            ano
-        ))
-
-        if cursor.fetchone():
-            flash(
-                f"O ano letivo {ano} já está cadastrado.",
-                "erro"
-            )
-            return redirect("/anos-letivos")
-
-        # Guarda o ano anterior para copiar as turmas.
-        cursor.execute("""
-            SELECT id, ano
-            FROM anos_letivos
-            WHERE escola_id = ?
-              AND ano < ?
-            ORDER BY ano DESC
-            LIMIT 1
-        """, (
-            escola_id, ano
-        ))
-
-        ano_anterior = cursor.fetchone()
-
-        # Encerra o ano ativo atual.
-        cursor.execute("""
-            UPDATE anos_letivos
-            SET
-                ativo = 0,
-                encerrado = 1
-            WHERE escola_id = ?
-              AND ativo = 1
-        """, (
-            escola_id,
-        ))
-
-        # Cria o novo ano.
-        cursor.execute("""
-            INSERT INTO anos_letivos (
-                escola_id,
-                ano,
-                data_inicio,
-                data_fim,
-                ativo,
-                encerrado
-            )
-            VALUES (?, ?, ?, ?, 1, 0)
-        """, (
-            escola_id,
-            ano,
-            data_inicio or None,
-            data_fim or None
-        ))
-
-        novo_ano_id = cursor.lastrowid
-
-        # Copia as turmas do ano anterior, quando solicitado.
-        total_turmas_copiadas = 0
-        total_vinculos_copiados = 0
-        mapa_turmas = {}
-
-        if copiar_turmas and ano_anterior:
-            cursor.execute("""
-                SELECT id, nome, etapa, ano, turno
-                FROM turmas
-                WHERE escola_id = ?
-                  AND ano_letivo_id = ?
-                ORDER BY id
-            """, (escola_id, ano_anterior["id"]))
-
-            turmas_anteriores = cursor.fetchall()
-
-            for turma in turmas_anteriores:
-                cursor.execute("""
-                    INSERT INTO turmas (
-                        nome,
-                        etapa,
-                        ano,
-                        turno,
-                        escola_id,
-                        ano_letivo,
-                        ano_letivo_id
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    turma["nome"],
-                    turma["etapa"],
-                    turma["ano"],
-                    turma["turno"],
-                    escola_id,
-                    ano,
-                    novo_ano_id
-                ))
-
-                nova_turma_id = cursor.lastrowid
-                mapa_turmas[turma["id"]] = nova_turma_id
-                total_turmas_copiadas += 1
-
-            if copiar_vinculos and mapa_turmas:
-                for turma_antiga_id, turma_nova_id in mapa_turmas.items():
-                    cursor.execute("""
-                        SELECT professor_id, componente_id
-                        FROM professor_vinculos
-                        WHERE turma_id = ?
-                    """, (turma_antiga_id,))
-
-                    for vinculo in cursor.fetchall():
-                        cursor.execute("""
-                            INSERT OR IGNORE INTO professor_vinculos (
-                                professor_id,
-                                turma_id,
-                                componente_id
-                            )
-                            VALUES (?, ?, ?)
-                        """, (
-                            vinculo["professor_id"],
-                            turma_nova_id,
-                            vinculo["componente_id"]
-                        ))
-                        if cursor.rowcount:
-                            total_vinculos_copiados += 1
-
-        # Renovação por decisão explícita do gestor. O histórico antigo
-        # permanece em aluno_matriculas e nas provas do ano anterior.
-        resumo_progressao = None
-        if promover_alunos and ano_anterior:
-            resumo_progressao = renovar_matriculas(
-                cursor, escola_id, ano_anterior["id"], novo_ano_id, ano
-            )
-
-        # Mantém o campo antigo sincronizado.
-        cursor.execute("""
-            UPDATE escolas
-            SET ano_letivo = ?
-            WHERE id = ?
-        """, (
-            ano,
-            escola_id
-        ))
-
-        # A gravação será confirmada após a auditoria, na mesma transação.
-
-        # Remove eventual consulta a um ano antigo.
-        session.pop("ano_letivo_selecionado_id", None)
-
-        if cargo != "Administrador Geral":
-            session["ano_letivo_id"] = novo_ano_id
-            session["ano_letivo"] = ano
-            session["ano_letivo_visualizado"] = ano
-        else:
-            session["ano_letivo_visualizado"] = ano
-            session["ano_letivo"] = ano
-
-        mensagem = f"Ano letivo {ano} aberto com sucesso."
-
-        if copiar_turmas:
-            mensagem += f" {total_turmas_copiadas} turma(s) foram copiadas."
-
-        if copiar_vinculos:
-            mensagem += (
-                f" {total_vinculos_copiados} vínculo(s) de professor "
-                "foram copiados."
-            )
-        if resumo_progressao:
-            mensagem += (
-                f" {resumo_progressao['promovidos']} matrícula(s) renovada(s), "
-                f"{resumo_progressao['turmas_criadas']} turma(s) de destino criada(s), "
-                f"{resumo_progressao['ignorados']} ignorada(s)."
-            )
-        elif promover_alunos:
-            mensagem += " Não havia um ano anterior para promover estudantes."
-
-        cursor.execute("""
-            INSERT INTO ano_letivo_auditoria (
-                escola_id,
-                ano_letivo_id,
-                usuario_id,
-                acao,
-                detalhes
-            )
-            VALUES (?, ?, ?, ?, ?)
-        """, (
-            escola_id,
-            novo_ano_id,
-            session.get("usuario_id"),
-            "ABRIR_ANO",
-            mensagem
-        ))
+        cursor = banco.cursor()
+        escola = cursor.execute('SELECT id FROM escolas WHERE id=? AND COALESCE(status,1)=1', (escola_id,)).fetchone()
+        if not escola:
+            raise ValueError('Instituição não encontrada ou inativa.')
+        anterior = cursor.execute('SELECT id,ano FROM anos_letivos WHERE escola_id=? AND ano<? ORDER BY ano DESC LIMIT 1',
+                                  (escola_id,ano)).fetchone()
+        cursor.execute('''INSERT INTO anos_letivos (escola_id,ano,data_inicio,data_fim,ativo,encerrado,publicacao_confirmada)
+                          VALUES (?,?,?,?,0,0,0)''', (escola_id,ano,inicio.isoformat(),fim.isoformat()))
+        novo_id=cursor.lastrowid
+        cursor.execute('''INSERT INTO ano_letivo_auditoria (escola_id,ano_letivo_id,usuario_id,acao,detalhes)
+                          VALUES (?,?,?,'PLANEJAR_ANO',?)''',
+                       (escola_id,novo_id,session.get('usuario_id'),f'Ano {ano} planejado; início {inicio}; fim {fim}; origem {anterior["ano"] if anterior else "nenhuma"}.'))
         banco.commit()
-
-        flash(mensagem, "success")
-
-        return redirect("/anos-letivos")
-
-    except sqlite3.Error as erro:
-
-        banco.rollback()
-
-        import traceback
-        traceback.print_exc()
-
-        print("ERRO AO ABRIR ANO LETIVO:", erro)
-
-        flash(
-            f"Erro ao abrir o ano letivo: {erro}",
-            "erro"
-        )
-
-        return redirect("/anos-letivos")
-
+        flash(f'Ano {ano} planejado. Configure agora as turmas e os alunos; nada foi transferido ainda.', 'success')
+        return redirect(url_for('configurar_progressao_ano',ano_letivo_id=novo_id))
+    except (sqlite3.IntegrityError,ValueError) as erro:
+        banco.rollback(); flash(f'Não foi possível planejar o ano: {erro}', 'erro')
+    except Exception:
+        banco.rollback(); app.logger.exception('Falha ao planejar ano letivo')
+        flash('Falha ao planejar o ano; nenhuma alteração foi gravada.', 'erro')
     finally:
         banco.close()
+    return redirect('/anos-letivos')
+
+
+# =========================================================
+# ETAPA 2 — PROGRESSÃO INDIVIDUAL E TURMAS
+# =========================================================
+
+def _ano_para_gestor(cursor, ano_id):
+    # Busca ano restrito à escola do administrador institucional.
+    cargo=session.get('usuario_cargo','').strip()
+    if cargo not in ('Administrador Geral','Administrador da Instituição'):
+        return None
+    if cargo == 'Administrador Geral':
+        return cursor.execute('SELECT * FROM anos_letivos WHERE id=?', (ano_id,)).fetchone()
+    return cursor.execute('SELECT * FROM anos_letivos WHERE id=? AND escola_id=?',
+                          (ano_id, obter_escola_usuario())).fetchone()
+
+
+@app.route('/anos-letivos/<int:ano_letivo_id>/progressao')
+def configurar_progressao_ano(ano_letivo_id):
+    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+        return redirect('/acesso_negado')
+    session.setdefault('portal_csrf', secrets.token_hex(32))
+    banco=conectar_banco(); banco.row_factory=sqlite3.Row
+    try:
+        cursor=banco.cursor(); destino=_ano_para_gestor(cursor,ano_letivo_id)
+        if destino is None:
+            return redirect('/acesso_negado')
+        origem=cursor.execute('''SELECT id,ano FROM anos_letivos
+                                 WHERE escola_id=? AND ano<? ORDER BY ano DESC LIMIT 1''',
+                              (destino['escola_id'],destino['ano'])).fetchone()
+        escola=cursor.execute('SELECT nome_instituicao,etapas_ensino FROM escolas WHERE id=?',
+                              (destino['escola_id'],)).fetchone()
+        cards=[]
+        if origem:
+            turmas=cursor.execute('''SELECT id,nome,etapa,ano,turno FROM turmas
+                                    WHERE escola_id=? AND ano_letivo_id=? ORDER BY etapa,ano,nome''',
+                                 (destino['escola_id'],origem['id'])).fetchall()
+            for turma in turmas:
+                plano=cursor.execute('SELECT * FROM ano_progressao_turmas WHERE ano_destino_id=? AND turma_origem_id=?',
+                                     (ano_letivo_id,turma['id'])).fetchone()
+                etapas=escola['etapas_ensino'] if escola else ''
+                etapa_sugerida, serie_sugerida, terminal = sugerir_destino(turma, etapas)
+                if plano:
+                    etapa_sugerida=plano['etapa_destino']
+                    serie_sugerida=plano['serie_destino']
+                    terminal=bool(plano['concluir_turma'])
+                alunos=[]
+                for a in alunos_origem(cursor,destino['escola_id'],origem['id'],turma['id']):
+                    selecao=cursor.execute('SELECT decisao FROM ano_progressao_alunos WHERE ano_destino_id=? AND aluno_id=?',
+                                           (ano_letivo_id,a['id'])).fetchone()
+                    sit=(a['situacao'] or '').casefold()
+                    default = ('nao_matricular' if sit in ('cancelado','transferido','concluído','concluido','falecido','evadido')
+                               else 'repetir' if sit=='reprovado' else 'concluir' if terminal else 'promover')
+                    alunos.append({'id':a['id'],'nome':a['nome'],'situacao':a['situacao'],
+                                   'decisao':selecao['decisao'] if selecao else default})
+                cards.append({'turma':turma,'plano':plano,'etapa':etapa_sugerida,
+                              'serie':serie_sugerida,'turno':plano['turno_destino'] if plano else turma['turno'],
+                              'nome':plano['nome_destino'] if plano else turma['nome'],
+                              'terminal':terminal,'alunos':alunos})
+        return render_template('gestao/progressao_ano.html',destino=destino,origem=origem,
+                               escola=escola,cards=cards,turnos=TURNOS,
+                               csrf_token=session['portal_csrf'])
+    finally:
+        banco.close()
+
+
+@app.route('/anos-letivos/<int:ano_letivo_id>/progressao/<int:turma_id>', methods=['POST'])
+def salvar_progressao_turma(ano_letivo_id,turma_id):
+    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+        return redirect('/acesso_negado')
+    if not session.get('portal_csrf') or not secrets.compare_digest(
+            str(session['portal_csrf']),str(request.form.get('csrf_token',''))):
+        abort(400)
+    banco=conectar_banco(); banco.row_factory=sqlite3.Row
+    try:
+        cursor=banco.cursor(); destino=_ano_para_gestor(cursor,ano_letivo_id)
+        if not destino or destino['ativo'] or destino['encerrado'] or destino['publicacao_confirmada']:
+            abort(403,'O planejamento está fechado ou não pertence à sua escola.')
+        origem=cursor.execute('SELECT id FROM anos_letivos WHERE escola_id=? AND ano<? ORDER BY ano DESC LIMIT 1',
+                              (destino['escola_id'],destino['ano'])).fetchone()
+        if not origem: abort(400,'Não existe ano de origem.')
+        turma=cursor.execute('SELECT id,nome,etapa,ano,turno FROM turmas WHERE id=? AND escola_id=? AND ano_letivo_id=?',
+                             (turma_id,destino['escola_id'],origem['id'])).fetchone()
+        if not turma: abort(404)
+        nome=(request.form.get('nome_destino') or '').strip()[:100]
+        turno=(request.form.get('turno_destino') or '').strip()
+        etapa=(request.form.get('etapa_destino') or '').strip()[:120]
+        serie=(request.form.get('serie_destino') or '').strip()[:50]
+        terminal=request.form.get('concluir_turma')=='1'
+        if not nome or turno not in TURNOS or (not terminal and (not etapa or not serie)):
+            raise ValueError('Informe nome, turno e etapa/série válidos.')
+        cursor.execute('''INSERT INTO ano_progressao_turmas
+            (ano_destino_id,turma_origem_id,escola_id,nome_destino,etapa_destino,serie_destino,turno_destino,concluir_turma)
+            VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ano_destino_id,turma_origem_id) DO UPDATE SET
+            nome_destino=excluded.nome_destino, etapa_destino=excluded.etapa_destino,
+            serie_destino=excluded.serie_destino,turno_destino=excluded.turno_destino,
+            concluir_turma=excluded.concluir_turma''',
+            (ano_letivo_id,turma_id,destino['escola_id'],nome,etapa,serie,turno,int(terminal)))
+        alunos=alunos_origem(cursor,destino['escola_id'],origem['id'],turma_id)
+        for aluno in alunos:
+            decisao = request.form.get(f'decisao_{aluno["id"]}', 'nao_matricular')
+            if decisao not in DECISOES:
+                raise ValueError('Decisão inválida para um dos estudantes.')
+            if terminal and decisao in ('promover','repetir'):
+                decisao='concluir'
+            cursor.execute('''INSERT INTO ano_progressao_alunos(ano_destino_id,turma_origem_id,aluno_id,decisao)
+                VALUES(?,?,?,?) ON CONFLICT(ano_destino_id,aluno_id) DO UPDATE SET
+                turma_origem_id=excluded.turma_origem_id, decisao=excluded.decisao''',
+                (ano_letivo_id,turma_id,aluno['id'],decisao))
+        cursor.execute('''INSERT INTO ano_letivo_auditoria(escola_id,ano_letivo_id,usuario_id,acao,detalhes)
+                          VALUES(?,?,?,'PLANEJAR_PROGRESSAO',?)''',
+                       (destino['escola_id'],destino['id'],session.get('usuario_id'),
+                        f'Turma {turma_id}: {nome} - {serie} - {turno}; concluída={terminal}; {len(alunos)} decisões.'))
+        banco.commit(); flash(f'Planejamento da turma {turma["nome"]} salvo.', 'success')
+    except ValueError as erro:
+        banco.rollback();flash(str(erro),'erro')
+    except Exception:
+        banco.rollback();app.logger.exception('Erro ao salvar planejamento de turma')
+        flash('Não foi possível salvar o planejamento.', 'erro')
+    finally:
+        banco.close()
+    return redirect(url_for('configurar_progressao_ano',ano_letivo_id=ano_letivo_id))
+
+
+@app.route('/anos-letivos/<int:ano_letivo_id>/finalizar',methods=['POST'])
+def finalizar_planejamento_ano(ano_letivo_id):
+    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+        return redirect('/acesso_negado')
+    if not session.get('portal_csrf') or not secrets.compare_digest(
+            str(session['portal_csrf']),str(request.form.get('csrf_token',''))):
+        abort(400)
+    modo=request.form.get('modo')
+    if modo not in ('agendar','agora'):
+        abort(400)
+    banco=conectar_banco();banco.row_factory=sqlite3.Row
+    try:
+        cursor=banco.cursor(); cursor.execute('BEGIN IMMEDIATE')
+        destino=_ano_para_gestor(cursor,ano_letivo_id)
+        if not destino or destino['ativo'] or destino['encerrado'] or destino['publicacao_confirmada']:
+            abort(403,'Ano indisponível para conclusão do planejamento.')
+        hoje=agora_sistema().date().isoformat()
+        origem=cursor.execute('SELECT id FROM anos_letivos WHERE escola_id=? AND ano<? ORDER BY ano DESC LIMIT 1',
+                              (destino['escola_id'],destino['ano'])).fetchone()
+        if origem:
+            total_turmas=cursor.execute('SELECT COUNT(*) FROM turmas WHERE escola_id=? AND ano_letivo_id=?',
+                                       (destino['escola_id'],origem['id'])).fetchone()[0]
+            total_planos=cursor.execute('SELECT COUNT(*) FROM ano_progressao_turmas WHERE ano_destino_id=?',
+                                       (ano_letivo_id,)).fetchone()[0]
+            if total_turmas != total_planos:
+                raise ValueError(f'Salve as decisões de todas as {total_turmas} turmas antes de finalizar. Turmas preparadas: {total_planos}.')
+        if destino['data_fim'] < hoje:
+            raise ValueError('A data final já passou. Cadastre um novo ano válido.')
+        if modo=='agendar' and destino['data_inicio'] <= hoje:
+            raise ValueError('Para agendar, o início precisa ser futuro. Se quiser iniciar hoje, selecione Abrir agora.')
+        # Sem plano em algum grupo, não faz promoção oculta; o gestor vê o aviso na tela.
+        if modo=='agora':
+            cursor.execute('UPDATE anos_letivos SET publicacao_confirmada=1,data_inicio=? WHERE id=?',
+                           (hoje,ano_letivo_id))
+            mensagem='Ano configurado para abertura imediata.'
+        else:
+            cursor.execute('UPDATE anos_letivos SET publicacao_confirmada=1 WHERE id=?',(ano_letivo_id,))
+            mensagem=f'Ano {destino["ano"]} programado para {destino["data_inicio"]}.'
+        cursor.execute('''INSERT INTO ano_letivo_auditoria(escola_id,ano_letivo_id,usuario_id,acao,detalhes)
+                          VALUES(?,?,?,'CONFIRMAR_ANO',?)''',
+                       (destino['escola_id'],ano_letivo_id,session.get('usuario_id'),mensagem))
+        sincronizar_datas(cursor,hoje,session.get('usuario_id'))
+        banco.commit()
+        flash(mensagem+' As turmas e matrículas serão aplicadas somente ao ativar o ano.', 'success')
+    except ValueError as erro:
+        banco.rollback();flash(str(erro),'erro')
+    except Exception:
+        banco.rollback();app.logger.exception('Falha ao finalizar planejamento')
+        flash('Não foi possível finalizar o planejamento.', 'erro')
+    finally:
+        banco.close()
+    return redirect('/anos-letivos')
+
+
+@app.route('/anos-letivos/<int:ano_letivo_id>/excluir',methods=['POST'])
+def excluir_ano_letivo(ano_letivo_id):
+    # Permite excluir somente planejamento vazio; protege histórico acadêmico.
+    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+        return redirect('/acesso_negado')
+    banco=conectar_banco();banco.row_factory=sqlite3.Row
+    try:
+        cursor=banco.cursor();cursor.execute('BEGIN IMMEDIATE')
+        ano=_ano_para_gestor(cursor,ano_letivo_id)
+        if not ano: abort(404)
+        if ano['ativo'] or ano['encerrado']:
+            raise ValueError('Não é possível excluir ano ativo ou encerrado. Preserve o histórico escolar.')
+        bloqueios={
+            'turmas': cursor.execute('SELECT COUNT(*) FROM turmas WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
+            'matriculas': cursor.execute('SELECT COUNT(*) FROM aluno_matriculas WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
+            'alunos': cursor.execute('SELECT COUNT(*) FROM alunos WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
+            'provas': cursor.execute('SELECT COUNT(*) FROM provas WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
+        }
+        if any(bloqueios.values()):
+            raise ValueError('Este ano possui turmas, alunos, matrículas ou provas. A exclusão foi bloqueada para preservar dados.')
+        cursor.execute('''INSERT INTO ano_letivo_auditoria(escola_id,ano_letivo_id,usuario_id,acao,detalhes)
+                          VALUES(?,NULL,?,'EXCLUIR_ANO_SEM_DADOS',?)''',
+                       (ano['escola_id'],session.get('usuario_id'),f'Ano {ano["ano"]} (ID {ano["id"]}), sem registros acadêmicos.'))
+        cursor.execute('DELETE FROM anos_letivos WHERE id=? AND escola_id=?',(ano_letivo_id,ano['escola_id']))
+        banco.commit(); flash('Planejamento vazio excluído com segurança. Histórico preservado.', 'success')
+    except ValueError as erro:
+        banco.rollback();flash(str(erro),'erro')
+    except Exception:
+        banco.rollback();app.logger.exception('Erro ao excluir ano letivo')
+        flash('Não foi possível excluir o planejamento.', 'erro')
+    finally:
+        banco.close()
+    return redirect('/anos-letivos')
 
 
 # =========================================================
 # RECUPERAR PROGRESSÃO EM ANO JÁ ABERTO
 # =========================================================
 
-@app.route("/anos-letivos/<int:ano_letivo_id>/promover", methods=["POST"])
+@app.route('/anos-letivos/<int:ano_letivo_id>/promover',methods=['POST'])
 def promover_alunos_ano_existente(ano_letivo_id):
-    if not cargo_permitido(["Administrador Geral", "Administrador da Instituição"]):
-        return redirect("/acesso_negado")
-    token = session.get('portal_csrf')
-    if not token or not secrets.compare_digest(str(token), str(request.form.get('csrf_token') or '')):
-        flash("Sessão expirada. Recarregue a página para realizar a progressão.", "erro")
-        return redirect("/anos-letivos")
-    token = session.get('portal_csrf')
-    if not token or not secrets.compare_digest(str(token), str(request.form.get('csrf_token') or '')):
-        flash("Sessão expirada. Atualize a página e tente novamente.", "erro")
-        return redirect("/anos-letivos")
-    cargo = session.get("usuario_cargo", "").strip()
-    escola_usuario = obter_escola_usuario()
-    banco = conectar_banco()
-    banco.row_factory = sqlite3.Row
-    cursor = banco.cursor()
-    try:
-        cursor.execute("SELECT id, escola_id, ano, ativo, encerrado FROM anos_letivos WHERE id=?",
-                       (ano_letivo_id,))
-        destino = cursor.fetchone()
-        if (not destino or (cargo != "Administrador Geral" and
-                            destino['escola_id'] != escola_usuario)):
-            flash("Ano letivo não encontrado ou sem permissão.", "erro")
-            return redirect("/anos-letivos")
-        if destino['ativo'] != 1 or destino['encerrado'] != 0:
-            flash("Só é possível renovar matrículas no ano letivo ativo.", "erro")
-            return redirect("/anos-letivos")
-        cursor.execute('''SELECT id, ano FROM anos_letivos
-                          WHERE escola_id=? AND ano<? ORDER BY ano DESC LIMIT 1''',
-                       (destino['escola_id'], destino['ano']))
-        origem = cursor.fetchone()
-        if not origem:
-            flash("Não existe ano letivo anterior para realizar a progressão.", "erro")
-            return redirect("/anos-letivos")
-        resumo = renovar_matriculas(cursor, destino['escola_id'], origem['id'],
-                                   destino['id'], destino['ano'])
-        cursor.execute('''INSERT INTO ano_letivo_auditoria
-                          (escola_id, ano_letivo_id, usuario_id, acao, detalhes)
-                          VALUES (?, ?, ?, 'PROGRESSAO_ALUNOS', ?)''',
-                       (destino['escola_id'], destino['id'], session.get('usuario_id'),
-                        str(resumo)))
-        banco.commit()
-        flash(f"Progressão concluída: {resumo['promovidos']} aluno(s) matriculado(s), "
-              f"{resumo['ja_matriculados']} já estava(m) matriculado(s), "
-              f"{resumo['ignorados']} sem progressão automática.", "success")
-    except Exception:
-        banco.rollback()
-        app.logger.exception("Erro na progressão de matrículas")
-        flash("Não foi possível concluir a progressão. Nenhuma alteração desta tentativa foi salva.", "erro")
-    finally:
-        banco.close()
-    return redirect("/anos-letivos")
+    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+        return redirect('/acesso_negado')
+    flash('A progressão automática antiga foi desativada. Use a nova etapa de planejamento por turma, com seleção de cada aluno.', 'erro')
+    return redirect(url_for('configurar_progressao_ano',ano_letivo_id=ano_letivo_id))
 
 
 # =========================================================

@@ -1032,6 +1032,9 @@ body.modal-aberto {
                             <strong>
                                 {{ turma["ano"] }} "{{ turma["nome"] }}"
                             </strong>
+                            {% if turma['situacao'] == 'Concluída' %}
+                                <span style="display:inline-flex;margin:6px 0 0;padding:4px 9px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800">Turma concluída</span>
+                            {% endif %}
                         </td>
 
                         <td>

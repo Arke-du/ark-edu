@@ -1,0 +1,135 @@
+{% extends "layout/base.html" %}
+{% block titulo %}Progressão e Turmas | ArkEdus{% endblock %}
+{% block estilos %}
+<style>
+.ap-container{max-width:1120px;margin:auto;padding:14px 4px 30px;color:#153252}
+.ap-cabecalho{padding:25px;border-radius:18px;background:linear-gradient(125deg,#10335f,#067d94);color:white;margin-bottom:20px}
+.ap-cabecalho h1{font-size:26px;margin:0 0 7px;font-weight:900}
+.ap-cabecalho p{margin:0;opacity:.94;line-height:1.6}
+.ap-steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.ap-step{padding:8px 12px;background:#eff6ff;border-radius:999px;font-size:13px;font-weight:700;color:#1d4ed8}
+.ap-step.on{background:#e0f2fe;color:#075985}
+.ap-card{border:1px solid #e2e8f0;border-radius:18px;background:white;box-shadow:0 10px 24px #0f172a0b;margin:14px 0;padding:20px}
+.ap-card h2{font-size:20px;margin:0 0 6px;color:#133b68}
+.ap-meta{font-size:13px;color:#64748b;margin-bottom:16px}
+.ap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ap-grid label{font-size:12px;font-weight:800;display:block;color:#334155}
+.ap-grid input,.ap-grid select{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;min-height:42px;background:#fff;color:#0f172a}
+.ap-check{display:flex;align-items:center;gap:9px;background:#f0fdfa;border:1px solid #9bdbd6;border-radius:12px;padding:12px;margin:14px 0;line-height:1.5;font-size:14px;color:#14565b}
+.ap-check input{accent-color:#0f766e;width:18px;height:18px;flex-shrink:0}
+.ap-tabela{width:100%;border-collapse:collapse;font-size:13px}
+.ap-tabela th,.ap-tabela td{text-align:left;padding:11px 9px;border-bottom:1px solid #e2e8f0}
+.ap-tabela th{background:#f1f5f9;color:#334155}
+.ap-tabela select{max-width:260px;width:100%;min-height:36px;border:1px solid #cbd5e1;border-radius:8px;padding:6px;background:#fff}
+.ap-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 5px}
+.ap-btn{display:inline-flex;border:0;border-radius:10px;padding:11px 17px;background:#1460ab;color:white;font-weight:800;cursor:pointer;text-decoration:none;align-items:center;justify-content:center}
+.ap-btn.gray{background:#e2e8f0;color:#1e293b}
+.ap-btn.green{background:#08736a}
+.ap-tip{color:#64748b;font-size:13px;line-height:1.6;margin:10px 0}
+.ap-final{background:#f8fafc;border:2px solid #0c7284}
+.ap-radio{display:flex;align-items:center;gap:9px;margin:13px 0;font-size:15px}
+.ap-radio input{width:18px;height:18px;accent-color:#0c7284}
+.ap-aviso{border-left:4px solid #f59e0b;background:#fffbeb;padding:12px 15px;border-radius:8px;line-height:1.5;font-size:13px}
+@media(max-width:720px){.ap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-cabecalho{padding:18px}.ap-cabecalho h1{font-size:22px}.ap-card{padding:14px}.ap-tabela{font-size:12px}.ap-tabela th,.ap-tabela td{padding:8px 4px}}
+@media(max-width:420px){.ap-grid{grid-template-columns:1fr}.ap-tabela{display:block;overflow-x:auto}}
+</style>
+{% endblock %}
+{% block conteudo %}
+<div class="ap-container">
+    <div class="ap-cabecalho">
+        <h1>Organizar ano letivo {{ destino['ano'] }}</h1>
+        <p>{{ escola['nome_instituicao'] if escola else 'Instituição' }} · Período {{ destino['data_inicio']|formatar_data_br }} a {{ destino['data_fim']|formatar_data_br }}</p>
+    </div>
+    <div class="ap-steps"><span class="ap-step">1. Datas cadastradas</span><span class="ap-step on">2. Progressão de turmas</span><span class="ap-step">3. Concluir e ativar</span></div>
+    <p class="ap-tip">Edite o nome, a etapa, a série e o turno de cada turma. Escolha individualmente o que acontece com cada aluno ou use a opção para selecionar todos. Os vínculos dos professores serão cadastrados depois.</p>
+    {% if not origem %}<div class="ap-aviso">A escola não possui ano letivo anterior. Você pode concluir o planejamento sem progressão e cadastrar as turmas manualmente após a ativação.</div>{% endif %}
+    {% if destino['publicacao_confirmada'] or destino['ativo'] or destino['encerrado'] %}<div class="ap-aviso">Este ano já foi confirmado, ativado ou encerrado. A progressão permanece somente para consulta.</div>{% endif %}
+    {% for item in cards %}
+    {% set t=item['turma'] %}
+    <div class="ap-card">
+        <h2>{{ t['ano'] }} — Turma {{ t['nome'] }}</h2>
+        <div class="ap-meta">Origem: {{ origem['ano'] }} · {{ t['turno'] }} · {{ item['alunos']|length }} aluno(s)</div>
+        <form method="POST" action="{{ url_for('salvar_progressao_turma',ano_letivo_id=destino['id'],turma_id=t['id']) }}" class="ap-turma-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="ap-grid">
+                <label>Nome da turma<input required name="nome_destino" maxlength="100" value="{{ item['nome'] }}" placeholder="Ex.: A"></label>
+                <label>Etapa de destino
+                    <select name="etapa_destino">
+                    {% for etapa in ['Ensino Fundamental - Anos Iniciais','Ensino Fundamental - Anos Finais','Ensino Médio','Educação Infantil','EJA'] %}
+                    <option value="{{ etapa }}" {% if etapa==item['etapa'] %}selected{% endif %}>{{ etapa }}</option>
+                    {% endfor %}
+                    </select>
+                </label>
+                <label>Série / Ano de destino<input name="serie_destino" maxlength="50" value="{{ item['serie'] }}" placeholder="Ex.: 6º Ano"></label>
+                <label>Turno de destino<select name="turno_destino" required>
+                    {% for turno in turnos %}<option value="{{ turno }}" {% if item['turno']==turno %}selected{% endif %}>{{ turno }}</option>{% endfor %}
+                </select></label>
+            </div>
+            <label class="ap-check"><input type="checkbox" name="concluir_turma" value="1" class="ap-turma-terminal" {% if item['terminal'] %}checked{% endif %}>
+                <span><strong>Turma concluída nesta instituição</strong> — use quando a escola não atende à série seguinte (por exemplo, escola que termina no 5º ano). Os alunos selecionados serão concluídos, sem matrícula automática na próxima turma.</span>
+            </label>
+            <div class="ap-acoes">
+                <button type="button" class="ap-btn gray ap-todos" data-valor="promover">Promover todos</button>
+                <button type="button" class="ap-btn gray ap-todos" data-valor="repetir">Repetir todos</button>
+                <button type="button" class="ap-btn gray ap-todos" data-valor="concluir">Concluir todos</button>
+                <button type="button" class="ap-btn gray ap-todos" data-valor="nao_matricular">Não matricular nenhum</button>
+            </div>
+            <div style="overflow-x:auto">
+            <table class="ap-tabela"><thead><tr><th>Aluno(a)</th><th>Status atual</th><th>Decisão para {{ destino['ano'] }}</th></tr></thead>
+                <tbody>{% for a in item['alunos'] %}<tr><td><strong>{{ a['nome'] }}</strong></td><td>{{ a['situacao'] }}</td>
+                    <td><select name="decisao_{{ a['id'] }}" class="ap-decisao">
+                        <option value="promover" {% if a['decisao']=='promover' %}selected{% endif %}>Promover para a próxima turma</option>
+                        <option value="repetir" {% if a['decisao']=='repetir' %}selected{% endif %}>Permanecer na série (reprovação)</option>
+                        <option value="concluir" {% if a['decisao']=='concluir' %}selected{% endif %}>Concluído na escola</option>
+                        <option value="nao_matricular" {% if a['decisao']=='nao_matricular' %}selected{% endif %}>Não matricular / não progredir</option>
+                    </select></td></tr>{% else %}<tr><td colspan="3">Nenhum aluno matriculado nesta turma.</td></tr>{% endfor %}</tbody>
+            </table></div>
+            {% if not destino['publicacao_confirmada'] and not destino['ativo'] and not destino['encerrado'] %}
+            <div class="ap-acoes"><button class="ap-btn green" type="submit">Salvar progressão desta turma</button></div>{% endif %}
+        </form>
+    </div>
+    {% endfor %}
+    {% if not destino['publicacao_confirmada'] and not destino['ativo'] and not destino['encerrado'] %}
+    <div class="ap-card ap-final">
+        <h2>3. Finalizar planejamento</h2>
+        <p class="ap-tip">Revise a lista abaixo. Todas as turmas de origem precisam ter a progressão salva, inclusive as que serão concluídas. Os vínculos dos professores ficam para depois.</p>
+        <div style="overflow-x:auto"><table class="ap-tabela"><thead><tr><th>Turma</th><th>Destino</th><th>Turno</th><th>Alunos</th><th>Planejamento</th></tr></thead><tbody>
+        {% for item in cards %}<tr><td>{{ item['turma']['ano'] }} {{ item['turma']['nome'] }}</td>
+            <td>{{ 'Turma concluída' if item['terminal'] else item['serie'] ~ ' — ' ~ item['nome'] }}</td>
+            <td>{{ item['turno'] }}</td><td>{{ item['alunos']|length }}</td>
+            <td><strong style="color:{{ '#047857' if item['plano'] else '#b45309' }}">{{ 'Salvo' if item['plano'] else 'Pendente' }}</strong></td>
+        </tr>{% else %}<tr><td colspan="5">Sem turmas do ano anterior.</td></tr>{% endfor %}
+        </tbody></table></div>
+        <p class="ap-tip">Ao ativar o ano, serão criadas matrículas apenas para alunos selecionados como promovidos ou repetentes. Quem concluir a etapa terá o status atualizado no histórico.</p>
+        <form method="POST" action="{{ url_for('finalizar_planejamento_ano',ano_letivo_id=destino['id']) }}" id="ap-finalizar">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="modo" id="modo-finalizacao" value="agendar">
+            <label class="ap-check"><input type="checkbox" id="abrir-imediatamente"> <span><strong>Abrir o novo ano letivo agora</strong><small> Se não marcar, o ano abrirá automaticamente em {{ destino['data_inicio']|formatar_data_br }}. Nos dois casos, o encerramento está previsto para {{ destino['data_fim']|formatar_data_br }}. Se abrir agora, o início será ajustado para hoje.</small></span></label>
+            <div class="ap-acoes"><button type="submit" class="ap-btn green">Concluir planejamento</button><a class="ap-btn gray" href="{{ url_for('anos_letivos') }}">Voltar para anos letivos</a></div>
+        </form>
+    </div>
+    {% else %}<p><a class="ap-btn gray" href="{{ url_for('anos_letivos') }}">Voltar aos anos letivos</a></p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.ap-turma-form').forEach(form=>{
+  const terminal=form.querySelector('.ap-turma-terminal');
+  form.querySelectorAll('.ap-todos').forEach(btn=>btn.addEventListener('click',()=>{
+    const valor=btn.dataset.valor;
+    form.querySelectorAll('.ap-decisao').forEach(select=>select.value=valor);
+    terminal.checked=(valor==='concluir');
+  }));
+  terminal.addEventListener('change',()=>{
+    if(terminal.checked)form.querySelectorAll('.ap-decisao').forEach(select=>{
+      if(select.value==='promover'||select.value==='repetir')select.value='concluir';
+    });
+  });
+});
+const f=document.getElementById('ap-finalizar');
+if(f)f.addEventListener('submit',event=>{
+  document.getElementById('modo-finalizacao').value=document.getElementById('abrir-imediatamente').checked?'agora':'agendar';
+  if(!window.confirm('Confirma a finalização do planejamento? A progressão será aplicada na data escolhida e professores não serão vinculados automaticamente.'))event.preventDefault();
+});
+</script>
+{% endblock %}

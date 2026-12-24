@@ -1,0 +1,15 @@
+{% extends "layout/base.html" %}
+{% block titulo %}Confirmar exclusão | ArkEdus{% endblock %}
+{% block conteudo %}
+<div style="max-width:540px;margin:36px auto;padding:28px;border:1px solid #fecaca;border-radius:18px;background:white;color:#7f1d1d">
+<h1 style="font-size:24px">Confirmação de exclusão</h1>
+<p>Esta ação pode remover dados de forma permanente. Para prosseguir, digite a palavra <strong>EXCLUIR</strong>.</p>
+<form method="POST" action="{{ destino }}" id="confirmar-exclusao-legada">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="palavra-excluir">Digite EXCLUIR</label>
+<input id="palavra-excluir" name="confirmacao_exclusao" autocomplete="off" pattern="[Ee][Xx][Cc][Ll][Uu][Ii][Rr]" required style="display:block;width:100%;padding:13px;margin:9px 0 15px;box-sizing:border-box;border-radius:9px;border:1px solid #dc2626">
+<button type="submit" style="background:#b91c1c;color:#fff;border:0;border-radius:9px;padding:12px 17px;font-weight:700">Confirmar exclusão</button>
+<a href="{{ request.referrer or url_for('anos_letivos') }}" style="margin-left:12px">Cancelar</a>
+</form>
+</div>
+{% endblock %}

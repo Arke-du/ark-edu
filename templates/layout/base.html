@@ -1073,6 +1073,41 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 {% block scripts %}{% endblock %}
 
+{% if session.get('usuario_cargo') in ['Administrador Geral','Administrador da Instituição'] %}
+<script>
+(function(){
+  const csrf={{ session.get('portal_csrf','')|tojson }};
+  function isDelete(path){try{return new URL(path,location.href).pathname.toLowerCase().split('/').some(x=>x==='excluir'||x==='remover'||x.startsWith('excluir_')||x.startsWith('remover_'));}catch(_){return false;}}
+  function word(){return window.prompt('Atenção: exclusão administrativa. Para confirmar, digite EXCLUIR:')||'';}
+  function tokenField(form,name,value){let field=form.querySelector('input[name="'+name+'"]');if(!field){field=document.createElement('input');field.type='hidden';field.name=name;form.appendChild(field);}field.value=value;}
+  document.addEventListener('submit',event=>{
+    const form=event.target;if(!(form instanceof HTMLFormElement))return;
+    const acaoLote=form.action.includes('/alunos/acoes-lote')&&(event.submitter?.value==='excluir'||form.querySelector('[name="acao"]')?.value==='excluir');
+    if(!isDelete(form.action)&&!acaoLote)return;
+    if(form.querySelector('input[name="confirmacao_exclusao"]:not([type=hidden])'))return;
+    if(form.dataset.confirmada==='1')return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(word().trim().toUpperCase()!=='EXCLUIR')return;
+    tokenField(form,'confirmacao_exclusao','EXCLUIR');tokenField(form,'csrf_token',csrf);
+    form.dataset.confirmada='1';form.requestSubmit(event.submitter||undefined);
+  },true);
+  // Protege também exclusões realizadas por fetch/AJAX.
+  const fetchOriginal=window.fetch.bind(window);
+  window.fetch=function(recurso,opcoes){
+    const url=typeof recurso==='string'?recurso:recurso?.url;
+    const metodo=(opcoes?.method||recurso?.method||'GET').toUpperCase();
+    if(url&&isDelete(url)&&(metodo==='POST'||metodo==='DELETE')){
+      if(word().trim().toUpperCase()!=='EXCLUIR')return Promise.reject(new DOMException('Exclusão cancelada','AbortError'));
+      const novosCabecalhos=new Headers(opcoes?.headers||recurso?.headers||{});
+      novosCabecalhos.set('X-Confirmacao-Exclusao','EXCLUIR');
+      novosCabecalhos.set('X-Arkedus-CSRF',csrf);
+      return fetchOriginal(recurso,{...(opcoes||{}),headers:novosCabecalhos});
+    }
+    return fetchOriginal(recurso,opcoes);
+  };
+})();
+</script>
+{% endif %}
 <script src="{{ url_for('static', filename='js/arkedus-install.js') }}" defer></script>
 </body>
 
