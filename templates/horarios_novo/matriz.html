@@ -1,1 +1,112 @@
-{% extends 'layout/base.html' %}{% block titulo %}Matriz de aulas | ARK EDUS{% endblock %}{% block conteudo %}<div class="pagina-topo"><h1>Matriz de aulas semanais</h1><p>Defina a quantidade de aulas de cada componente para cada turma.</p></div><div class="card" style="padding:22px"><form method="get"><input type="hidden" name="escola_id" value="{{escola}}"><label>Turma</label><select name="turma_id" onchange="this.form.submit()">{% for t in turmas %}<option value="{{t.id}}" {% if turma_id==t.id %}selected{% endif %}>{{t.nome}}</option>{% endfor %}</select></form><table style="width:100%;margin-top:20px"><thead><tr><th>Componente curricular</th><th>Aulas semanais</th><th></th></tr></thead><tbody>{% for c in componentes %}<tr><form method="post"><input type="hidden" name="escola_id" value="{{escola}}"><input type="hidden" name="turma_id" value="{{turma_id}}"><input type="hidden" name="componente_id" value="{{c.id}}"><td>{{c.nome}}</td><td><input style="width:90px" type="number" name="aulas_semanais" min="0" max="40" value="{{c.aulas}}"></td><td><button type="submit" class="btn btn-primary">Salvar</button></td></form></tr>{% endfor %}</tbody></table><p><a href="{{url_for('horarios_novo.index',escola_id=escola)}}">← Voltar aos horários</a></p></div>{% endblock %}
+{% extends 'layout/base.html' %}
+{% block titulo %}Matriz Curricular | ARK EDUS{% endblock %}
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/matriz-lote.css') }}">
+<div class="ark-matriz" id="ark-matriz">
+  <div class="ark-matriz-nav"><a href="{{ url_for('horarios_novo.index', escola_id=escola) }}" class="ark-matriz-voltar">← Voltar aos horários</a><span class="ark-matriz-contexto">Planejamento pedagógico</span></div>
+  <header class="ark-matriz-hero">
+    <div>
+      <span class="ark-matriz-eyebrow">ARK EDUS · Organização curricular</span>
+      <h1>Matriz curricular</h1>
+      <p>Configure a quantidade de aulas semanais de vários componentes e turmas em uma única operação, sem repetir o mesmo trabalho turma por turma.</p>
+    </div>
+    <div class="ark-matriz-hero-icon" aria-hidden="true">▦</div>
+  </header>
+
+  <div class="ark-matriz-resumo" aria-label="Resumo da matriz">
+    <div><span class="ark-matriz-resumo-icone">▣</span><strong>{{ turmas|length }}</strong><span>Turmas disponíveis</span></div>
+    <div><span class="ark-matriz-resumo-icone">▤</span><strong>{{ componentes|length }}</strong><span>Componentes curriculares</span></div>
+    <div><span class="ark-matriz-resumo-icone">✓</span><strong>{{ cargas|length }}</strong><span>Cargas registradas</span></div>
+  </div>
+
+  {% if not turmas %}
+  <section class="ark-matriz-aviso" role="status"><strong>Nenhuma turma do ano letivo ativo.</strong> Cadastre turmas ou ative o ano letivo antes de montar a matriz. As turmas de anos anteriores não podem ser modificadas nesta tela.</section>
+  {% elif not componentes %}
+  <section class="ark-matriz-aviso" role="status"><strong>Nenhum componente curricular ativo.</strong> Cadastre os componentes na edição da instituição.</section>
+  {% else %}
+  <form id="ark-matriz-form" method="post" action="{{ url_for('horarios_novo.matriz') }}">
+    <input type="hidden" name="modo" value="lote">
+    <input type="hidden" name="escola_id" value="{{ escola }}">
+    <input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}">
+
+    <section class="ark-matriz-card" aria-labelledby="matriz-etapa-1">
+      <div class="ark-matriz-card-head">
+        <span class="ark-matriz-etapa-num">1</span><div><h2 id="matriz-etapa-1">Selecione as turmas</h2><p>Marque uma, várias ou todas as turmas que receberão a mesma configuração.</p></div>
+      </div>
+      <div class="ark-matriz-filtros">
+        <label>Etapa de ensino<select id="matriz-filtro-etapa"><option value="">Todas as etapas</option>{% for nome, grupo in turmas|groupby('etapa') %}<option value="{{ nome }}">{{ nome or 'Sem etapa' }}</option>{% endfor %}</select></label>
+        <label>Turno<select id="matriz-filtro-turno"><option value="">Todos os turnos</option>{% for turno, grupo in turmas|groupby('turno') %}<option value="{{ turno }}">{{ turno }}</option>{% endfor %}</select></label>
+        <div class="ark-matriz-selecao-actions"><button type="button" class="ark-matriz-btn-outline" id="matriz-marcar-visiveis">Selecionar visíveis</button><button type="button" class="ark-matriz-btn-texto" id="matriz-limpar">Limpar seleção</button></div>
+      </div>
+      <div class="ark-matriz-turmas">
+        {% for nome_etapa, grupo in turmas|groupby('etapa') %}
+        <div class="ark-matriz-grupo" data-grupo-etapa="{{ nome_etapa }}">
+          <div class="ark-matriz-grupo-head"><strong>{{ nome_etapa or 'Etapa não informada' }}</strong><button type="button" class="ark-matriz-btn-grupo" data-selecionar-grupo="{{ nome_etapa }}">Selecionar esta etapa</button></div>
+          <div class="ark-matriz-turmas-grid">
+            {% for t in grupo %}
+            <label class="ark-matriz-turma" data-etapa="{{ t.etapa }}" data-turno="{{ t.turno }}">
+              <input type="checkbox" name="turma_ids" value="{{ t.id }}" class="ark-matriz-check-turma">
+              <span class="ark-matriz-turma-dados"><strong>{{ t.nome }}</strong><small>{{ t.ano or '' }} · {{ t.turno or 'Turno não informado' }}</small></span>
+              <span class="ark-matriz-turma-check" aria-hidden="true">✓</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="ark-matriz-selecionados" role="status" aria-live="polite"><strong id="matriz-contagem-turmas">0 turmas selecionadas</strong><span id="matriz-resumo-etapas">Selecione as turmas para continuar.</span></div>
+    </section>
+
+    <section class="ark-matriz-card" aria-labelledby="matriz-etapa-2">
+      <div class="ark-matriz-card-head"><span class="ark-matriz-etapa-num">2</span><div><h2 id="matriz-etapa-2">Defina a carga horária</h2><p>Preencha somente os componentes que deseja atualizar. Campos vazios não alteram a configuração.</p></div></div>
+      <div class="ark-matriz-hint"><span aria-hidden="true">ⓘ</span> Os valores são <strong>aulas por semana</strong>, de 0 a 40. Para remover uma carga, informe 0 e selecione a opção de substituição abaixo.</div>
+      <div class="ark-matriz-subactions"><button type="button" id="matriz-preencher-padrao" class="ark-matriz-btn-outline">Usar cargas cadastradas na instituição</button><button type="button" id="matriz-limpar-cargas" class="ark-matriz-btn-texto">Limpar campos</button></div>
+      <div class="ark-matriz-componentes">
+        {% for nome_etapa, grupo in componentes|groupby('etapa_ensino') %}
+        <div class="ark-matriz-componente-grupo" data-componente-etapa="{{ nome_etapa }}">
+          <div class="ark-matriz-cabeca-grupo">{{ nome_etapa or 'Etapa não informada' }}</div>
+          {% for c in grupo %}
+          <div class="ark-matriz-componente" data-componente-id="{{ c.id }}">
+            <div class="ark-matriz-componente-nome"><strong>{{ c.nome }}</strong>{% if c.carga_horaria_semanal and c.carga_horaria_semanal > 0 %}<small>Cadastro da instituição: {{ c.carga_horaria_semanal }} aulas/sem.</small>{% else %}<small>Sem carga padrão cadastrada</small>{% endif %}</div>
+            <label class="ark-matriz-quantidade"><span>Aulas por semana</span><input type="number" min="0" max="40" step="1" name="carga_{{ c.id }}" data-padrao="{{ c.carga_horaria_semanal or 0 }}" placeholder="Não alterar" autocomplete="off"></label>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="ark-matriz-card" aria-labelledby="matriz-etapa-3">
+      <div class="ark-matriz-card-head"><span class="ark-matriz-etapa-num">3</span><div><h2 id="matriz-etapa-3">Como aplicar?</h2><p>Escolha como tratar turmas que já possuem uma carga configurada.</p></div></div>
+      <div class="ark-matriz-politicas">
+        <label class="ark-matriz-politica"><input type="radio" name="politica" value="vazias" checked><span><strong>Preencher apenas cargas não configuradas</strong><small>Recomendado · mantém as cargas positivas já registradas.</small></span></label>
+        <label class="ark-matriz-politica"><input type="radio" name="politica" value="substituir"><span><strong>Substituir cargas das turmas selecionadas</strong><small>Atualiza apenas os componentes preenchidos, preservando os demais.</small></span></label>
+      </div>
+      <p id="matriz-erro" class="ark-matriz-erro" role="alert" hidden></p>
+      <div class="ark-matriz-rodape"><p id="matriz-revisao">Escolha turmas e componentes para aplicar em lote.</p><button type="submit" class="ark-matriz-btn-salvar" id="matriz-salvar" disabled>✓ Aplicar matriz às turmas selecionadas</button></div>
+    </section>
+  </form>
+
+  <dialog id="matriz-confirmacao" class="ark-matriz-modal" aria-labelledby="matriz-confirmacao-titulo">
+    <div class="ark-matriz-modal-header"><span aria-hidden="true">▦</span><strong>ARK EDUS · Matriz curricular</strong></div>
+    <div class="ark-matriz-modal-body"><h2 id="matriz-confirmacao-titulo">Confirmar substituição de cargas</h2><p id="matriz-confirmacao-texto">As cargas preenchidas serão aplicadas às turmas selecionadas.</p><div class="ark-matriz-modal-aviso">Cargas já configuradas para os componentes informados serão substituídas. Os demais componentes e horários distribuídos serão preservados.</div></div>
+    <div class="ark-matriz-modal-footer"><button type="button" id="matriz-cancelar" class="ark-matriz-btn-outline">Cancelar</button><button type="button" id="matriz-confirmar" class="ark-matriz-btn-salvar">Confirmar e aplicar</button></div>
+  </dialog>
+
+  <details class="ark-matriz-card ark-matriz-individual" {% if request.args.get('individual') %}open{% endif %}>
+    <summary><span><strong>Ajuste individual de uma turma</strong><small>Opcional · para situações diferentes da configuração em lote</small></span><span aria-hidden="true">⌄</span></summary>
+    <div class="ark-matriz-individual-inner">
+      <form method="get" action="{{ url_for('horarios_novo.matriz') }}" class="ark-matriz-individual-filtro"><input type="hidden" name="escola_id" value="{{ escola }}"><input type="hidden" name="individual" value="1"><label>Turma<select name="turma_id" onchange="this.form.submit()">{% for t in turmas %}<option value="{{ t.id }}" {% if t.id==turma_id %}selected{% endif %}>{{ t.nome }} · {{ t.turno }}</option>{% endfor %}</select></label></form>
+      <form method="post" action="{{ url_for('horarios_novo.matriz') }}" class="ark-matriz-individual-editar">
+        <input type="hidden" name="modo" value="individual"><input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}"><input type="hidden" name="escola_id" value="{{ escola }}"><input type="hidden" name="turma_id" value="{{ turma_id }}">
+        <label>Componente curricular<select name="componente_id" id="matriz-componente-individual" required>{% for c in componentes %}{% if c.etapa_ensino|lower == (turmas|selectattr('id','equalto', turma_id)|first).etapa|lower %}<option value="{{ c.id }}" data-atual="{{ c.aulas }}">{{ c.nome }}</option>{% endif %}{% endfor %}</select></label>
+        <label>Aulas semanais<input type="number" min="0" max="40" step="1" name="aulas_semanais" id="matriz-carga-individual" required></label>
+        <button type="submit" class="ark-matriz-btn-salvar">Salvar nesta turma</button>
+      </form>
+      <p class="ark-matriz-individual-nota">Alterações individuais respeitam a carga já distribuída no quadro de horários e não modificam outras turmas.</p>
+    </div>
+  </details>
+  {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/matriz-lote.js') }}" defer></script>
+{% endblock %}

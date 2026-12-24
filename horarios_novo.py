@@ -1,5 +1,7 @@
 """Módulo Horários v1 refeito sem dependências do módulo anterior."""
 import sqlite3
+import secrets
+from matriz_em_lote import turmas_ano_ativo, listar_componentes, mapa_cargas, aplicar_matriz
 from flask import Blueprint, session, request, redirect, url_for, render_template, flash, jsonify, abort
 
 bp = Blueprint('horarios_novo', __name__, url_prefix='/horarios')
@@ -108,26 +110,68 @@ def index():
 
 @bp.route('/matriz',methods=['GET','POST'])
 def matriz():
-    con=db()
+    con = db()
     try:
-        escola,cargo=scope(con,request.values.get('escola_id'))
-        if escola is None: return redirect(url_for('.index'))
-        if not editable(cargo): abort(403)
-        turma_id=request.values.get('turma_id',type=int)
-        lista=turmas(con,escola,cargo)
-        ids={t['id'] for t in lista}
-        if turma_id not in ids: turma_id=next(iter(ids),None)
-        if request.method=='POST':
-            cid=request.form.get('componente_id',type=int); qtd=request.form.get('aulas_semanais',type=int)
-            if turma_id not in ids or qtd is None or not 0<=qtd<=40: abort(400)
-            valido=con.execute('SELECT 1 FROM componentes_curriculares WHERE id=? AND escola_id=?',(cid,escola)).fetchone()
-            if not valido: abort(400)
-            con.execute('INSERT INTO horario_matriz(escola_id,turma_id,componente_id,aulas_semanais) VALUES(?,?,?,?) ON CONFLICT(escola_id,turma_id,componente_id) DO UPDATE SET aulas_semanais=excluded.aulas_semanais',(escola,turma_id,cid,qtd))
-            con.commit(); flash('Carga horária atualizada.','sucesso')
-            return redirect(url_for('.matriz',escola_id=escola,turma_id=turma_id))
-        comps=con.execute('''SELECT c.id,c.nome,COALESCE(m.aulas_semanais,0) AS aulas FROM componentes_curriculares c LEFT JOIN horario_matriz m ON m.componente_id=c.id AND m.escola_id=? AND m.turma_id=? WHERE c.escola_id=? AND c.ativo=1 ORDER BY c.nome''',(escola,turma_id,escola)).fetchall()
-        return render_template('horarios_novo/matriz.html',escola=escola,turmas=lista,turma_id=turma_id,componentes=comps)
-    finally: con.close()
+        escola, cargo = scope(con, request.values.get('escola_id'))
+        if escola is None:
+            return redirect(url_for('.index'))
+        if not editable(cargo):
+            abort(403)
+        lista = turmas_ano_ativo(con, escola, turmas(con, escola, cargo))
+        ids = {int(t['id']) for t in lista}
+        turma_id = request.values.get('turma_id', type=int)
+        if turma_id not in ids:
+            turma_id = next(iter(sorted(ids)), None)
+        todos_componentes = listar_componentes(con, escola)
+        if request.method == 'POST':
+            token = session.setdefault('portal_csrf', secrets.token_hex(32))
+            if not secrets.compare_digest(str(token), request.form.get('csrf_token', '')):
+                abort(403)
+            if not lista:
+                flash('Não há turmas do ano letivo ativo para configurar.', 'erro')
+                return redirect(url_for('.matriz', escola_id=escola))
+            modo = request.form.get('modo', 'lote')
+            try:
+                if modo == 'individual':
+                    tid = request.form.get('turma_id', type=int)
+                    cid = request.form.get('componente_id', type=int)
+                    qtd = request.form.get('aulas_semanais', '').strip()
+                    if tid not in ids or cid is None or not qtd:
+                        raise ValueError('Selecione uma turma, um componente e a carga semanal.')
+                    resultado = aplicar_matriz(con, escola, lista, [tid], {cid: qtd}, 'substituir')
+                    turma_id = tid
+                elif modo == 'lote':
+                    selecionadas = request.form.getlist('turma_ids')
+                    cargas = {}
+                    for c in todos_componentes:
+                        valor = request.form.get(f'carga_{c["id"]}', '').strip()
+                        if valor != '':
+                            cargas[c['id']] = valor
+                    resultado = aplicar_matriz(
+                        con, escola, lista, selecionadas, cargas,
+                        request.form.get('politica', 'vazias'))
+                else:
+                    raise ValueError('Modo de configuração inválido.')
+                con.commit()
+            except ValueError as exc:
+                con.rollback()
+                flash(str(exc), 'erro')
+                return redirect(url_for('.matriz', escola_id=escola, turma_id=turma_id, **({'individual': 1} if modo == 'individual' else {})))
+            flash(f'Matriz atualizada: {resultado["gravadas"]} carga(s) salva(s); '
+                  f'{resultado["preservadas"]} configuração(ões) anterior(es) preservada(s).', 'sucesso')
+            return redirect(url_for('.matriz', escola_id=escola, turma_id=turma_id, **({'individual': 1} if modo == 'individual' else {})))
+        session.setdefault('portal_csrf', secrets.token_hex(32))
+        cargas = mapa_cargas(con, escola, ids)
+        registros = []
+        for c in todos_componentes:
+            d = dict(c)
+            d['aulas'] = cargas.get(f'{turma_id}:{c["id"]}', 0)
+            registros.append(d)
+        return render_template('horarios_novo/matriz.html',
+            escola=escola, turmas=lista, turma_id=turma_id,
+            componentes=registros, cargas=cargas)
+    finally:
+        con.close()
 
 @bp.route('/editor')
 def editor():
