@@ -143,6 +143,15 @@ def index():
         periodo_rows = [dict(r) for r in con.execute('''SELECT * FROM horario_periodos
               WHERE escola_id=? AND dia=1 ORDER BY turno,ordem''', (escola,))]
         todos_turnos = turnos(con, escola)
+        # A aba Horários abre diretamente a grade, como um planejador de
+        # horários, quando já existem períodos e turmas do ano ativo.
+        # A tela anterior continua disponível em ?configurar=1.
+        if request.args.get('configurar') != '1' and periodo_rows:
+            turno_edicao = next((t for t in todos_turnos
+                                if any(p['turno'] == t for p in periodo_rows)
+                                and any(aluno['turno'] == t for aluno in turmas(con, escola, cargo))), None)
+            if turno_edicao:
+                return redirect(url_for('.editor', escola_id=escola, turno=turno_edicao))
         grade_ocupada = {r['turno']: r['n'] for r in con.execute('''SELECT p.turno,COUNT(*) n
              FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id
              WHERE g.escola_id=? GROUP BY p.turno''', (escola,))}
@@ -176,11 +185,11 @@ def excluir_turno():
                                      WHERE g.escola_id=? AND p.escola_id=? AND p.turno=?''', (escola, escola, turno)).fetchone()['n']
         if ocupado:
             flash('Este turno contém aulas no horário. Remova as alocações antes de excluir a configuração.', 'erro')
-            return redirect(url_for('.index', escola_id=escola))
+            return redirect(url_for('.index', escola_id=escola, configurar=1))
         con.execute('DELETE FROM horario_periodos WHERE escola_id=? AND turno=?', (escola, turno))
         con.commit()
         flash('Configuração de horários do turno excluída. As turmas permanecem cadastradas.', 'sucesso')
-        return redirect(url_for('.index', escola_id=escola))
+        return redirect(url_for('.index', escola_id=escola, configurar=1))
     finally:
         con.close()
 
@@ -429,3 +438,58 @@ def gerar_assistido():
         return jsonify(ok=True, adicionadas=adicionadas, pendentes=pendentes,
                        aviso='Sugestão assistida: não altera aulas anteriores e não garante uma grade ótima.')
     finally: con.close()
+
+@bp.route('/mover-aula', methods=['POST'])
+def mover_aula():
+    """Move uma aula entre períodos livres da mesma turma em transação única.
+
+    A grade completa continua como fonte de verdade; não executa exclusão e
+    alocação em chamadas independentes, evitando perder a aula se houver erro.
+    """
+    con = db()
+    try:
+        escola, cargo = scope(con, request.form.get('escola_id'))
+        if not editable(cargo):
+            abort(403)
+        validar_csrf()
+        tid = request.form.get('turma_id', type=int)
+        origem = request.form.get('origem_periodo_id', type=int)
+        destino = request.form.get('destino_periodo_id', type=int)
+        if not tid or not origem or not destino or origem == destino:
+            return jsonify(erro='Informe uma aula de origem e outro período de destino.'), 400
+        con.execute('BEGIN IMMEDIATE')
+        aula = con.execute('''SELECT componente_id, professor_id FROM horario_grade
+            WHERE escola_id=? AND turma_id=? AND periodo_id=?''',
+            (escola, tid, origem)).fetchone()
+        if aula is None:
+            return jsonify(erro='A aula de origem não foi encontrada.'), 404
+        if con.execute('''SELECT 1 FROM horario_grade
+            WHERE escola_id=? AND turma_id=? AND periodo_id=?''',
+            (escola, tid, destino)).fetchone():
+            return jsonify(erro='O horário de destino já está ocupado.'), 409
+        # Ambos os períodos precisam pertencer à mesma escola e turno.
+        parametros = (escola, origem, destino)
+        turnos = con.execute('''SELECT DISTINCT turno FROM horario_periodos
+            WHERE escola_id=? AND id IN (?,?) AND tipo='aula' ''', parametros).fetchall()
+        quantos = con.execute('''SELECT COUNT(*) n FROM horario_periodos
+            WHERE escola_id=? AND id IN (?,?) AND tipo='aula' ''', parametros).fetchone()['n']
+        if quantos != 2 or len(turnos) != 1:
+            return jsonify(erro='A aula deve permanecer no mesmo turno.'), 400
+        # Exclusão temporária na transação: carga máxima e conflitos passam a
+        # considerar a posição de destino, e um erro desfaz toda a operação.
+        con.execute('''DELETE FROM horario_grade
+            WHERE escola_id=? AND turma_id=? AND periodo_id=?''', (escola, tid, origem))
+        try:
+            _validar_alocacao(con, escola, tid, destino,
+                int(aula['componente_id']), int(aula['professor_id'] or 0))
+        except ValueError as exc:
+            con.rollback()
+            return jsonify(erro=str(exc)), 409
+        con.execute('''INSERT INTO horario_grade
+            (escola_id,turma_id,periodo_id,componente_id,professor_id)
+            VALUES (?,?,?,?,?)''',
+            (escola, tid, destino, aula['componente_id'], aula['professor_id']))
+        con.commit()
+        return jsonify(ok=True)
+    finally:
+        con.close()
