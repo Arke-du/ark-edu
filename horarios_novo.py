@@ -193,6 +193,8 @@ def index():
                 con.rollback()
                 flash(str(exc), 'erro')
             return redirect(url_for('.index', escola_id=escola))
+        if professor_only(cargo):
+            return redirect(url_for('.editor', escola_id=escola))
         periodo_rows = [dict(r) for r in con.execute('''SELECT * FROM horario_periodos
               WHERE escola_id=? AND dia=1 ORDER BY turno,ordem''', (escola,))]
         todos_turnos = turnos(con, escola)
@@ -311,6 +313,39 @@ def matriz():
     finally:
         con.close()
 
+def horario_pessoal(con, escola):
+    uid = int(session['usuario_id'])
+    nome = con.execute('SELECT nome FROM usuarios WHERE id=? AND escola_id=?', (uid, escola)).fetchone()
+    if not nome: abort(403)
+    lista = turmas(con, escola, 'Professor')
+    ids = {t['id']: t['nome'] for t in lista}
+    turnos_docente = {t['turno'] for t in lista}
+    periodos = [dict(p) for p in con.execute('SELECT * FROM horario_periodos WHERE escola_id=? ORDER BY dia,ordem', (escola,)) if p['turno'] in turnos_docente]
+    aulas = defaultdict(list)
+    for a in con.execute('''SELECT g.turma_id,g.periodo_id,c.nome AS componente
+        FROM horario_grade g JOIN componentes_curriculares c ON c.id=g.componente_id AND c.escola_id=g.escola_id
+        WHERE g.escola_id=? AND g.professor_id=?''', (escola,uid)):
+        if a['turma_id'] in ids:
+            aulas[a['periodo_id']].append(dict(componente=a['componente'],turma=ids[a['turma_id']]))
+    quadros=[]
+    for turno in turnos(con,escola):
+        ps=[p for p in periodos if p['turno']==turno]
+        if not ps: continue
+        mapa={(p['dia'],p['ordem']):p for p in ps}
+        linhas=[]; numero=0
+        for ordem in sorted({p['ordem'] for p in ps}):
+            ref=next(p for p in ps if p['ordem']==ordem)
+            intervalo=ref['tipo']=='intervalo'
+            if not intervalo: numero+=1
+            celulas=[]
+            for dia in range(1,6):
+                p=mapa.get((dia,ordem))
+                celulas.append(dict(periodo=p,aulas=aulas.get(p['id'],[]) if p and p['tipo']=='aula' else []))
+            linhas.append(dict(numero=numero,intervalo=intervalo,ref=ref,celulas=celulas))
+        quadros.append(dict(turno=turno,linhas=linhas))
+    return render_template('horarios_novo/professor.html', escola=escola, nome=nome['nome'], quadros=quadros)
+
+
 @bp.route('/editor')
 def editor():
     con = db()
@@ -318,6 +353,8 @@ def editor():
         escola, cargo = scope(con, request.args.get('escola_id'))
         if escola is None: return redirect(url_for('.index'))
         session.setdefault('portal_csrf', secrets.token_hex(32))
+        if professor_only(cargo):
+            return horario_pessoal(con, escola)
         turnos_disponiveis = turnos(con, escola)
         turnos_com_periodos = {r['turno'] for r in con.execute('SELECT DISTINCT turno FROM horario_periodos WHERE escola_id=?', (escola,))}
         preferido = 'todos' if len(turnos_com_periodos) > 1 else (turnos_disponiveis or [''])[0]
@@ -375,7 +412,7 @@ def imprimir_grade():
         escola, cargo = scope(con, request.args.get('escola_id'))
         if escola is None:
             return redirect(url_for('.index'))
-        modo = request.args.get('modo', 'turmas')
+        modo = 'professores' if professor_only(cargo) else request.args.get('modo', 'turmas')
         if modo not in ('turmas', 'professores'):
             abort(400)
         turno = request.args.get('turno', 'todos')
@@ -404,6 +441,8 @@ def imprimir_grade():
             JOIN componentes_curriculares c ON c.id=g.componente_id
             LEFT JOIN usuarios u ON u.id=g.professor_id
             WHERE g.escola_id=?''', (escola,)) if int(a['turma_id']) in ids]
+        if professor_only(cargo):
+            alocacoes = [a for a in alocacoes if int(a['professor_id']) == int(session['usuario_id'])]
         aulas = {(int(a['turma_id']), int(a['periodo_id'])): a for a in alocacoes}
         paginas = []
         if modo == 'turmas':
