@@ -1,12 +1,88 @@
-{% extends 'layout/base.html' %}{% block titulo %}Diário de Classe Beta{% endblock %}{% block conteudo %}
-<style>.dbeta{color:#123454}.dbeta .panel{background:white;border:1px solid #dbe5ec;border-radius:14px;padding:18px;margin:14px 0}.dbeta .filters{display:flex;gap:12px;flex-wrap:wrap}.dbeta label{display:block;font-weight:700;font-size:13px}.dbeta select,.dbeta input,.dbeta textarea{border:1px solid #ccdce5;border-radius:8px;padding:9px;background:white;color:#123454;max-width:100%}.dbeta button,.dbeta .tab{border:0;border-radius:8px;padding:10px 14px;background:#087d89;color:white;font-weight:700;cursor:pointer}.dbeta .tab{display:inline-block;background:#e6f2f5;color:#123454;text-decoration:none;margin:3px}.dbeta .active{background:#123454;color:white}.dbeta table{width:100%;border-collapse:collapse}.dbeta td,.dbeta th{padding:10px;border-bottom:1px solid #e2ebef;text-align:left}.dbeta .warning{background:#fff5dc;padding:12px;border-radius:9px}.dbeta textarea{width:100%;min-height:150px}.dbeta .danger{background:#a32939}</style>
-<div class="dbeta"><h1>Diário de Classe <small>Beta</small></h1><div class="warning">Ambiente experimental · exclusivo do administrador geral. Nenhum lançamento altera os registros oficiais.</div>
-{% if request.args.get('salvo') %}<p role="status">Operação experimental concluída.</p>{% endif %}
-<form method="get" class="panel filters">
-{% for campo,rotulo,lista,valor in [('escola','Escola',escolas,e),('ano','Ano letivo',anos,a),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}<label>{{ rotulo }}<br><select name="{{ campo }}" onchange="let limpar=false;for(const el of this.form.querySelectorAll('select')){if(limpar)el.disabled=true;if(el===this)limpar=true;}this.form.submit()">{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% else %}<option value="">Sem cadastro</option>{% endfor %}</select></label>{% endfor %}<button>Consultar</button></form>
-{% if e and a and t and d %}<div class="panel"><p>Docentes vinculados: {% for docente in docentes %}{{ docente.nome }}{% if not loop.last %}, {% endif %}{% else %}Não definido{% endfor %} · {{ alunos|length }} estudantes matriculados</p>
-{% for k,n in [('frequencia','Frequência'),('conteudo','Conteúdos'),('notas','Notas'),('situacao','Situação simulada')] %}<a class="tab {% if tipo==k %}active{% endif %}" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=k) }}">{{ n }}</a>{% endfor %}
-<form method="get" style="margin:14px 0">{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% if tipo in ['frequencia','conteudo'] %}<label>Data <input type="date" name="chave" value="{{ chave }}" required></label>{% else %}<label>Bimestre experimental <select name="chave">{% for i in ['1','2','3','4'] %}<option {% if chave==i %}selected{% endif %}>{{ i }}</option>{% endfor %}</select></label>{% endif %}<button>Carregar</button></form>
-<form method="post"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}">{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-{% if tipo=='conteudo' %}<label>Conteúdo ministrado</label><textarea name="texto">{{ dados.get('texto','') }}</textarea>{% else %}{% if tipo=='frequencia' %}<button type="button" onclick="this.form.querySelectorAll('select').forEach(x=>x.value='P')">Todos presentes</button>{% endif %}<table><thead><tr><th>Estudante</th><th>Registro experimental</th></tr></thead><tbody>{% for aluno in alunos %}<tr><td>{{ aluno.nome }}</td><td>{% set valor=dados.get(aluno.id|string,'') %}{% if tipo=='notas' %}<input type="number" min="0" max="10" step="0.01" name="aluno_{{ aluno.id }}" value="{{ valor }}">{% else %}<select name="aluno_{{ aluno.id }}"><option value="">Não lançado</option>{% for k,n in ([('P','Presente'),('F','Falta'),('J','Justificada')] if tipo=='frequencia' else [('Cursando','Cursando'),('Aprovado','Aprovado'),('Reprovado','Reprovado'),('Concluído','Concluído'),('Transferido','Transferido')]) %}<option value="{{ k }}" {% if valor==k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}<p><button>Salvar teste</button> <button type="button" onclick="window.print()">Imprimir teste</button></p></form></div>
-<details class="panel"><summary>Limpar registros experimentais desta escola</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}">{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="acao" value="limpar"><p>Digite LIMPAR para excluir todos os testes desta escola.</p><input name="confirmar" required><button class="danger">Limpar testes</button></form></details>{% else %}<div class="panel">Selecione uma escola com ano letivo, turma e componente vinculados.</div>{% endif %}</div>{% endblock %}
+{% extends 'layout/base.html' %}
+{% block titulo %}Diário de Classe | ArkEdus{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-classe.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="diario-page">
+  <header class="diario-heading">
+    <div class="diario-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 3 5v15c3-2 7-1 9 1 2-2 6-3 9-1V5c-2-1-6-1-9 1Z M12 6v15"/></svg></div>
+    <div class="diario-title"><div class="diario-title-row"><h1>Diário de Classe</h1><span class="diario-beta-pill">◈ Experimental (Beta)</span></div><p>Frequência, conteúdos, notas e acompanhamento pedagógico em um só lugar.</p></div>
+    {% if pessoa.cargo in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}
+      <a class="diario-button diario-button-light" href="{{ url_for('diario_beta.configuracoes', escola=e, ano=a) }}">⚙ Configurações</a>
+    {% endif %}
+  </header>
+  <div class="diario-warning" role="status"><span aria-hidden="true">ⓘ</span> <span><strong>Ambiente experimental.</strong> Lançamentos e configurações são separados do banco escolar oficial. Nenhuma situação de matrícula ou nota oficial é modificada.</span></div>
+  {% if request.args.get('salvo') %}<div class="diario-saved" role="status">✓ Registro experimental salvo com sucesso.</div>{% endif %}
+  <form class="diario-panel diario-filter" method="get" id="diario-filtros">
+    {% for campo,rotulo,lista,valor in [('escola','Escola',escolas,e),('ano','Ano letivo',anos,a),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}
+      <label class="diario-field diario-field-{{ campo }}"><span>{{ rotulo }}</span><select name="{{ campo }}" aria-label="{{ rotulo }}" {% if not lista %}disabled{% endif %} data-cascade>
+        {% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% else %}<option value="">Sem vínculo disponível</option>{% endfor %}
+      </select></label>
+    {% endfor %}
+    <button class="diario-button diario-button-primary" type="submit">⌕ Consultar</button>
+  </form>
+  {% if e and a and t and d %}
+  <div class="diario-metrics">
+    <div class="diario-metric"><div class="diario-metric-icon">♙</div><div><small>Docente vinculado</small><strong>{% for docente in docentes %}{{ docente.nome }}{% if not loop.last %}, {% endif %}{% else %}A definir{% endfor %}</strong></div></div>
+    <div class="diario-metric"><div class="diario-metric-icon">♧</div><div><small>Estudantes matriculados</small><strong>{{ alunos|length }} estudantes</strong></div></div>
+    <div class="diario-metric"><div class="diario-metric-icon">▦</div><div><small>Período em consulta</small><strong>{% if tipo in ['notas','situacao'] %}{{ chave }}º bimestre{% else %}{{ chave|replace('-','/') }}{% endif %}</strong></div></div>
+    <div class="diario-metric diario-progress-card"><div><small>Registros preenchidos</small><div class="diario-progress-row"><div class="diario-meter"><i style="width:{{ (100*progresso/total)|round(1) if total else 0 }}%"></i></div><strong>{{ (100*progresso/total)|round|int if total else 0 }}%</strong></div><small>{{ progresso }} de {{ total }} {% if tipo=='conteudo' %}registro{% else %}estudantes{% endif %}</small></div></div>
+  </div>
+  <nav class="diario-tabs" aria-label="Áreas do diário">
+    {% for k,n,ico in [('frequencia','Frequência','▦'),('conteudo','Conteúdos','▤'),('notas','Notas','▥'),('situacao','Situação simulada','♙')] %}
+    {% if k != 'situacao' or pessoa.cargo not in ['Professor','Professor Autônomo'] %}
+    <a class="diario-tab {% if tipo==k %}is-active{% endif %}" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=k) }}"> <span aria-hidden="true">{{ ico }}</span> {{ n }}</a>
+    {% endif %}{% endfor %}
+  </nav>
+  <section class="diario-panel diario-records">
+    <div class="diario-section-head"><div><h2>{% if tipo=='notas' %}Lançamento de Notas{% elif tipo=='frequencia' %}Registro de Frequência{% elif tipo=='conteudo' %}Conteúdos Ministrados{% else %}Simulação da Situação{% endif %}</h2><p>{% if tipo=='notas' %}Registre as notas experimentais dos estudantes da turma.{% elif tipo=='frequencia' %}Marque a frequência dos estudantes na data selecionada.{% elif tipo=='conteudo' %}Descreva a aula ministrada sem alterar o diário oficial.{% else %}Simule situações acadêmicas sem afetar as matrículas oficiais.{% endif %}</p></div><span class="diario-section-mark">Modo teste</span></div>
+    <form method="get" class="diario-period-form">
+      {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      {% if tipo in ['frequencia','conteudo'] %}<label>Data da aula <input type="date" name="chave" value="{{ chave }}" required></label>
+      {% else %}<label>Bimestre <select name="chave">{% for n in range(1,5) %}<option value="{{ n }}" {% if chave==n|string %}selected{% endif %}>{{ n }}º Bimestre {% if periodos[n].inicio %}({{ periodos[n].inicio[8:10] }}/{{ periodos[n].inicio[5:7] }} – {{ periodos[n].fim[8:10] }}/{{ periodos[n].fim[5:7] }}){% endif %}</option>{% endfor %}</select></label>{% endif %}
+      <button class="diario-button diario-button-light" type="submit">Carregar</button>
+    </form>
+    <form method="post" id="diario-registro">
+      <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}">
+      {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      {% if tipo=='conteudo' %}
+        <label class="diario-field diario-text-field"><span>Conteúdo ministrado</span><textarea name="texto" maxlength="20000" rows="8" placeholder="Descreva o conteúdo, as atividades e as habilidades desenvolvidas...">{{ dados.get('texto','') }}</textarea></label>
+      {% else %}
+        <div class="diario-table-actions"><label class="diario-search">⌕ <input type="search" id="diario-localizar" placeholder="Buscar estudante..." aria-label="Buscar estudante"></label>
+        {% if tipo=='frequencia' %}<button type="button" class="diario-button diario-button-light" id="diario-todos-presentes">✓ Todos presentes</button>{% endif %}</div>
+        <div class="diario-table-scroll"><table class="diario-table"><thead><tr><th>Nº</th><th>Estudante</th><th>{% if tipo=='notas' %}Nota (0 a {{ config.nota_maxima|int if config.nota_maxima==config.nota_maxima|int else config.nota_maxima }}){% else %}Registro experimental{% endif %}</th><th>Situação (parcial)</th></tr></thead><tbody>
+        {% for aluno in alunos %}{% set valor=dados.get(aluno.id|string,'') %}
+        <tr data-student="{{ aluno.nome|lower }}"><td class="diario-num">{{ '%02d'|format(loop.index) }}</td><td class="diario-student">{{ aluno.nome }}</td><td>
+          {% if tipo=='notas' %}<input class="diario-grade" name="aluno_{{ aluno.id }}" value="{{ valor }}" type="text" inputmode="decimal" placeholder="—" pattern="[0-9]+([.,][0-9]{1,2})?" maxlength="6" aria-label="Nota experimental de {{ aluno.nome }}">
+          {% else %}<select class="diario-student-select" name="aluno_{{ aluno.id }}" aria-label="Registro de {{ aluno.nome }}"><option value="">Não lançado</option>
+            {% for k,n in ([('P','Presente'),('F','Falta'),('J','Justificada')] if tipo=='frequencia' else [('Cursando','Cursando'),('Aprovado','Aprovado'),('Reprovado','Reprovado'),('Concluído','Concluído'),('Transferido','Transferido')]) %}
+              {% if k != 'J' or config.permitir_justificada %}<option value="{{ k }}" {% if valor==k %}selected{% endif %}>{{ n }}</option>{% endif %}
+            {% endfor %}</select>{% endif %}
+        </td><td><span class="diario-status {% if valor!='' %}complete{% else %}pending{% endif %}">{% if valor!='' %}✓ Registrado{% else %}◷ Pendente{% endif %}</span></td></tr>
+        {% else %}<tr><td colspan="4">Não existem alunos matriculados nesta turma.</td></tr>{% endfor %}
+        </tbody></table></div>
+      {% endif %}
+      <div class="diario-form-footer"><p>Os registros desta tela são <strong>experimentais</strong> e não alteram o histórico escolar.</p><button class="diario-button diario-button-primary" type="submit">✓ Salvar registro de teste</button></div>
+    </form>
+  </section>
+  {% if pessoa.cargo in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}
+  <details class="diario-panel diario-danger-zone"><summary>Limpar os lançamentos experimentais desta escola</summary><p>Esta ação apaga somente os registros de teste desta escola, sem modificar dados oficiais.</p><form method="post">
+    <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="acao" value="limpar">
+    {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label>Digite LIMPAR para confirmar <input name="confirmar" autocomplete="off" required placeholder="LIMPAR"></label><button class="diario-button diario-danger" type="submit">Apagar testes desta escola</button>
+  </form></details>{% endif %}
+  {% else %}
+  <section class="diario-panel diario-empty"><h2>Sem turmas ou disciplinas vinculadas</h2><p>Não foi encontrado um vínculo entre seu usuário, a escola, o ano letivo, a turma e o componente curricular selecionados. Consulte a gestão escolar para verificar seus vínculos.</p></section>
+  {% endif %}
+</section>
+<script>
+(function(){
+ const filtro=document.getElementById('diario-filtros');
+ if(filtro){const selects=[...filtro.querySelectorAll('select[data-cascade]')];selects.forEach((s,i)=>s.addEventListener('change',()=>{selects.slice(i+1).forEach(f=>f.disabled=true);filtro.submit();}));}
+ const busca=document.getElementById('diario-localizar');
+ if(busca){busca.addEventListener('input',()=>{const v=busca.value.toLocaleLowerCase('pt-BR').trim();document.querySelectorAll('tr[data-student]').forEach(r=>r.hidden=!r.dataset.student.includes(v));});}
+ const presentes=document.getElementById('diario-todos-presentes');
+ if(presentes){presentes.addEventListener('click',()=>{document.querySelectorAll('#diario-registro select.diario-student-select').forEach(s=>{s.value='P';s.dispatchEvent(new Event('change'));});});}
+ document.querySelectorAll('.diario-student-select,.diario-grade').forEach(el=>el.addEventListener('change',()=>{let td=el.closest('tr').querySelector('.diario-status');if(td){let preenchido=!!el.value.trim();td.className='diario-status '+(preenchido?'complete':'pending');td.textContent=preenchido?'✓ Registrado':'◷ Pendente';}}));
+})();
+</script>
+{% endblock %}

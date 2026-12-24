@@ -18647,6 +18647,23 @@ def permissao_modulo(modulo):
     usuario_id = session.get("usuario_id")
     cargo = session.get("usuario_cargo", "").strip()
 
+    # Diário de Classe: visível aos perfis escolares elegíveis, com opção
+    # de negativa individual explícita, mesmo quando outros módulos são personalizados.
+    if modulo == "Diário de Classe":
+        if cargo not in {"Administrador Geral", "Administrador da Instituição", "Secretaria",
+                         "Coordenador", "Professor", "Professor Autônomo"}:
+            return False
+        diario_con = conectar_banco()
+        try:
+            diario_con.row_factory = sqlite3.Row
+            regra = diario_con.execute(
+                "SELECT pode_acessar FROM usuario_permissoes WHERE usuario_id=? AND modulo=? LIMIT 1",
+                (usuario_id, modulo)
+            ).fetchone()
+            return bool(regra["pode_acessar"]) if regra else True
+        finally:
+            diario_con.close()
+
     # Administrador Geral possui acesso completo
     if cargo == "Administrador Geral":
         return True
@@ -19356,7 +19373,7 @@ def acompanhar_ano_letivo_planejado():
     # Fallback: processa transições no primeiro acesso após a data.
     # Para execução sem acessos, configure cron autenticado no Render.
     global _ano_agendamento_ultimo
-    if request.path.startswith('/static/') or request.endpoint == 'sincronizar_anos_cron':
+    if request.path.startswith(('/static/', '/diario-experimental')) or request.endpoint == 'sincronizar_anos_cron':
         return None
     instante=time.monotonic()
     if instante - _ano_agendamento_ultimo < 60:

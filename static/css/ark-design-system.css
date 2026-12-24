@@ -651,3 +651,7 @@ body.ark-legacy-page table th {
         font-size: 28px !important;
     }
 }
+
+/* V21: remover controles de incremento/decremento em todo o portal. */
+input[type="number"]{-moz-appearance:textfield!important;appearance:textfield!important;}
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none!important;appearance:none!important;margin:0!important;}

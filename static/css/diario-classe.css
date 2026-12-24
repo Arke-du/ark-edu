@@ -1,0 +1,71 @@
+/* Diário de Classe beta · identidade ArkEdus */
+.diario-page{font-family:inherit;color:#103151;padding:7px 4px 36px;max-width:1580px;margin:auto}
+.diario-page *{box-sizing:border-box}
+.diario-heading{display:flex;align-items:center;gap:16px;margin:4px 0 17px}
+.diario-symbol{background:linear-gradient(140deg,#103d65,#069caa);width:60px;height:60px;flex:0 0 60px;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:29px}
+.diario-symbol svg{width:31px;height:31px;stroke:#fff;stroke-width:1.8;fill:none}
+.diario-title{flex:1;min-width:0}.diario-title-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.diario-title h1{font-size:clamp(24px,2.35vw,35px);line-height:1.1;font-weight:800;margin:0 0 6px;color:#11375b}
+.diario-title p,.diario-section-head p{margin:0;color:#597184;font-size:14px}
+.diario-beta-pill{background:#daf4f3;border:1px solid #b9e7e5;color:#086e7b;padding:7px 12px;border-radius:25px;font-size:12px;font-weight:700}
+.diario-warning{display:flex;gap:10px;align-items:center;background:#fff2c9;color:#63470e;border:1px solid #ffe3a1;border-radius:10px;padding:11px 15px;font-size:13px;margin-bottom:13px}
+.diario-warning>span:first-child{font-size:21px}.diario-saved{border:1px solid #a8e2cd;background:#e7f8ef;padding:12px;border-radius:9px;margin-bottom:12px;color:#176b4c}
+.diario-panel{background:white;border:1px solid #d9e5eb;border-radius:15px;box-shadow:0 7px 20px #102f510d;padding:21px;margin:14px 0}
+.diario-filter{display:flex;align-items:end;gap:16px;flex-wrap:wrap}
+.diario-field{display:grid;gap:7px;flex:1 1 165px;min-width:145px}
+.diario-field-escola{flex:2 1 270px}.diario-field-componente{flex:1.4 1 195px}
+.diario-page label>span,.diario-page label:not(.diario-check){color:#103151;font-size:13px;font-weight:700}
+.diario-page select,.diario-page input:not([type=checkbox]),.diario-page textarea{width:100%;border:1px solid #c6d5df;background:white;color:#11324c;padding:11px 13px;min-height:43px;border-radius:9px;outline:none;max-width:100%;font-family:inherit;font-size:14px}
+.diario-page select:focus,.diario-page input:focus,.diario-page textarea:focus{border-color:#119da9;box-shadow:0 0 0 3px #a8e9ec5a}
+.diario-page button,.diario-page a.diario-button{font:inherit;text-decoration:none;cursor:pointer}
+.diario-button{border-radius:10px;border:1px solid transparent;min-height:43px;padding:10px 18px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;font-size:13px!important;font-weight:800!important}
+.diario-button-primary{background:linear-gradient(100deg,#006a83,#00a3ac);color:#fff!important;border-color:#068391;box-shadow:0 3px 8px #1a899833}
+.diario-button-light{background:#fff;color:#133653!important;border-color:#d8e4ea!important}
+.diario-button:hover{filter:brightness(.96)}
+.diario-metrics{display:grid;grid-template-columns:1.15fr 1fr .95fr 1.35fr;gap:14px;margin:15px 0}
+.diario-metric{display:flex;align-items:center;gap:14px;min-height:92px;border:1px solid #dbe7ed;border-radius:15px;background:#fff;padding:16px;box-shadow:0 5px 12px #17375009;min-width:0}
+.diario-metric-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:11px;background:#e2f5f5;color:#048b97;font-weight:800;font-size:25px;flex-shrink:0}
+.diario-metric>div:last-child{min-width:0;flex:1}.diario-metric small{font-size:12px;display:block;color:#526879;margin-bottom:5px}
+.diario-metric strong{font-size:15px;font-weight:800;color:#103151;overflow-wrap:anywhere}
+.diario-progress-row{display:flex;align-items:center;gap:9px}.diario-meter{height:8px;flex:1;background:#dae5e9;border-radius:15px;overflow:hidden}.diario-meter i{background:linear-gradient(90deg,#00879c,#54d7be);display:block;height:100%;border-radius:20px}
+.diario-tabs{display:flex;gap:10px;overflow-x:auto;padding-top:5px;margin:14px 0 0}
+.diario-tab{display:inline-flex;gap:9px;align-items:center;justify-content:center;padding:14px 20px;min-height:49px;border-radius:12px 12px 0 0;border:1px solid #dce6ec;background:#f0f6fa;color:#103151!important;text-decoration:none;font-size:14px;font-weight:800;white-space:nowrap}
+.diario-tab.is-active{background:linear-gradient(105deg,#0d3459,#00899d);color:white!important;border-color:#0f7991;box-shadow:0 5px 12px #0c415c18}
+.diario-records{margin-top:0;padding:23px;border-radius:0 15px 15px 15px}
+.diario-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.diario-section-head h2,.diario-settings h2{font-size:20px;font-weight:800;color:#123455;margin:0 0 3px}
+.diario-section-mark{background:#ebf9f8;color:#087b82;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.diario-period-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:17px}
+.diario-period-form label{display:flex;align-items:center;gap:10px}
+.diario-period-form input,.diario-period-form select{min-width:190px}
+.diario-table-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
+.diario-search{max-width:340px;width:100%;position:relative;color:#4c677a}.diario-search input{padding-left:31px!important}
+.diario-table-scroll{max-width:100%;overflow-x:auto;border:1px solid #cbdce7;border-radius:10px}
+.diario-table{width:100%;border-collapse:collapse;font-size:13px}
+.diario-table thead{background:linear-gradient(100deg,#073a60,#087a8c);color:white}
+.diario-table th{text-align:left;font-size:13px;padding:13px 18px;white-space:nowrap;color:#fff}
+.diario-table td{padding:8px 18px;border-top:1px solid #dce7ec;vertical-align:middle}
+.diario-table tr:nth-child(2n){background:#f4f9fb}
+.diario-table tr[hidden]{display:none}
+.diario-num{font-variant-numeric:tabular-nums;color:#697b8c;width:58px}
+.diario-student{font-weight:600;min-width:210px;color:#172f4a}
+.diario-table .diario-grade{width:125px!important;min-height:35px!important;height:35px;padding:6px 10px!important;text-align:center}
+.diario-table .diario-student-select{width:190px;min-height:35px;height:35px;padding:5px 9px}
+.diario-status{border-radius:25px;padding:6px 11px;display:inline-block;font-size:12px;font-weight:700;white-space:nowrap}
+.diario-status.complete{background:#e0f8e9;color:#127843}.diario-status.pending{background:#fff1c9;color:#8f6406}
+.diario-text-field{margin:14px 0}.diario-page textarea{resize:vertical;min-height:150px}
+.diario-form-footer{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;padding-top:18px}
+.diario-form-footer p{color:#617789;font-size:12px;margin:0}
+.diario-danger-zone{margin-top:18px}.diario-danger-zone summary{cursor:pointer;font-weight:700}.diario-danger-zone form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.diario-danger{background:#ad3042;color:white}
+.diario-danger-zone label{display:grid;gap:7px}.diario-empty{text-align:center;padding:48px 18px;color:#6c8192}
+.diario-settings>p{margin:5px 0 18px;color:#647c90}
+.diario-period-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:27px}
+.diario-period-card{background:#f5f9fb;border:1px solid #dbe8ed;border-radius:12px;padding:15px;display:grid;gap:13px}
+.diario-period-card strong{color:#006d83}.diario-period-card label{display:grid;gap:6px}
+.diario-advanced{display:flex;gap:19px;align-items:center;flex-wrap:wrap;margin-top:15px}
+.diario-advanced>label:first-child{display:grid;gap:6px;max-width:225px}
+.diario-check{display:flex!important;gap:9px;align-items:center;font-weight:600}
+.diario-page input[type=checkbox]{width:17px;height:17px;accent-color:#0093a6}
+@media(max-width:1100px){.diario-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.diario-period-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.diario-page{padding:4px}.diario-heading{flex-wrap:wrap}.diario-symbol{width:48px;height:48px;flex-basis:48px}.diario-title h1{font-size:25px}.diario-metrics{grid-template-columns:1fr}.diario-period-grid{grid-template-columns:1fr}.diario-panel{padding:14px}.diario-tab{padding:11px 13px}.diario-table th,.diario-table td{padding:9px}.diario-table .diario-student-select{width:150px}}
+@media print{.diario-warning,.diario-heading .diario-button,.diario-tabs,.diario-filter,.diario-form-footer,.diario-danger-zone{display:none!important}.diario-page{padding:0}.diario-records{border:0;box-shadow:none}}
