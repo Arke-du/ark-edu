@@ -505,6 +505,43 @@
 .anos-btn-perigo {border:1px solid #fecaca;background:#fff1f2;color:#991b1b;
   font-weight:800;border-radius:10px;padding:10px 13px;cursor:pointer}
 .anos-btn-perigo:hover{background:#fee2e2}
+
+/* Confirmação no padrão visual da ArkEdus. */
+.ark-excluir-backdrop[hidden] { display: none !important; }
+.ark-excluir-backdrop { position:fixed; inset:0; z-index:20000; padding:22px;
+  display:grid; place-items:center; background:rgba(9,29,54,.64); backdrop-filter:blur(4px); }
+.ark-excluir-dialog { width:min(100%,520px); max-height:calc(100dvh - 44px); overflow-y:auto;
+  background:#fff; border:1px solid #dae5ef; border-radius:21px;
+  box-shadow:0 26px 75px rgba(4,26,52,.32); color:#193048; }
+.ark-excluir-header { display:flex;align-items:center;gap:13px;padding:22px 24px;
+  background:linear-gradient(115deg,#0c315d,#087e97);color:#fff; }
+.ark-excluir-icone {display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:13px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);font-size:26px;font-weight:900;}
+.ark-excluir-sobre {display:block;font-size:10px;letter-spacing:.13em;font-weight:800;opacity:.87;}
+.ark-excluir-header h2 {font-size:21px;font-weight:900;color:white;margin:4px 0 0;}
+.ark-excluir-fechar {margin-left:auto;align-self:flex-start;background:transparent;border:0;color:#fff;
+  font-size:29px;line-height:1;cursor:pointer;min-width:35px;min-height:35px;}
+.ark-excluir-conteudo {padding:23px 24px 25px;}
+.ark-excluir-conteudo p {font-size:14px;color:#566777;line-height:1.6;margin:0 0 17px;}
+.ark-excluir-resumo {display:grid;grid-template-columns:1fr auto;gap:10px 18px;
+  background:#f5f9fc;border:1px solid #e0ebf2;border-radius:14px;padding:17px;margin-bottom:14px;
+  font-size:13px;}
+.ark-excluir-resumo span {color:#66788a;}
+.ark-excluir-resumo strong {color:#0e345b;text-align:right;max-width:240px;overflow-wrap:anywhere;}
+.ark-excluir-alerta {padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;
+  border-radius:11px;color:#9a3412;font-size:12px;line-height:1.6;margin-bottom:18px;}
+#arkExcluirForm label {display:block;font-size:13px;font-weight:700;color:#193a5e;margin-bottom:8px;}
+#arkExcluirPalavra {width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;
+  border:1px solid #cbd5e1;padding:11px 14px;font-size:16px;color:#163451;background:#fff;}
+#arkExcluirPalavra:focus {outline:3px solid rgba(0,177,196,.17);border-color:#05a6b7;}
+#arkExcluirForm small {display:block;color:#697b8e;font-size:11px;margin-top:7px;}
+.ark-excluir-botoes {display:flex;gap:10px;justify-content:flex-end;margin-top:21px;flex-wrap:wrap;}
+.ark-excluir-botoes button {min-height:44px;border-radius:11px;padding:10px 18px;font-size:13px;font-weight:800;cursor:pointer;}
+.ark-excluir-cancelar {background:#fff;border:1px solid #cbd5e1;color:#123b64;}
+.ark-excluir-confirmar {background:#be3036;border:1px solid #b8262c;color:#fff;}
+.ark-excluir-confirmar:disabled {background:#e6b9bc;border-color:#e6b9bc;cursor:not-allowed;}
+@media (max-width:560px) {.ark-excluir-backdrop {padding:12px;} .ark-excluir-dialog {max-height:calc(100dvh - 24px);}
+ .ark-excluir-header,.ark-excluir-conteudo {padding:18px;} .ark-excluir-botoes button {flex:1;}}
 </style>
 {% endblock %}
 
@@ -885,11 +922,16 @@
                                     {% if item['ativo'] == 0 and item['encerrado'] == 0 and not item['publicacao_confirmada'] %}
                                         <a class="anos-btn-consultar" href="{{ url_for('configurar_progressao_ano', ano_letivo_id=item['id']) }}">Organizar turmas e alunos</a>
                                     {% endif %}
-                                    {% if item['ativo'] == 0 and item['encerrado'] == 0 %}
-                                        <form method="POST" action="{{ url_for('excluir_ano_letivo',ano_letivo_id=item['id']) }}" class="anos-excluir-form">
-                                            <input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}">
-                                            <button type="submit" class="anos-btn-perigo">Excluir ano vazio</button>
-                                        </form>
+                                    {# A confirmação detalhada e a verificação de vínculos são feitas no servidor. #}
+                                    {% if (item['total_alunos'] or 0) == 0 and (item['total_provas'] or 0) == 0 %}
+                                        <button type="button" class="anos-btn-perigo anos-abrir-exclusao"
+                                            data-ano="{{ item['ano'] }}"
+                                            data-instituicao="{{ item['nome_instituicao']|e }}"
+                                            data-turmas="{{ item['total_turmas'] or 0 }}"
+                                            data-professores="{{ item['total_professores'] or 0 }}"
+                                            data-excluir-url="{{ url_for('excluir_ano_letivo', ano_letivo_id=item['id']) }}">
+                                            Excluir ano
+                                        </button>
                                     {% endif %}
 
                                     {% if item["encerrado"] == 1 %}
@@ -929,6 +971,46 @@
 
     </div>
 
+
+    <!-- Confirmação ArkEdus: não usa alert/confirm nativos do navegador. -->
+    <div class="ark-excluir-backdrop" id="arkExcluirAnoModal" hidden>
+        <section class="ark-excluir-dialog" role="dialog" aria-modal="true" aria-labelledby="arkExcluirTitulo" aria-describedby="arkExcluirDescricao">
+            <div class="ark-excluir-header">
+                <div class="ark-excluir-icone" aria-hidden="true">!</div>
+                <div>
+                    <span class="ark-excluir-sobre">ARKEDUS • SEGURANÇA</span>
+                    <h2 id="arkExcluirTitulo">Excluir ano letivo</h2>
+                </div>
+                <button type="button" class="ark-excluir-fechar" id="arkExcluirFechar" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="ark-excluir-conteudo">
+                <p id="arkExcluirDescricao">Esta ação remove somente turmas sem registros escolares, mantendo o histórico acadêmico protegido.</p>
+                <div class="ark-excluir-resumo">
+                    <span>Instituição</span><strong id="arkExcluirInstituicao"></strong>
+                    <span>Ano letivo</span><strong id="arkExcluirAno"></strong>
+                    <span>Turmas cadastradas</span><strong id="arkExcluirTurmas"></strong>
+                    <span>Vínculos docentes</span><strong id="arkExcluirProfessores"></strong>
+                </div>
+                <div class="ark-excluir-alerta" role="note">
+                    <strong>Atenção:</strong> a operação é definitiva. Se existir matrícula, prova ou outro registro vinculado,
+                    o servidor bloqueará a exclusão. Faça backup antes de continuar.
+                </div>
+                <form method="POST" id="arkExcluirForm">
+                    <input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf', '') }}">
+                    <label for="arkExcluirPalavra">Para confirmar, digite <strong>EXCLUIR</strong></label>
+                    <input type="text" id="arkExcluirPalavra" name="confirmacao_exclusao" autocomplete="off"
+                        inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="Digite EXCLUIR"
+                        aria-describedby="arkExcluirInstrucao" required>
+                    <small id="arkExcluirInstrucao">A exclusão só será liberada após digitar a palavra correta.</small>
+                    <div class="ark-excluir-botoes">
+                        <button class="ark-excluir-cancelar" type="button" id="arkExcluirCancelar">Cancelar</button>
+                        <button class="ark-excluir-confirmar" type="submit" id="arkExcluirConfirmar" disabled>Excluir definitivamente</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
     <section class="anos-auditoria">
         <h2>Histórico de alterações</h2>
         <p>Últimas ações realizadas no gerenciamento dos anos letivos.</p>
@@ -951,6 +1033,40 @@
 
 {% block scripts %}
 <script>
+
+// Modal de exclusão de ano com confirmação textual, bloqueada no cliente e servidor.
+(function(){
+  const modal=document.getElementById('arkExcluirAnoModal');
+  if(!modal) return;
+  const form=document.getElementById('arkExcluirForm');
+  const palavra=document.getElementById('arkExcluirPalavra');
+  const confirmar=document.getElementById('arkExcluirConfirmar');
+  let botaoAnterior=null;
+  const sair=()=>{modal.hidden=true; document.body.style.overflow=''; palavra.value='';
+                  confirmar.disabled=true; if(botaoAnterior) botaoAnterior.focus();};
+  document.querySelectorAll('.anos-abrir-exclusao').forEach(btn=>btn.addEventListener('click',()=>{
+     botaoAnterior=btn; form.action=btn.dataset.excluirUrl;
+     document.getElementById('arkExcluirInstituicao').textContent=btn.dataset.instituicao||'—';
+     document.getElementById('arkExcluirAno').textContent=btn.dataset.ano||'—';
+     document.getElementById('arkExcluirTurmas').textContent=btn.dataset.turmas||'0';
+     document.getElementById('arkExcluirProfessores').textContent=btn.dataset.professores||'0';
+     palavra.value=''; confirmar.disabled=true; modal.hidden=false;
+     document.body.style.overflow='hidden'; palavra.focus();
+  }));
+  palavra.addEventListener('input',()=>{
+     confirmar.disabled=palavra.value.trim().toUpperCase()!=='EXCLUIR';
+  });
+  form.addEventListener('submit',e=>{
+     if(palavra.value.trim().toUpperCase()!=='EXCLUIR'){
+       e.preventDefault(); confirmar.disabled=true; palavra.focus();
+     }
+  });
+  document.getElementById('arkExcluirCancelar').addEventListener('click',sair);
+  document.getElementById('arkExcluirFechar').addEventListener('click',sair);
+  modal.addEventListener('click',e=>{if(e.target===modal) sair();});
+  document.addEventListener('keydown',e=>{if(!modal.hidden&&e.key==='Escape') sair();});
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
 
     const formulario =

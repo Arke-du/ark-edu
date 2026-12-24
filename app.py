@@ -21106,6 +21106,7 @@ def anos_letivos():
                     al.data_fim,
                     al.ativo,
                     al.encerrado,
+                    al.publicacao_confirmada,
                     al.criado_em,
                     e.nome_instituicao,
 
@@ -21173,6 +21174,7 @@ def anos_letivos():
                     al.data_fim,
                     al.ativo,
                     al.encerrado,
+                    al.publicacao_confirmada,
                     al.criado_em,
                     e.nome_instituicao,
 
@@ -21468,36 +21470,52 @@ def finalizar_planejamento_ano(ano_letivo_id):
     return redirect('/anos-letivos')
 
 
-@app.route('/anos-letivos/<int:ano_letivo_id>/excluir',methods=['POST'])
+@app.route('/anos-letivos/<int:ano_letivo_id>/excluir', methods=['POST'])
 def excluir_ano_letivo(ano_letivo_id):
-    # Permite excluir somente planejamento vazio; protege histórico acadêmico.
-    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+    # Descarte explícito de anos de teste sem conteúdo acadêmico.
+    # Turmas sem alunos/provas e vínculos de professores podem ser descartados.
+    # Histórico de anos escolares reais continua protegido.
+    if not cargo_permitido(['Administrador Geral', 'Administrador da Instituição']):
         return redirect('/acesso_negado')
-    banco=conectar_banco();banco.row_factory=sqlite3.Row
+    token = session.get('portal_csrf')
+    if (not token or not secrets.compare_digest(str(token), str(request.form.get('csrf_token') or '')) or
+            str(request.form.get('confirmacao_exclusao') or '').strip().upper() != 'EXCLUIR'):
+        flash('A exclusão exige a confirmação EXCLUIR e uma sessão válida.', 'erro')
+        return redirect('/anos-letivos')
+    banco = conectar_banco()
+    banco.row_factory = sqlite3.Row
     try:
-        cursor=banco.cursor();cursor.execute('BEGIN IMMEDIATE')
-        ano=_ano_para_gestor(cursor,ano_letivo_id)
-        if not ano: abort(404)
-        if ano['ativo'] or ano['encerrado']:
-            raise ValueError('Não é possível excluir ano ativo ou encerrado. Preserve o histórico escolar.')
-        bloqueios={
-            'turmas': cursor.execute('SELECT COUNT(*) FROM turmas WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
-            'matriculas': cursor.execute('SELECT COUNT(*) FROM aluno_matriculas WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
-            'alunos': cursor.execute('SELECT COUNT(*) FROM alunos WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
-            'provas': cursor.execute('SELECT COUNT(*) FROM provas WHERE ano_letivo_id=?',(ano_letivo_id,)).fetchone()[0],
-        }
-        if any(bloqueios.values()):
-            raise ValueError('Este ano possui turmas, alunos, matrículas ou provas. A exclusão foi bloqueada para preservar dados.')
-        cursor.execute('''INSERT INTO ano_letivo_auditoria(escola_id,ano_letivo_id,usuario_id,acao,detalhes)
-                          VALUES(?,NULL,?,'EXCLUIR_ANO_SEM_DADOS',?)''',
-                       (ano['escola_id'],session.get('usuario_id'),f'Ano {ano["ano"]} (ID {ano["id"]}), sem registros acadêmicos.'))
-        cursor.execute('DELETE FROM anos_letivos WHERE id=? AND escola_id=?',(ano_letivo_id,ano['escola_id']))
-        banco.commit(); flash('Planejamento vazio excluído com segurança. Histórico preservado.', 'success')
+        cursor = banco.cursor()
+        cursor.execute('BEGIN IMMEDIATE')
+        ano = _ano_para_gestor(cursor, ano_letivo_id)
+        if ano is None:
+            banco.rollback()
+            return redirect('/acesso_negado')
+        from ano_letivo_exclusao_segura import apagar_ano_seguro
+        resultado = apagar_ano_seguro(cursor, ano_letivo_id, session.get('usuario_id'))
+        banco.commit()
+        if (session.get('ano_letivo_id') == ano_letivo_id or
+                session.get('ano_letivo_selecionado_id') == ano_letivo_id or
+                str(session.get('ano_letivo')) == str(resultado['ano'])):
+            session.pop('ano_letivo_id', None)
+            session.pop('ano_letivo_selecionado_id', None)
+            session.pop('ano_letivo_visualizado', None)
+            if resultado['restaurado']:
+                session['ano_letivo'] = resultado['restaurado']
+            else:
+                session.pop('ano_letivo', None)
+        mensagem = (f'Ano {resultado["ano"]} excluído com segurança, junto das turmas sem dados. '
+                    'O histórico acadêmico foi preservado.')
+        if resultado['restaurado']:
+            mensagem += f' O ano {resultado["restaurado"]} foi reativado.'
+        flash(mensagem, 'success')
     except ValueError as erro:
-        banco.rollback();flash(str(erro),'erro')
+        banco.rollback()
+        flash(str(erro), 'erro')
     except Exception:
-        banco.rollback();app.logger.exception('Erro ao excluir ano letivo')
-        flash('Não foi possível excluir o planejamento.', 'erro')
+        banco.rollback()
+        app.logger.exception('Falha na exclusão segura do ano letivo')
+        flash('Não foi possível excluir o ano. Nenhuma alteração foi confirmada.', 'erro')
     finally:
         banco.close()
     return redirect('/anos-letivos')

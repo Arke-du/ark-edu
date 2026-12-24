@@ -1,15 +1,50 @@
 {% extends "layout/base.html" %}
-{% block titulo %}Confirmar exclusão | ArkEdus{% endblock %}
+{% block titulo %}Confirmação de segurança | ArkEdus{% endblock %}
+{% block estilos %}
+<style>
+.ark-conf-page {width:min(100%,550px);margin:36px auto;background:#fff;border:1px solid #dce7ef;
+ border-radius:20px;overflow:hidden;box-shadow:0 16px 38px rgba(12,48,91,.1);}
+.ark-conf-head {background:linear-gradient(115deg,#0c315d,#08899e);color:#fff;padding:24px 27px;}
+.ark-conf-head small {font-size:11px;font-weight:800;letter-spacing:.15em;opacity:.9;}
+.ark-conf-head h1 {font-size:24px;margin:6px 0 0;color:white;}
+.ark-conf-body {padding:25px 27px;color:#193a58;}
+.ark-conf-body p {line-height:1.65;color:#526578;font-size:14px;margin:0 0 20px;}
+.ark-conf-body label {display:block;font-weight:800;font-size:13px;margin-bottom:9px;}
+.ark-conf-body input {width:100%;min-height:46px;box-sizing:border-box;padding:11px 14px;
+ border:1px solid #cbd5e1;border-radius:11px;font:inherit;font-size:16px;}
+.ark-conf-body input:focus {outline:3px solid #c9f3f7;border-color:#089cad;}
+.ark-conf-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px;}
+.ark-conf-actions button,.ark-conf-actions a {display:inline-flex;align-items:center;justify-content:center;
+ border-radius:11px;padding:12px 17px;min-height:44px;box-sizing:border-box;font-weight:800;
+ text-decoration:none;font-size:13px;cursor:pointer;}
+.ark-conf-cancel {color:#123b64;background:#fff;border:1px solid #cbd5e1;}
+.ark-conf-delete {color:#fff;background:#bb3036;border:1px solid #bb3036;}
+.ark-conf-delete:disabled {background:#e2b5b9;border-color:#e2b5b9;cursor:not-allowed;}
+@media(max-width:560px){.ark-conf-page{margin:15px auto}.ark-conf-head,.ark-conf-body{padding:18px}}
+</style>
+{% endblock %}
 {% block conteudo %}
-<div style="max-width:540px;margin:36px auto;padding:28px;border:1px solid #fecaca;border-radius:18px;background:white;color:#7f1d1d">
-<h1 style="font-size:24px">Confirmação de exclusão</h1>
-<p>Esta ação pode remover dados de forma permanente. Para prosseguir, digite a palavra <strong>EXCLUIR</strong>.</p>
-<form method="POST" action="{{ destino }}" id="confirmar-exclusao-legada">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label for="palavra-excluir">Digite EXCLUIR</label>
-<input id="palavra-excluir" name="confirmacao_exclusao" autocomplete="off" pattern="[Ee][Xx][Cc][Ll][Uu][Ii][Rr]" required style="display:block;width:100%;padding:13px;margin:9px 0 15px;box-sizing:border-box;border-radius:9px;border:1px solid #dc2626">
-<button type="submit" style="background:#b91c1c;color:#fff;border:0;border-radius:9px;padding:12px 17px;font-weight:700">Confirmar exclusão</button>
-<a href="{{ request.referrer or url_for('anos_letivos') }}" style="margin-left:12px">Cancelar</a>
-</form>
-</div>
+<section class="ark-conf-page">
+ <header class="ark-conf-head"><small>ARKEDUS • SEGURANÇA</small><h1>Confirmação de exclusão</h1></header>
+ <div class="ark-conf-body">
+  <p>Esta ação pode remover dados permanentemente. Por segurança, é necessário confirmar a exclusão com a palavra <strong>EXCLUIR</strong>.</p>
+  <form method="POST" action="{{ destino }}" id="confirmar-exclusao-legada">
+   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+   <label for="palavra-excluir">Digite EXCLUIR para prosseguir</label>
+   <input id="palavra-excluir" name="confirmacao_exclusao" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+   <div class="ark-conf-actions">
+    <a class="ark-conf-cancel" href="{{ url_for('anos_letivos') }}">Cancelar</a>
+    <button class="ark-conf-delete" id="botao-confirmar" type="submit" disabled>Excluir definitivamente</button>
+   </div>
+  </form>
+ </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){const campo=document.getElementById('palavra-excluir');const btn=document.getElementById('botao-confirmar');
+ if(campo&&btn){campo.addEventListener('input',()=>btn.disabled=campo.value.trim().toUpperCase()!=='EXCLUIR');
+ campo.form.addEventListener('submit',e=>{if(campo.value.trim().toUpperCase()!=='EXCLUIR')e.preventDefault();});}}
+)();
+</script>
 {% endblock %}
