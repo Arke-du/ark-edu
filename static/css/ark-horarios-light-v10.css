@@ -1,0 +1,98 @@
+/* ArkEdus V10: aparência clara consistente com o sistema, sem alterar a matriz colorida. */
+:root{--ark-cell:54px;--ark-ink:#0b2f57;--ark-navy:#0c315c;--ark-teal:#00a6b7;--ark-border:#dce6f0;color:#263d57;background:#f5f8fc}
+body{background:#f5f8fc!important;color:#20394f!important}
+.ark-t-page{background:transparent;max-width:100%;min-width:0;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:#20394f}
+.ark-t-topbar{background:#fff;border:1px solid #e1e9f0;border-radius:16px;box-shadow:0 6px 18px #1934540a;min-height:63px;padding:12px 22px;margin:0 0 14px}
+.ark-t-brand-name strong{color:#0c315a;font-size:17px}.ark-t-brand-name strong span{color:#00a9b6}.ark-t-brand-name small{color:#667b90;font-size:9px}
+.ark-t-top-right{color:#42617a}.ark-t-top-right>a{border:1px solid #cfe0e9;background:#f6fafc;color:#0c315a;border-radius:9px;padding:10px 13px}
+.ark-t-live{color:#12838a;background:#eaf9f8;border:1px solid #b5e6e2}.ark-t-live i{background:#18ae9b}
+.ark-t-main{padding:10px 0 35px;max-width:none}.ark-t-page-head{padding:5px 4px 4px}
+.ark-t-overline{color:#0e9eae}.ark-t-overline span{color:#8ba1b6}.ark-t-page-head h1{color:#0b315a;font-size:clamp(23px,2vw,30px)}
+.ark-t-page-head p{color:#61778a;font-size:13px;max-width:680px}.ark-t-version{background:#e3f6f7;border-color:#b9e4e6;color:#0b7d8d}
+.ark-t-ghost,.ark-t-tool-btn{background:#fff;border:1px solid #cedde9;color:#133b61;border-radius:9px;font-weight:750;box-shadow:none}
+.ark-t-ghost:hover,.ark-t-tool-btn:hover{background:#eef8fa;border-color:#89cfd8;color:#087c94}
+.ark-t-toolbar{background:#fff;border:1px solid #dbe5ed;border-radius:15px;padding:16px;box-shadow:0 6px 18px #1b3f610a}
+.ark-t-toolbar-label{color:#586e83}.ark-t-segment{background:#edf3f7;border-color:#cfdae4;border-radius:9px}
+.ark-t-segment button{color:#456681}.ark-t-segment button.active{color:white;background:#058ba5;box-shadow:0 2px 5px #057f9d24}
+.ark-t-toolbar select,.ark-t-toolbar input,.ark-t-tray-filters select{background:#fff;border:1px solid #cbdde8;color:#243e56;border-radius:9px;color-scheme:light}
+.ark-t-toolbar input::placeholder{color:#8295a7}.ark-t-tool-btn.ark-t-auto{background:linear-gradient(120deg,#076e90,#08a9b8);border-color:#0799aa;color:#fff}
+.ark-t-status-row{color:#63788e}.ark-t-status-row>span{background:#fff;border:1px solid #dee7ef;color:#506982}
+.ark-t-status-row strong{color:#123b65}.ark-t-status-row .ark-t-pending strong{color:#088b98}.ark-t-zoom{color:#60788a}
+.ark-t-grid-panel{background:#fff;border:1px solid #dce7ef;border-radius:16px;box-shadow:0 8px 24px #193b5910}
+.ark-t-grid-caption{background:#f7fafc;border-bottom:1px solid #e0e9f0;padding:16px 18px;color:#163b62}
+.ark-t-grid-caption strong{color:#0b315a;font-size:15px}.ark-t-grid-caption small{color:#657d91}.ark-t-tip{color:#68839b}.ark-t-tip-symbol{background:#e5f4f7;color:#078fa2}
+.ark-t-board{max-height:none;min-height:0;overflow:visible;background:#fff;padding:0 0 7px;scrollbar-color:auto}
+.ark-t-shift-panel{margin:16px 14px 18px;border:1px solid #d8e6ef;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 10px #113c6008}
+.ark-t-shift-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:linear-gradient(100deg,#0a355e,#087d94);color:#fff;font-size:13px}
+.ark-t-shift-header strong{font-size:14px}.ark-t-shift-header span{font-size:11px;color:#d6edf3}
+.ark-t-shift-board{overflow:auto;max-height:min(56vh,690px);overscroll-behavior:contain;scrollbar-color:#abc5d7 #eff5f9;scrollbar-width:thin}
+.ark-t-board table{min-width:100%;width:max-content;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.ark-t-board thead th{background:#eaf2f8;color:#1d4b72;border-color:#cdddea}
+.ark-t-board thead .ark-t-day{background:#0d3e69;color:#e9fafd;border-color:#15a4b7}
+.ark-t-board thead .ark-t-period-head{background:#edf5fa;color:#315b77;border-right:1px solid #d2e0e9}
+.ark-t-board thead .ark-t-period-head small{color:#657f92}
+.ark-t-board th.ark-t-corner{background:#123c65;color:#fff;border-right-color:#16a3b7}
+.ark-t-board th.ark-t-corner small{color:#b8d7eb}
+.ark-t-board tbody th{background:#f2f7fa;color:#15395c;border-right:2px solid #a4c6d9;border-bottom:1px solid #d5e4ec}
+.ark-t-board tbody th:hover{background:#e4f6f8}.ark-t-board tbody th .ark-t-row-sub{color:#6c869b}
+.ark-t-board tr.ark-t-row-active th{background:#e1f6f7;box-shadow:inset 4px 0 #0eb5c0}
+.ark-t-board tbody td{background:#fff;border-color:#e1e9ef}.ark-t-board tbody tr:nth-child(even) td{background:#f8fbfe}
+.ark-t-board td.ark-t-first-day{border-left-color:#8fbacb}
+.ark-t-board td.ark-t-interval{background:repeating-linear-gradient(45deg,#f0f6fa 0,#f0f6fa 6px,#e6f0f6 6px,#e6f0f6 12px)!important;color:#8397a7}
+.ark-t-slot{background:#f2f6f9;color:#a8b8c8;border-color:#e6edf3}
+.ark-t-slot.empty:hover{background:#e5f7f8;border-color:#0ea4b6;color:#0b8c9c}
+.ark-t-slot.occupied{color:#153247;border-color:#ffffff9e;box-shadow:inset 0 -4px #28456612}
+.ark-t-slot.occupied:hover{filter:brightness(1.04);outline-color:#0aa9b6}
+.ark-t-slot.ark-t-drop-target{background:#abedf0!important;outline-color:#0caaba}
+.ark-t-grid-footer{background:#f7fafc;color:#637c90;border-color:#e0eaf1}
+.ark-t-empty{color:#70869a;background:#fff}
+.ark-t-tray{background:#fff;border:1px solid #dce6ef;border-radius:15px;box-shadow:0 6px 15px #11355909;color:#163b61}
+.ark-t-tray h2{color:#12385e}.ark-t-tray p,.ark-t-tray-filters label,.ark-t-progress-line,.ark-t-tray-bottom{color:#5f788f}
+.ark-t-progress-line strong{color:#134264}.ark-t-progress-bar{background:#e0eaf0}
+.ark-t-chip.active{border-color:#028ea8;box-shadow:0 0 0 3px #16cbd750}
+.ark-t-hint{background:#f5fafc;border-color:#bcd9e3;color:#53718a}
+.ark-t-notice{background:#edf8fa;border:1px solid #b9e5ec;color:#13768b}
+.ark-t-notice.success{background:#ecfdf5;color:#08784c;border-color:#a9dec6}
+.ark-t-notice.error{background:#fff1f2;color:#a42d40;border-color:#f3c5cd}
+.ark-t-dialog{background:#fff;color:#193c5d;border:1px solid #cbdae6;box-shadow:0 22px 70px #0a20436b}
+.ark-t-dialog::backdrop{background:#0a244c88}.ark-t-dialog-top{background:linear-gradient(100deg,#0d3561,#0797aa);color:#fff}
+.ark-t-dialog-body h2{color:#103a65}.ark-t-dialog-body p{color:#61798f}.ark-t-dialog-body label{color:#476784}
+.ark-t-dialog-body input,.ark-t-dialog-body select{display:block;width:100%;margin-top:8px;border-radius:9px;border:1px solid #c7d9e4;background:#fff;color:#1b3650;padding:11px}
+.ark-t-dialog-footer button{background:#fff;color:#224a6c;border:1px solid #c7d9e4;border-radius:9px}
+.ark-t-dialog-footer #modalOk,.ark-t-dialog-footer .ark-t-primary{background:#088fa8;border-color:#088fa8;color:#fff}
+.ark-t-dialog-footer #modalOk.delete{background:#b43144;border-color:#b43144}
+.ark-t-print-options{display:grid;grid-template-columns:1fr;gap:5px;margin:12px 0}
+.ark-t-print-options label{font-size:12px;font-weight:700}
+/* Layout claro da tela de configuração: cards e controles iguais às páginas da ArkEdus. */
+.ark-horarios{--ah-bg:#fff;--ah-panel:#fff;--ah-card:#f9fbfd;--ah-line:#dae6ef;--ah-text:#193c5a;--ah-sub:#607a8f;--ah-cyan:#078e9e;--ah-blue:#0a3764;--ah-danger:#ba3648;background:#fff;color:#1c3d58;border:1px solid #e0e9f0;box-shadow:0 9px 26px #0e335a12}
+.ark-horarios .ark-h-nav{color:#5e7891}.ark-horarios .ark-h-pill{color:#078a9c;background:#e9f8f8;border-color:#b6e6e7}
+.ark-horarios .ark-h-hero{background:linear-gradient(110deg,#113765,#136f93 66%,#0b99a9);border-color:#247a99}
+.ark-horarios .ark-h-eyebrow{color:#a2f1f0}.ark-horarios .ark-h-stats>div{background:#f8fbfd;border-color:#dae6ee}
+.ark-horarios .ark-h-stats strong{color:#0b3762}.ark-horarios .ark-h-stats span{color:#647d92}
+.ark-horarios .ark-h-panel{background:#fff;border-color:#dbe7ef;box-shadow:0 4px 14px #0a3d6208}
+.ark-horarios .ark-h-panel h2,.ark-horarios .ark-h-panel h3{color:#103f68!important}
+.ark-horarios .ark-h-icon{background:#ebf9fa;color:#0d9aae;border-color:#b8e8eb}
+.ark-horarios .ark-h-form label,.ark-horarios .ark-h-modal-body label{color:#506d83}
+.ark-horarios .ark-h-form input,.ark-horarios .ark-h-form select{background:#fff;border-color:#cbdae6;color:#24405a;color-scheme:light}
+.ark-horarios .ark-h-help{color:#607b92}
+.ark-horarios .ark-h-btn-outline{background:#fff;color:#143c60!important;border-color:#cbdde8}
+.ark-horarios .ark-h-btn-outline:hover{background:#eaf8fb}
+.ark-horarios .ark-h-btn-danger{background:#fff0f2;color:#b32843!important;border-color:#f0c1c8}
+.ark-horarios .ark-h-turno-row{border-color:#e4ebf0}.ark-horarios .ark-h-turno-row strong{color:#123b63}.ark-horarios .ark-h-turno-row small{color:#68829a}
+.ark-horarios .ark-h-table{color:#254665}.ark-horarios .ark-h-table th{background:#123e6b;color:#fff}
+.ark-horarios .ark-h-table td{background:#fff;border-color:#e0e9ef}
+.ark-horarios .ark-h-empty,.ark-horarios .ark-h-next p{color:#667f91}
+.ark-horarios .ark-h-modal{background:#fff;color:#193d5d;border-color:#d4e1e9}
+.ark-horarios .ark-h-modal-body input{background:#fff;color:#1d3e59;border-color:#cbdde8;color-scheme:light}
+.ark-horarios .ark-h-modal-body p{color:#607a8f}
+.ark-horarios .ark-h-modal-body label{color:#506d83}
+.ark-horarios .ark-h-modal-body h2{color:#153d63}
+.ark-horarios .ark-h-alert{background:#fff5f3;border-color:#efc5bc;color:#a44a37}
+.ark-horarios .ark-h-modal-actions .ark-h-btn-outline{color:#153f60!important}
+.ark-horarios .ark-h-subtitle{color:#153b62}
+.ark-h-edit-help{grid-column:1/-1;margin:0;font-size:12px;color:#568090;line-height:1.5}
+.ark-h-edit-banner{grid-column:1/-1;background:#eaf9f9;border:1px solid #bfe6e9;border-radius:9px;color:#187788;padding:9px 12px;font-size:12px;display:none}
+.ark-h-edit-banner.visible{display:block}
+/* Tela responsiva: cada turno possui grade independente e mesmo peso visual. */
+@media(max-width:780px){.ark-t-topbar{flex-wrap:wrap}.ark-t-toolbar{padding:12px}.ark-t-main{padding:9px 0 30px}.ark-t-shift-panel{margin:10px 8px}.ark-t-shift-board{max-height:480px}.ark-t-page-head{flex-wrap:wrap}.ark-t-status-row .ark-t-zoom{width:100%;margin-top:7px}}
+@media(max-width:550px){.ark-t-topbar{padding:12px}.ark-t-top-right{flex-wrap:wrap}.ark-t-page-head h1{font-size:23px}.ark-t-head-actions{width:100%}.ark-t-head-actions>*{flex:1}.ark-t-shift-header{padding:10px}.ark-t-shift-header span{font-size:10px}.ark-t-toolbar select{min-width:110px}.ark-t-shift-board{max-height:430px}.ark-horarios{padding:13px;border-radius:14px}}

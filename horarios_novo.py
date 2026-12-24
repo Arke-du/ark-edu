@@ -78,8 +78,27 @@ def nome_turma(t):
     return t['nome']
 
 
-def _configurar_turno(con, escola):
+def _montar_periodos_turno(inicio, aulas, duracao, apos, intervalo):
+    # Monta quadro canônico com ordem estável em todos os dias.
     from datetime import datetime, timedelta
+    atual = datetime.strptime(inicio, '%H:%M')
+    grade = []
+    for numero in range(1, aulas + 1):
+        fim = atual + timedelta(minutes=duracao)
+        if fim.date() != atual.date():
+            raise ValueError('Os períodos não podem ultrapassar a meia-noite.')
+        grade.append((len(grade) + 1, atual.strftime('%H:%M'), fim.strftime('%H:%M'), 'aula'))
+        atual = fim
+        if numero == apos and intervalo:
+            fim = atual + timedelta(minutes=intervalo)
+            if fim.date() != atual.date():
+                raise ValueError('O intervalo não pode ultrapassar a meia-noite.')
+            grade.append((len(grade) + 1, atual.strftime('%H:%M'), fim.strftime('%H:%M'), 'intervalo'))
+            atual = fim
+    return grade
+
+
+def _configurar_turno(con, escola):
     turno = (request.form.get('turno') or '').strip()
     if turno not in ('Matutino', 'Vespertino', 'Noturno', 'Integral') and turno not in turnos(con, escola):
         raise ValueError('Escolha um turno permitido para esta instituição.')
@@ -88,35 +107,57 @@ def _configurar_turno(con, escola):
         duracao = int(request.form.get('duracao', 50))
         intervalo = int(request.form.get('intervalo', 15))
         apos = int(request.form.get('apos', 3))
-        base = datetime.strptime(request.form.get('inicio', '07:00'), '%H:%M')
+        inicio = request.form.get('inicio', '07:00')
     except (TypeError, ValueError):
         raise ValueError('Confira os horários e as durações informadas.')
     if not (1 <= aulas <= 12 and 20 <= duracao <= 120 and 0 <= intervalo <= 90 and 0 <= apos <= aulas):
         raise ValueError('A quantidade de aulas, duração ou intervalo está fora dos limites.')
+    try:
+        novos = _montar_periodos_turno(inicio, aulas, duracao, apos, intervalo)
+    except (TypeError, ValueError) as exc:
+        raise ValueError('Confira o início do turno (HH:MM).') from exc
     for dia in range(1, 6):
-        ocupadas = con.execute('''SELECT COUNT(*) n FROM horario_grade g
+        atuais = [dict(r) for r in con.execute('''SELECT * FROM horario_periodos
+            WHERE escola_id=? AND turno=? AND dia=? ORDER BY ordem''', (escola, turno, dia))]
+        ocupados = con.execute('''SELECT g.professor_id, p.ordem FROM horario_grade g
             JOIN horario_periodos p ON p.id=g.periodo_id
-            WHERE g.escola_id=? AND p.turno=? AND p.dia=?''', (escola, turno, dia)).fetchone()['n']
-        if ocupadas:
-            raise ValueError('O turno já possui aulas distribuídas; remova-as antes de modificar seus períodos.')
-    for dia in range(1, 6):
-        con.execute('DELETE FROM horario_periodos WHERE escola_id=? AND turno=? AND dia=?', (escola, turno, dia))
-        atual = base
-        ordem = 1
-        for i in range(1, aulas + 1):
-            fim = atual + timedelta(minutes=duracao)
-            if fim.date() != atual.date():
-                raise ValueError('Os períodos não podem ultrapassar a meia-noite.')
-            con.execute('''INSERT INTO horario_periodos(escola_id,turno,dia,ordem,inicio,fim,tipo)
-              VALUES(?,?,?,?,?,?,?)''', (escola, turno, dia, ordem, atual.strftime('%H:%M'), fim.strftime('%H:%M'), 'aula'))
-            atual, ordem = fim, ordem + 1
-            if i == apos and intervalo:
-                fim = atual + timedelta(minutes=intervalo)
-                if fim.date() != atual.date():
-                    raise ValueError('O intervalo não pode ultrapassar a meia-noite.')
+            WHERE g.escola_id=? AND p.escola_id=? AND p.turno=? AND p.dia=?''',
+            (escola, escola, turno, dia)).fetchall()
+        atual_por_ordem = {r['ordem']: r for r in atuais}
+        mesma_estrutura = len(atuais) == len(novos) and all(
+            atual_por_ordem.get(ordem, {}).get('tipo') == tipo
+            for ordem, _, _, tipo in novos)
+        if ocupados and not mesma_estrutura:
+            raise ValueError('Para alterar a quantidade de aulas ou a posição do intervalo, libere primeiro os horários já ocupados. Você pode editar os horários de início e duração sem perder as aulas.')
+        if ocupados:
+            # Mudanças de horários preservam os IDs e não podem colocar um professor
+            # em períodos simultâneos de turnos diferentes.
+            novo_por_ordem = {ordem: (inicio_a, fim_a) for ordem, inicio_a, fim_a, _ in novos}
+            for alocacao in ocupados:
+                uid = int(alocacao['professor_id'] or 0)
+                if uid <= 0:
+                    continue
+                inicio_a, fim_a = novo_por_ordem[alocacao['ordem']]
+                conflito = con.execute('''SELECT 1 FROM horario_grade g
+                    JOIN horario_periodos p ON p.id=g.periodo_id
+                    WHERE g.escola_id=? AND p.escola_id=? AND g.professor_id=?
+                    AND p.dia=? AND p.turno<>? AND p.inicio<? AND p.fim>? LIMIT 1''',
+                    (escola, escola, uid, dia, turno, fim_a, inicio_a)).fetchone()
+                if conflito:
+                    raise ValueError('A alteração criaria sobreposição de aulas de um professor entre turnos. Ajuste os horários informados.')
+        # A atualização de turnos com aulas alocadas é não destrutiva.
+        if mesma_estrutura:
+            for ordem, inicio_a, fim_a, tipo in novos:
+                con.execute('''UPDATE horario_periodos SET inicio=?,fim=?
+                    WHERE id=? AND escola_id=?''',
+                    (inicio_a, fim_a, atual_por_ordem[ordem]['id'], escola))
+        else:
+            # Sem aulas referenciadas, pode mudar o número de períodos.
+            con.execute('DELETE FROM horario_periodos WHERE escola_id=? AND turno=? AND dia=?',
+                        (escola, turno, dia))
+            for ordem, inicio_a, fim_a, tipo in novos:
                 con.execute('''INSERT INTO horario_periodos(escola_id,turno,dia,ordem,inicio,fim,tipo)
-                  VALUES(?,?,?,?,?,?,?)''', (escola, turno, dia, ordem, atual.strftime('%H:%M'), fim.strftime('%H:%M'), 'intervalo'))
-                atual, ordem = fim, ordem + 1
+                    VALUES(?,?,?,?,?,?,?)''', (escola, turno, dia, ordem, inicio_a, fim_a, tipo))
 
 
 @bp.route('/', methods=['GET', 'POST'])
@@ -147,11 +188,12 @@ def index():
         # horários, quando já existem períodos e turmas do ano ativo.
         # A tela anterior continua disponível em ?configurar=1.
         if request.args.get('configurar') != '1' and periodo_rows:
-            turno_edicao = next((t for t in todos_turnos
-                                if any(p['turno'] == t for p in periodo_rows)
-                                and any(aluno['turno'] == t for aluno in turmas(con, escola, cargo))), None)
-            if turno_edicao:
-                return redirect(url_for('.editor', escola_id=escola, turno=turno_edicao))
+            ativos_no_turno = {aluno['turno'] for aluno in turmas(con, escola, cargo)}
+            configurados = [t for t in todos_turnos if t in ativos_no_turno
+                            and any(p['turno'] == t for p in periodo_rows)]
+            if configurados:
+                return redirect(url_for('.editor', escola_id=escola,
+                                        turno='todos' if len(configurados) > 1 else configurados[0]))
         grade_ocupada = {r['turno']: r['n'] for r in con.execute('''SELECT p.turno,COUNT(*) n
              FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id
              WHERE g.escola_id=? GROUP BY p.turno''', (escola,))}
@@ -266,21 +308,27 @@ def editor():
         if escola is None: return redirect(url_for('.index'))
         session.setdefault('portal_csrf', secrets.token_hex(32))
         turnos_disponiveis = turnos(con, escola)
-        turno = request.args.get('turno') or (turnos_disponiveis or [''])[0]
-        if turno not in turnos_disponiveis: abort(404)
+        turnos_com_periodos = {r['turno'] for r in con.execute('SELECT DISTINCT turno FROM horario_periodos WHERE escola_id=?', (escola,))}
+        preferido = 'todos' if len(turnos_com_periodos) > 1 else (turnos_disponiveis or [''])[0]
+        turno = request.args.get('turno') or preferido
+        if turno not in turnos_disponiveis and turno != 'todos': abort(404)
+        if turno == 'todos' and len(turnos_disponiveis) < 2:
+            turno = (turnos_disponiveis or [''])[0]
+        turnos_visiveis = turnos_disponiveis if turno == 'todos' else [turno]
         lista = turmas(con, escola, cargo)
         if editable(cargo):
             preencher_matriz_institucional(con, escola, lista)
             con.commit()
-        grade = con.execute('''SELECT * FROM horario_periodos WHERE escola_id=? AND turno=? ORDER BY dia,ordem''', (escola, turno)).fetchall()
-        ts = [dict(t, rotulo=nome_turma(t)) for t in lista if t['turno'] == turno]
+        grade = con.execute('''SELECT * FROM horario_periodos WHERE escola_id=? ORDER BY dia,turno,ordem''', (escola,)).fetchall()
+        grade = [p for p in grade if p['turno'] in turnos_visiveis]
+        ts = [dict(t, rotulo=nome_turma(t)) for t in lista if t['turno'] in turnos_visiveis]
         ids = {t['id'] for t in ts}
         vinculados = [dict(v) for v in con.execute('''SELECT DISTINCT pv.professor_id,pv.turma_id,pv.componente_id,
             u.nome AS professor,c.nome AS componente FROM professor_vinculos pv
             JOIN usuarios u ON u.id=pv.professor_id JOIN componentes_curriculares c ON c.id=pv.componente_id
             JOIN turmas t ON t.id=pv.turma_id
-            WHERE t.escola_id=? AND t.turno=? AND c.escola_id=? AND c.ativo=1
-            ORDER BY c.nome,u.nome''', (escola, turno, escola)) if v['turma_id'] in ids]
+            WHERE t.escola_id=? AND c.escola_id=? AND c.ativo=1
+            ORDER BY c.nome,u.nome''', (escola, escola)) if v['turma_id'] in ids]
         if professor_only(cargo):
             vinculados = [v for v in vinculados if v['professor_id'] == session['usuario_id']]
         matriz = [dict(m) for m in con.execute('''SELECT m.turma_id,m.componente_id,m.aulas_semanais,c.nome AS componente
@@ -298,13 +346,121 @@ def editor():
                JOIN horario_periodos p ON p.id=g.periodo_id
                JOIN componentes_curriculares c ON c.id=g.componente_id
                LEFT JOIN usuarios u ON u.id=g.professor_id
-               WHERE g.escola_id=? AND p.escola_id=? AND p.turno=?''', (escola, escola, turno)) if a['turma_id'] in ids]
+               WHERE g.escola_id=? AND p.escola_id=?''', (escola, escola)) if a['turma_id'] in ids and a['periodo_id'] in {p['id'] for p in grade}]
         if professor_only(cargo): aloc = [a for a in aloc if a['professor_id'] == session['usuario_id']]
         return render_template('horarios_novo/editor.html', escola=escola, cargo=cargo,
             editavel=editable(cargo), turno=turno, turnos=turnos_disponiveis,
             turmas=ts, periodos=[dict(p) for p in grade], vinculos=vinculados,
             matriz=matriz, alocacoes=aloc)
     finally: con.close()
+
+
+@bp.route('/imprimir')
+def imprimir_grade():
+    # Relatório A4: uma página por turma ou professor.
+    con = db()
+    try:
+        escola, cargo = scope(con, request.args.get('escola_id'))
+        if escola is None:
+            return redirect(url_for('.index'))
+        modo = request.args.get('modo', 'turmas')
+        if modo not in ('turmas', 'professores'):
+            abort(400)
+        turno = request.args.get('turno', 'todos')
+        disponiveis = [r['turno'] for r in con.execute('''SELECT DISTINCT turno FROM horario_periodos
+            WHERE escola_id=? ORDER BY turno''', (escola,))]
+        if turno != 'todos' and turno not in disponiveis:
+            abort(400)
+        selecionados = disponiveis if turno == 'todos' else [turno]
+        autorizadas = [dict(t) for t in turmas(con, escola, cargo)
+                       if t['turno'] in selecionados]
+        ids = {int(t['id']) for t in autorizadas}
+        escola_info = con.execute('''SELECT nome_instituicao, logo, ano_letivo
+            FROM escolas WHERE id=?''', (escola,)).fetchone()
+        if not escola_info:
+            abort(404)
+        periodos = [dict(p) for p in con.execute('''SELECT id,turno,dia,ordem,inicio,fim,tipo
+            FROM horario_periodos WHERE escola_id=? ORDER BY turno,dia,ordem''', (escola,))
+            if p['turno'] in selecionados]
+        periodos_por_turno = {}
+        for nome in selecionados:
+            periodos_por_turno[nome] = [p for p in periodos if p['turno'] == nome]
+        alocacoes = [dict(a) for a in con.execute('''SELECT g.turma_id,g.periodo_id,g.professor_id,
+            c.nome AS componente, COALESCE(u.nome,'A definir') AS professor
+            FROM horario_grade g
+            JOIN horario_periodos p ON p.id=g.periodo_id AND p.escola_id=g.escola_id
+            JOIN componentes_curriculares c ON c.id=g.componente_id
+            LEFT JOIN usuarios u ON u.id=g.professor_id
+            WHERE g.escola_id=?''', (escola,)) if int(a['turma_id']) in ids]
+        aulas = {(int(a['turma_id']), int(a['periodo_id'])): a for a in alocacoes}
+        paginas = []
+        if modo == 'turmas':
+            for turma_info in sorted(autorizadas, key=lambda x: (x['turno'], x['nome'])):
+                paginas.append({'nome': turma_info['nome'],
+                                'tipo': 'Turma',
+                                'subtitulo': turma_info['turno'],
+                                'turnos': [(turma_info['turno'], turma_info['id'])]})
+        else:
+            professores = {}
+            # Inclui professores já vinculados, mesmo que a grade esteja incompleta.
+            if ids:
+                vinculos = con.execute('''SELECT DISTINCT pv.professor_id, u.nome, pv.turma_id
+                    FROM professor_vinculos pv JOIN usuarios u ON u.id=pv.professor_id
+                    JOIN turmas t ON t.id=pv.turma_id WHERE t.escola_id=?''', (escola,)).fetchall()
+                for v in vinculos:
+                    if int(v['turma_id']) in ids:
+                        professores[int(v['professor_id'])] = v['nome']
+            for a in alocacoes:
+                if int(a['professor_id'] or 0) > 0:
+                    professores[int(a['professor_id'])] = a['professor']
+            if professor_only(cargo):
+                professores = {k:v for k,v in professores.items() if k == int(session['usuario_id'])}
+            for professor_id, nome in sorted(professores.items(), key=lambda kv: kv[1].casefold()):
+                turnos_professor = sorted({t['turno'] for t in autorizadas
+                    if any(int(a['turma_id']) == int(t['id']) and int(a['professor_id']) == professor_id
+                           for a in alocacoes)} or set(selecionados))
+                paginas.append({'nome': nome, 'tipo': 'Professor(a)',
+                                'subtitulo': ' · '.join(turnos_professor),
+                                'turnos': [(nome_turno, professor_id) for nome_turno in turnos_professor]})
+        turma_por_id = {int(t['id']): t['nome'] for t in autorizadas}
+        def tabela(nome_turno, chave, por_professor):
+            linhas = []
+            base = periodos_por_turno.get(nome_turno, [])
+            ordens = sorted({int(p['ordem']) for p in base})
+            mapa = {(int(p['dia']), int(p['ordem'])): p for p in base}
+            numero_aula = 0
+            for ordem in ordens:
+                referencia = next((p for p in base if int(p['ordem']) == ordem), None)
+                eh_intervalo = bool(referencia and referencia['tipo'] == 'intervalo')
+                if not eh_intervalo:
+                    numero_aula += 1
+                celulas = []
+                for dia in range(1, 6):
+                    periodo = mapa.get((dia, ordem))
+                    aloc = None
+                    if periodo and periodo['tipo'] == 'aula':
+                        if por_professor:
+                            aloc = next((a for a in alocacoes
+                                if int(a['periodo_id']) == int(periodo['id'])
+                                and int(a['professor_id']) == int(chave)), None)
+                        else:
+                            aloc = aulas.get((int(chave), int(periodo['id'])))
+                    celulas.append({'texto': ((turma_por_id.get(int(aloc['turma_id']), '') + ' · ') if por_professor else '') + aloc['componente'] if aloc else '',
+                                   'sub': aloc['professor'] if aloc and not por_professor else '',
+                                   'intervalo': bool(periodo and periodo['tipo'] == 'intervalo')})
+                linhas.append({'ordem': numero_aula if not eh_intervalo else ordem,
+                               'inicio': referencia['inicio'] if referencia else '',
+                               'fim': referencia['fim'] if referencia else '',
+                               'intervalo': eh_intervalo,
+                               'celulas': celulas})
+            return {'nome': nome_turno, 'linhas': linhas}
+        for pagina in paginas:
+            pagina['quadros'] = [tabela(nome_turno, chave, modo == 'professores')
+                                  for nome_turno, chave in pagina.pop('turnos')]
+        return render_template('horarios_novo/imprimir.html',
+            escola=escola_info, paginas=paginas, modo=modo, turno=turno)
+    finally:
+        con.close()
 
 
 def _validar_alocacao(con, escola, tid, pid, cid, uid):

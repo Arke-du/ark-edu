@@ -2,6 +2,7 @@
 {% block titulo %}Planejamento de Horários | ARK EDUS{% endblock %}
 {% block conteudo %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-v8.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-light-v10.css') }}">
 <section class="ark-horarios">
   <div class="ark-h-nav"><span>Gestão pedagógica / Horários</span><span class="ark-h-pill">ARK EDUS · PLANEJADOR</span></div>
   <header class="ark-h-hero">
@@ -18,7 +19,7 @@
     <section class="ark-h-panel" aria-labelledby="ark-config-turno">
       <div class="ark-h-panel-top"><div><span class="ark-h-overline">ETAPA 01</span><h2 id="ark-config-turno">Configurar os turnos</h2></div><span class="ark-h-icon">◷</span></div>
       {% if editavel %}
-      <form method="post" action="{{ url_for('horarios_novo.index') }}" class="ark-h-form">
+      <form method="post" action="{{ url_for('horarios_novo.index') }}" class="ark-h-form" id="ark-config-form">
         <input type="hidden" name="escola_id" value="{{ escola }}"><input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf','') }}">
         <label>Turno <select name="turno" required>{% for t in ['Matutino','Vespertino','Noturno','Integral'] %}<option value="{{ t }}" {% if t=='Matutino' %}selected{% endif %}>{{ t }}</option>{% endfor %}{% for t in turnos if t not in ['Matutino','Vespertino','Noturno','Integral'] %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label>
         <label>Primeira aula <input type="time" name="inicio" required value="07:00"></label>
@@ -26,8 +27,8 @@
         <label>Duração de cada aula (min) <input type="number" name="duracao" min="20" max="120" required value="50"></label>
         <label>Intervalo após a aula <input type="number" name="apos" min="0" max="12" value="3"></label>
         <label>Intervalo (min) <input type="number" name="intervalo" min="0" max="90" value="15"></label>
-        <p class="ark-h-help">Salva os períodos de segunda a sexta. Períodos com aulas alocadas ficam protegidos contra substituição.</p>
-        <button class="ark-h-btn ark-h-btn-primary" type="submit">Salvar configuração do turno</button>
+        <div id="ark-h-edit-banner" class="ark-h-edit-banner" role="status"></div><p class="ark-h-help">Você pode ajustar início, duração e intervalo sem perder as aulas, desde que mantenha a mesma estrutura de períodos e não crie conflito entre professores. Para mudar a quantidade de aulas, a grade do turno precisa estar vazia.</p>
+        <button class="ark-h-btn ark-h-btn-primary" id="ark-h-salvar-turno" type="submit">Salvar configuração do turno</button>
       </form>
       {% else %}<p>Seu perfil possui acesso somente para consulta.</p>{% endif %}
     </section>
@@ -36,7 +37,7 @@
       {% for t in turnos_configurados %}
       {% set lista = periodos|selectattr('turno','equalto',t)|list %}
       <div class="ark-h-turno-row"><div><strong>{{ t }}</strong><small>{{ lista|selectattr('tipo','equalto','aula')|list|length }} aulas/dia · {{ lista[0].inicio if lista else '--:--' }}{% if lista %} às {{ (lista|last).fim }}{% endif %}</small></div>
-        <div class="ark-h-row-actions"><a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=t) }}" class="ark-h-btn ark-h-btn-outline">Abrir grade</a>
+        <div class="ark-h-row-actions">{% if editavel %}<button type="button" class="ark-h-btn ark-h-btn-outline" data-editar-turno="{{ t }}">Editar turno</button>{% endif %}<a href="{{ url_for('horarios_novo.editor', escola_id=escola, turno=t) }}" class="ark-h-btn ark-h-btn-outline">Abrir grade</a>
           {% if pode_excluir %}<button type="button" class="ark-h-btn ark-h-btn-danger" data-excluir-turno="{{ t }}" data-ocupado="{{ grade_ocupada.get(t,0) }}">Excluir</button>{% endif %}
         </div>
       </div>
@@ -55,4 +56,6 @@
 <div class="ark-h-modal-actions"><button type="button" id="ark-h-cancelar" class="ark-h-btn ark-h-btn-outline">Cancelar</button><button type="submit" id="ark-h-confirmar" class="ark-h-btn ark-h-btn-danger" disabled>Excluir turno</button></div></form></dialog>
 <script src="{{ url_for('static',filename='js/ark-horarios-index-v8.js') }}" defer></script>
 {% endif %}
+<script>window.ARK_TURNOS_CONFIGURADOS = {{ periodos|tojson }};</script>
+<script src="{{ url_for('static',filename='js/ark-horarios-turnos-v10.js') }}" defer></script>
 {% endblock %}

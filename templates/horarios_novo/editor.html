@@ -1,13 +1,9 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Grade de horários | ArkEdus</title>
-  <link rel="icon" href="{{ url_for('static', filename='img/logo-arkedus.png') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-editor-v9.css') }}">
-</head>
-<body>
+{% extends 'layout/base.html' %}
+{% block titulo %}Grade de horários | ArkEdus{% endblock %}
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-editor-v9.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-light-v10.css') }}">
+<div class="ark-t-page">
 <header class="ark-t-topbar">
   <a class="ark-t-brand" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" aria-label="Voltar à gestão de horários">
     <img class="ark-t-logo" src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt="Logo ArkEdus" width="44" height="44">
@@ -22,7 +18,7 @@
       <p>Visualização completa por turmas ou professores, com aulas em cartões coloridos, como em um quadro de horários escolar.</p>
     </div>
     <div class="ark-t-head-actions">
-      <button id="ark-p-print" type="button" class="ark-t-ghost" title="Imprimir a grade visível">▤ <span>Imprimir / PDF</span></button>
+      <button id="ark-p-print" type="button" class="ark-t-ghost" title="Imprimir uma página por turma ou professor">▤ <span>Imprimir horários / PDF</span></button>
       <button id="ark-p-reload" type="button" class="ark-t-ghost" title="Buscar a versão atual da grade">↻ <span>Atualizar</span></button>
     </div>
   </section>
@@ -36,7 +32,7 @@
       </div>
     </div>
     <div class="ark-t-toolbar-group"><label for="turno" class="ark-t-toolbar-label">TURNO</label>
-      <select id="turno" aria-label="Selecionar turno">{% for t in turnos %}<option value="{{ t }}" {% if t == turno %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+      <select id="turno" aria-label="Selecionar turno">{% if turnos|length > 1 %}<option value="todos" {% if turno=='todos' %}selected{% endif %}>Todos os turnos</option>{% endif %}{% for t in turnos %}<option value="{{ t }}" {% if t == turno %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
     </div>
     <div class="ark-t-toolbar-group ark-t-search-group"><label for="filtroBusca" class="ark-t-toolbar-label">BUSCAR LINHA</label>
       <input type="search" id="filtroBusca" placeholder="Buscar turma ou professor…" autocomplete="off">
@@ -56,7 +52,7 @@
   </div>
 
   <section class="ark-t-grid-panel" aria-label="Quadro semanal de horários">
-    <div class="ark-t-grid-caption"><div><strong id="tituloGrade">Grade geral por turmas</strong><small>Segunda a sexta-feira · {{ turno }} · arraste a barra para visualizar outros períodos</small></div><span class="ark-t-tip"> <span class="ark-t-tip-symbol">↔</span> Grade com rolagem horizontal</span></div>
+    <div class="ark-t-grid-caption"><div><strong id="tituloGrade">Grade geral por turmas</strong><small>Segunda a sexta-feira · {% if turno=='todos' %}Todos os turnos{% else %}{{ turno }}{% endif %} · arraste a barra para visualizar outros períodos</small></div><span class="ark-t-tip"> <span class="ark-t-tip-symbol">↔</span> Grade com rolagem horizontal</span></div>
     <div id="board" class="ark-t-board" tabindex="0" aria-label="Grade de horários. Deslize na horizontal para ver os dias."></div>
     <div class="ark-t-grid-footer"><span>■ Disciplina alocada</span><span>× Horário livre</span><span>▧ Intervalo</span><span>As cores identificam componentes curriculares.</span></div>
   </section>
@@ -74,6 +70,13 @@
   <div id="msg" class="ark-t-notice" role="status" aria-live="polite">Selecione uma disciplina na bandeja abaixo da grade para distribuir os horários.</div>
 </main>
 
+<dialog id="ark-p-imprimir" class="ark-t-dialog ark-t-print-dialog">
+  <div class="ark-t-dialog-top"><span>ARKEDUS <b>·</b> RELATÓRIOS</span><button id="fecharImpressaoTopo" type="button" aria-label="Fechar">×</button></div>
+  <div class="ark-t-dialog-body"><h2>Imprimir horários</h2><p>O relatório terá o nome e a logo da instituição. Cada turma ou professor terá sua própria página, com a grade semanal completa.</p>
+    <div class="ark-t-print-options"><label>Organizar por<select id="imprimirModo"><option value="turmas">Turmas — uma página para cada turma</option><option value="professores">Professores — uma página para cada professor</option></select></label>
+    <label>Turnos no relatório<select id="imprimirTurno"><option value="todos">Todos os turnos</option>{% for t in turnos %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label></div>
+  </div><div class="ark-t-dialog-footer"><button type="button" id="fecharImpressao">Cancelar</button><button type="button" class="ark-t-primary" id="abrirPreviaImpressao">Visualizar e imprimir</button></div>
+</dialog>
 <dialog id="ark-p-confirmar" class="ark-t-dialog">
   <div class="ark-t-dialog-top"><span>ARKEDUS <b>·</b> CONFIRMAÇÃO</span><button type="button" id="modalFecharTopo" aria-label="Fechar">×</button></div>
   <div class="ark-t-dialog-body"><h2 id="modalTitulo">Confirmar ação</h2><p id="modalTexto"></p>
@@ -90,7 +93,9 @@ window.ARK_HORARIO_V9 = {
  editorUrl: {{ url_for('horarios_novo.editor', escola_id=escola)|tojson }},
  alocarUrl: {{ url_for('horarios_novo.alocar')|tojson }},
  moverUrl: {{ url_for('horarios_novo.mover_aula')|tojson }},
- gerarUrl: {{ url_for('horarios_novo.gerar_assistido')|tojson }}
+ gerarUrl: {{ url_for('horarios_novo.gerar_assistido')|tojson }},
+ imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }}
 };
 </script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}" defer></script>
-</body></html>
+</div>
+{% endblock %}
