@@ -1,6 +1,7 @@
 """Módulo Horários v1 refeito sem dependências do módulo anterior."""
 import sqlite3
 import secrets
+import json
 from collections import defaultdict
 from horarios_integracao_v8 import turmas_ativas, preencher_matriz_institucional
 from matriz_em_lote import turmas_ano_ativo, listar_componentes, mapa_cargas, aplicar_matriz
@@ -32,6 +33,9 @@ def db():
        escola_id INTEGER NOT NULL, turma_id INTEGER NOT NULL, periodo_id INTEGER NOT NULL,
        componente_id INTEGER NOT NULL, professor_id INTEGER NOT NULL,
        PRIMARY KEY(escola_id,turma_id,periodo_id))''')
+    con.execute("""CREATE TABLE IF NOT EXISTS horario_disponibilidade (
+        escola_id INTEGER NOT NULL, professor_id INTEGER NOT NULL, periodo_id INTEGER NOT NULL,
+        estado INTEGER NOT NULL CHECK(estado IN (1,2)), PRIMARY KEY(escola_id,professor_id,periodo_id))""")
     return con
 
 def scope(con, escola_param=None):
@@ -464,6 +468,43 @@ def imprimir_grade():
         con.close()
 
 
+def _estado_disponibilidade(con, escola, uid, pid):
+    row = con.execute('SELECT estado FROM horario_disponibilidade WHERE escola_id=? AND professor_id=? AND periodo_id=?', (escola, uid, pid)).fetchone()
+    return row['estado'] if row else 0
+
+
+@bp.route('/disponibilidade', methods=['GET', 'POST'])
+def disponibilidade():
+    con = db()
+    try:
+        escola, cargo = scope(con, request.values.get('escola_id'))
+        if not editable(cargo): abort(403)
+        professores = [dict(r) for r in con.execute("""SELECT DISTINCT u.id,u.nome FROM usuarios u
+            LEFT JOIN cargos c ON c.id=u.cargo_id WHERE u.escola_id=? AND u.ativo=1
+            AND (c.nome IN ('Professor','Professor Autônomo') OR EXISTS (SELECT 1 FROM professor_vinculos pv JOIN turmas t ON t.id=pv.turma_id WHERE pv.professor_id=u.id AND t.escola_id=u.escola_id)) ORDER BY u.nome""", (escola,))]
+        periodos = [dict(r) for r in con.execute("SELECT * FROM horario_periodos WHERE escola_id=? AND tipo='aula' ORDER BY dia,ordem", (escola,))]
+        if request.method == 'POST':
+            validar_csrf()
+            uid = request.form.get('professor_id', type=int)
+            if uid not in {r['id'] for r in professores}: abort(403)
+            try:
+                estados = json.loads(request.form.get('estados','{}'))
+                if not isinstance(estados,dict): raise ValueError()
+                estados = {int(k):v for k,v in estados.items()}
+                if any(type(v) is not int or v not in (0,1,2) for v in estados.values()): raise ValueError()
+                if set(estados) != {r['id'] for r in periodos}: raise ValueError()
+            except (ValueError,TypeError): return jsonify(erro='Grade de disponibilidade inválida. Atualize a tela.'),400
+            con.execute('BEGIN IMMEDIATE')
+            con.execute('DELETE FROM horario_disponibilidade WHERE escola_id=? AND professor_id=?',(escola,uid))
+            con.executemany('INSERT INTO horario_disponibilidade VALUES (?,?,?,?)',[(escola,uid,pid,v) for pid,v in estados.items() if v])
+            con.commit()
+            return jsonify(ok=True)
+        estados = [dict(r) for r in con.execute('SELECT professor_id,periodo_id,estado FROM horario_disponibilidade WHERE escola_id=?',(escola,))]
+        ocupados = [dict(r) for r in con.execute('SELECT professor_id,periodo_id FROM horario_grade WHERE escola_id=?',(escola,))]
+        return jsonify(professores=professores,periodos=periodos,estados=estados,ocupados=ocupados,turnos=turnos(con,escola))
+    finally: con.close()
+
+
 def _validar_alocacao(con, escola, tid, pid, cid, uid):
     periodo = con.execute('''SELECT * FROM horario_periodos WHERE id=? AND escola_id=? AND tipo='aula' ''', (pid, escola)).fetchone()
     turma = con.execute('SELECT * FROM turmas WHERE id=? AND escola_id=?', (tid, escola)).fetchone()
@@ -472,6 +513,8 @@ def _validar_alocacao(con, escola, tid, pid, cid, uid):
     if turma['id'] not in {t['id'] for t in turmas_ativas(con, escola)}:
         raise ValueError('A turma não pertence ao ano letivo ativo.')
     if uid:
+        if _estado_disponibilidade(con, escola, uid, pid) == 2:
+            raise ValueError('Professor indisponível neste horário.')
         vinculo = con.execute('''SELECT 1 FROM professor_vinculos pv
              JOIN componentes_curriculares c ON c.id=pv.componente_id
              WHERE pv.professor_id=? AND pv.turma_id=? AND pv.componente_id=? AND c.escola_id=? AND c.ativo=1''',
@@ -576,7 +619,7 @@ def gerar_assistido():
                         JOIN horario_periodos p ON p.id=g.periodo_id
                         WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? GROUP BY p.dia''',
                         (escola, tid, cid))}
-                    candidatos = sorted(periodos, key=lambda p:(usados_dia.get(p['dia'], 0), p['ordem'], p['dia']))
+                    candidatos = sorted(periodos, key=lambda p:(_estado_disponibilidade(con, escola, uid, p['id']), usados_dia.get(p['dia'], 0), p['ordem'], p['dia']))
                     alocado = False
                     for p in candidatos:
                         if con.execute('SELECT 1 FROM horario_grade WHERE escola_id=? AND turma_id=? AND periodo_id=?',

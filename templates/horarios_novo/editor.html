@@ -24,7 +24,7 @@ body{background:#f2f6fa!important}
 <main class="ark-t-main">
   <section class="ark-t-page-head">
     <div><div class="ark-t-overline">GESTÃO PEDAGÓGICA <span> / </span> QUADRO SEMANAL</div>
-      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V12</span></h1>
+      <h1>Grade semanal <span class="ark-t-version">ARKEDUS V13</span></h1>
       <p>Visualização semanal completa por turmas ou professores, com Matutino e Vespertino no mesmo quadro quando necessário, sem perder o padrão visual da ArkEdus.</p>
     </div>
     <div class="ark-t-head-actions">
@@ -51,7 +51,7 @@ body{background:#f2f6fa!important}
     <div class="ark-t-toolbar-divider"></div>
     <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" title="Configurar ou excluir turnos">⚙ <span>Turnos</span></a>
     <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" title="Consultar ou editar cargas semanais">▤ <span>Matriz curricular</span></a>
-    {% if editavel %}<button class="ark-t-tool-btn ark-t-auto" id="autoGerar" type="button" title="Preencher aulas livres respeitando os conflitos conhecidos">✦ <span>Distribuição assistida</span></button>{% endif %}
+    {% if editavel %}<button class="ark-t-tool-btn" id="abrirDisponibilidade" type="button">◷ Disponibilidade dos professores</button><button class="ark-t-tool-btn ark-t-auto" id="autoGerar" type="button" title="Preencher aulas livres respeitando os conflitos conhecidos">✦ <span>Distribuição assistida</span></button>{% endif %}
   </section>
 
   <div class="ark-t-status-row">
@@ -70,7 +70,7 @@ body{background:#f2f6fa!important}
 
   <section class="ark-t-tray" id="bandeja" aria-label="Aulas disponíveis para distribuição">
     <div class="ark-t-tray-header">
-      <div><div class="ark-t-overline">AULAS A DISTRIBUIR</div><h2>Cartões de disciplinas</h2><p>Selecione um cartão e clique em uma célula vazia, ou arraste o cartão até o horário desejado.</p></div>
+      <div><div class="ark-t-overline">AULAS A DISTRIBUIR</div><h2>Cartões de disciplinas</h2><p>Selecione um cartão e clique em uma célula vazia, ou arraste o cartão até o horário desejado. Arraste uma aula da grade para cá para devolvê-la.</p></div>
       <div class="ark-t-tray-filters"><label for="filtroTurma">Turma selecionada</label><select id="filtroTurma" aria-label="Turma para distribuir as aulas"></select><button type="button" id="limparCartao" class="ark-t-ghost">✕ Limpar seleção</button></div>
     </div>
     <div class="ark-t-progress-line"><span>Progresso desta turma</span><strong id="turmaProgress">0/0</strong><div class="ark-t-progress-bar"><span id="turmaProgressFill"></span></div></div>
@@ -95,6 +95,10 @@ body{background:#f2f6fa!important}
   </div>
   <div class="ark-t-dialog-footer"><button type="button" id="modalCancelar">Cancelar</button><button type="button" id="modalOk">Confirmar</button></div>
 </dialog>
+<dialog id="disponibilidadeDialog" class="ark-t-dialog" style="width:min(1100px,95vw);max-width:95vw">
+<div class="ark-t-dialog-top"><span>ARKEDUS · DISPONIBILIDADE</span><button type="button" id="dispFechar">×</button></div>
+<div class="ark-t-dialog-body"><h2 id="dispTitulo">Disponibilidade dos professores</h2><div id="dispConteudo"></div><p id="dispMsg" role="status"></p></div>
+<div class="ark-t-dialog-footer"><button type="button" id="dispVoltar" hidden>Voltar</button><button type="button" id="dispSalvar" hidden class="ark-t-primary">Salvar disponibilidade</button></div></dialog>
 <script>
 window.ARK_HORARIO_V9 = {
  escola: {{ escola|tojson }}, turno: {{ turno|tojson }},
@@ -103,11 +107,12 @@ window.ARK_HORARIO_V9 = {
  editavel: {{ editavel|tojson }}, csrf: {{ session.get('portal_csrf', '')|tojson }},
  editorUrl: {{ url_for('horarios_novo.editor', escola_id=escola)|tojson }},
  alocarUrl: {{ url_for('horarios_novo.alocar')|tojson }},
+ disponibilidadeUrl: {{ url_for('horarios_novo.disponibilidade', escola_id=escola)|tojson }},
  moverUrl: {{ url_for('horarios_novo.mover_aula')|tojson }},
  gerarUrl: {{ url_for('horarios_novo.gerar_assistido')|tojson }},
  imprimirUrl: {{ url_for('horarios_novo.imprimir_grade', escola_id=escola)|tojson }},
  standalone: {{ standalone|tojson }}
 };
-</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}" defer></script>
+</script><script src="{{ url_for('static', filename='js/ark-horarios-editor-v9.js') }}?v=13" defer></script>
 </div>
 {% endblock %}

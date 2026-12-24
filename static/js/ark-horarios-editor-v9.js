@@ -346,6 +346,33 @@ async function dropCell(e,el){
    }catch(err){notify(err.message,true);}finally{ocupado=false;}
  }
 }
+const tray=$('bandeja');
+tray.addEventListener('dragover',e=>{if(d.editavel&&visao==='turma'&&e.dataTransfer.types.includes('application/x-arkedus')){e.preventDefault();tray.style.outline='2px dashed #07999e';}});
+tray.addEventListener('dragleave',e=>{if(!tray.contains(e.relatedTarget))tray.style.outline='';});
+tray.addEventListener('drop',async e=>{
+ e.preventDefault();tray.style.outline='';if(ocupado||!d.editavel||visao!=='turma')return;
+ let a;try{a=JSON.parse(e.dataTransfer.getData('application/x-arkedus'));}catch{return;}
+ if(a.kind!=='allocation')return;
+ const tid=Number(a.turma_id),pid=Number(a.periodo_id);
+ if(!d.alocacoes.some(x=>Number(x.turma_id)===tid&&Number(x.periodo_id)===pid))return;
+ try{ocupado=true;await post(d.alocarUrl,{turma_id:tid,periodo_id:pid,componente_id:'',professor_id:0,confirmacao:'EXCLUIR'});selectTurma(tid);updateLocal(tid,pid,null,0);notify('Aula devolvida à bandeja.');}catch(err){notify(err.message,true);}finally{ocupado=false;}
+});
+const dlg=$('disponibilidadeDialog');let dispData,dispUid,dispStates;
+function dispList(){
+ dispUid=null;$('dispTitulo').textContent='Disponibilidade dos professores';$('dispVoltar').hidden=true;$('dispSalvar').hidden=true;
+ $('dispConteudo').innerHTML='<input id="dispBusca" type="search" placeholder="Buscar professor" style="width:100%;padding:10px"><div id="dispLista" style="display:grid;gap:8px;margin-top:12px"></div>';
+ const draw=()=>{$('dispLista').innerHTML=dispData.professores.filter(p=>p.nome.toLowerCase().includes($('dispBusca').value.toLowerCase())).map(p=>`<button type="button" class="ark-t-tool-btn" data-uid="${Number(p.id)}">${esc(p.nome)}</button>`).join('');$('dispLista').querySelectorAll('button').forEach(b=>b.onclick=()=>dispGrid(Number(b.dataset.uid)));};$('dispBusca').oninput=draw;draw();
+}
+function dispGrid(uid){
+ dispUid=uid;dispStates=Object.fromEntries(dispData.periodos.map(p=>[p.id,0]));dispData.estados.filter(x=>x.professor_id===uid).forEach(x=>{if(x.periodo_id in dispStates)dispStates[x.periodo_id]=x.estado;});
+ $('dispTitulo').textContent=dispData.professores.find(p=>p.id===uid).nome;$('dispVoltar').hidden=false;$('dispSalvar').hidden=false;
+ const root=$('dispConteudo');root.innerHTML='<p>✓ Disponível · ? Condicional · ✕ Indisponível. Clique para alternar. Fundo cinza: aula já alocada.</p><div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" id="dispLiberar">Liberar todos</button><button type="button" id="dispBloquear">Bloquear todos</button></div><div id="dispQuadros" style="overflow:auto"></div>';
+ const paint=()=>{ $('dispQuadros').innerHTML=dispData.turnos.map(t=>{const ps=dispData.periodos.filter(p=>p.turno===t);if(!ps.length)return '';const ord=[...new Set(ps.map(p=>p.ordem))].sort((a,b)=>a-b);return `<h3>${esc(t)}</h3><table style="width:100%;border-collapse:collapse;text-align:center"><thead><tr><th>Dia</th>${ord.map((o,i)=>`<th>${i+1}º<br><small>${esc(ps.find(p=>p.ordem===o).inicio)}</small></th>`).join('')}</tr></thead><tbody>${DIAS.map((day,i)=>`<tr><th>${day}</th>${ord.map(o=>{const p=ps.find(p=>p.dia===i+1&&p.ordem===o);if(!p)return '<td>—</td>';const v=dispStates[p.id];const busy=dispData.ocupados.some(x=>x.professor_id===uid&&x.periodo_id===p.id);return `<td><button type="button" data-pid="${p.id}" aria-label="${['Disponível','Condicional','Indisponível'][v]}" style="width:100%;min-width:35px;padding:8px;border:1px solid #cbd5df;background:${busy?'#d1d5db':'#f8fafc'};color:${['#16803d','#176bb4','#c62828'][v]};font-size:22px;font-weight:bold">${['✓','?','✕'][v]}</button></td>`;}).join('')}</tr>`).join('')}</tbody></table>`;}).join('');$('dispQuadros').querySelectorAll('button').forEach(b=>b.onclick=()=>{dispStates[b.dataset.pid]=(dispStates[b.dataset.pid]+1)%3;paint();});};paint();
+ $('dispLiberar').onclick=()=>{Object.keys(dispStates).forEach(k=>dispStates[k]=0);paint();};$('dispBloquear').onclick=()=>{Object.keys(dispStates).forEach(k=>dispStates[k]=2);paint();};
+}
+$('abrirDisponibilidade')?.addEventListener('click',async()=>{try{const r=await fetch(d.disponibilidadeUrl,{credentials:'same-origin'});if(!r.ok)throw Error('Não foi possível carregar a disponibilidade.');dispData=await r.json();$('dispMsg').textContent='';dispList();dlg.showModal();}catch(e){notify(e.message,true);}});
+$('dispFechar').onclick=()=>dlg.close();$('dispVoltar').onclick=()=>{$('dispMsg').textContent='';dispList();};
+$('dispSalvar').onclick=async()=>{const uid=dispUid;const states={...dispStates};$('dispSalvar').disabled=true;try{await post(d.disponibilidadeUrl,{professor_id:uid,estados:JSON.stringify(states)});dispData.estados=dispData.estados.filter(x=>x.professor_id!==uid).concat(Object.entries(states).filter(([k,v])=>v).map(([k,v])=>({professor_id:uid,periodo_id:Number(k),estado:v})));$('dispMsg').textContent='Disponibilidade salva. Aulas existentes são preservadas.';}catch(e){$('dispMsg').textContent=e.message;}finally{$('dispSalvar').disabled=false;}};
 $('visao').querySelectorAll('[data-visao]').forEach(b=>b.addEventListener('click',()=>{
   visao=b.dataset.visao;selecionado=null;
   $('visao').querySelectorAll('button').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});

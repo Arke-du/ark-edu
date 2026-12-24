@@ -98,6 +98,14 @@ with tempfile.TemporaryDirectory() as td:
             con.execute('INSERT INTO horario_periodos(escola_id,turno,dia,ordem,inicio,fim,tipo) VALUES (1,?,?,?,?,?,?)',('Matutino',dia,ordem,hora,final,'aula'))
     p1=con.execute('SELECT id FROM horario_periodos WHERE dia=1 AND ordem=1').fetchone()['id']
     p2=con.execute('SELECT id FROM horario_periodos WHERE dia=1 AND ordem=2').fetchone()['id']
+    con.execute('CREATE TABLE horario_disponibilidade(escola_id INTEGER, professor_id INTEGER, periodo_id INTEGER, estado INTEGER)')
+    con.execute('INSERT INTO horario_disponibilidade VALUES(1,10,?,2)',(p1,))
+    try:
+        hr._validar_alocacao(con,1,101,p1,301,10)
+        raise AssertionError('Disponibilidade bloqueada aceita')
+    except ValueError as exc:
+        assert 'indisponível' in str(exc)
+    con.execute('UPDATE horario_disponibilidade SET estado=1')
     hr._validar_alocacao(con,1,101,p1,301,10)
     con.execute('INSERT INTO horario_grade VALUES(1,101,?,?,?)',(p1,301,10))
     try:
