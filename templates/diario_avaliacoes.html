@@ -1,0 +1,41 @@
+{% extends 'layout/base.html' %}
+{% block titulo %}Diário de Classe | ArkEdus{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v23.css') }}">{% endblock %}
+{% block conteudo %}
+{% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
+<section class="dc-root">
+  <svg class="diario-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="diario-book" viewBox="0 0 24 24"><path d="M12 7c-2.5-2-6-2.6-9-1v14c3-1.6 6.5-1 9 1 2.5-2 6-2.6 9-1V6c-3-1.6-6.5-1-9 1Zm0 0v14"/></symbol>
+    <symbol id="diario-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.3 1-2 3.4-1.6-.6a8 8 0 0 1-1.9 1.1L15 22h-4l-.3-2a8 8 0 0 1-1.9-1.1l-1.6.6-2-3.4 1.4-1a8 8 0 0 1 0-2.2l-1.4-1 2-3.4 1.6.6A8 8 0 0 1 10.7 8L11 6h4l.3 2a8 8 0 0 1 1.9 1.1l1.6-.6 2 3.4-1.4 1a8 8 0 0 1 0 2.1Z" transform="translate(0,-2) scale(1,.98)"/></symbol>
+    <symbol id="diario-shield" viewBox="0 0 24 24"><path d="m12 2 8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4Z"/><path d="m8.5 12 2.5 2.5 4.8-5"/></symbol>
+    <symbol id="diario-school" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7M5 9v12h14V9M9 21v-8h6v8M3 21h18"/></symbol>
+    <symbol id="diario-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></symbol>
+    <symbol id="diario-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 14a6 6 0 0 1 5 6"/></symbol>
+    <symbol id="diario-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="diario-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="diario-chart" viewBox="0 0 24 24"><path d="M4 20V10m5 10V4m5 16v-7m5 7V8"/></symbol>
+    <symbol id="diario-flask" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M7.5 15h9"/></symbol>
+    <symbol id="diario-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="diario-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="diario-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="diario-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v7H6z"/></symbol>
+    <symbol id="diario-save" viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3h1Zm3 0v6h10V3M7 21v-8h10v8"/></symbol>
+    <symbol id="diario-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="diario-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="diario-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v7M14 11v7"/></symbol>
+  </svg>
+
+<header class="dc-header"><div class="dc-heading"><div class="dc-mark">{{ icone('chart') }}</div><div><div class="dc-kicker">DIÁRIO DE CLASSE / CONFIGURAÇÕES</div><h1>Regras de avaliação <span class="dc-beta">EXPERIMENTAL</span></h1><p>Quantidade de notas, fórmula e aplicação por turma e disciplina.</p></div></div><a class="dc-btn dc-btn-outline" href="{{ url_for('diario_beta.configuracoes',escola=e,ano=a) }}">Voltar às configurações</a></header>
+<div class="dc-safety">{{ icone('shield') }} As fórmulas calculam apenas médias experimentais. Não alteram boletins oficiais.</div>
+{% if request.args.get('salvo') %}<div class="dc-notice">Regras aplicadas às turmas e disciplinas selecionadas.</div>{% endif %}
+<form class="dc-filter dc-config-filter" method="get"><label><span>Escola</span><select name="escola" onchange="this.form.querySelector('[name=ano]').disabled=true;this.form.submit()">{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label><label><span>Ano letivo</span><select name="ano" onchange="this.form.submit()">{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label><button class="dc-btn dc-btn-primary" type="submit">Consultar</button></form>
+{% if e and a %}
+<form class="dc-editor dc-settings" method="post"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
+<div class="dc-eval-head"><h2>Nova regra de cálculo</h2><p>Escolha o bimestre, a quantidade de notas e a fórmula. A regra será aplicada aos vínculos selecionados abaixo.</p></div>
+<div class="dc-eval-fields"><label>Bimestre<select name="bimestre">{% for n in range(1,5) %}<option value="{{ n }}">{{ n }}º Bimestre</option>{% endfor %}</select></label><label>Quantidade de notas<select name="quantidade" id="dc-count-grades">{% for n in range(1,9) %}<option value="{{ n }}" {% if n==2 %}selected{% endif %}>{{ n }} nota(s)</option>{% endfor %}</select></label><label class="dc-formula-field">Fórmula de cálculo<input name="formula" id="dc-formula" value="(N1+N2)/2" required maxlength="160" placeholder="Ex.: (N1+N2)/2"></label></div>
+<p class="dc-help">Use N1, N2, N3... e operações +, −, *, /, parênteses e <code>MEDIA(N1,N2)</code>, <code>MIN</code> ou <code>MAX</code>. Nunca utilize código ou expressões externas.</p>
+<div class="dc-eval-choices"><fieldset><legend>Turmas de aplicação</legend><label class="dc-selectall"><input type="checkbox" data-select-all="turmas"> Selecionar todas</label><div class="dc-option-list">{% for x in turmas %}<label><input type="checkbox" name="turmas" value="{{ x.id }}">{{ x.nome }}</label>{% else %}Sem turmas{% endfor %}</div></fieldset><fieldset><legend>Disciplinas de aplicação</legend><label class="dc-selectall"><input type="checkbox" data-select-all="componentes"> Selecionar todas</label><div class="dc-option-list">{% for x in comps %}<label><input type="checkbox" name="componentes" value="{{ x.id }}">{{ x.nome }}</label>{% else %}Sem disciplinas{% endfor %}</div></fieldset></div>
+<div class="dc-footer"><span>A regra será aplicada somente às combinações de turma e disciplina que existirem na escola.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Aplicar regra</button></div></form>
+<div class="dc-editor dc-existing"><h2>Regras já configuradas <span class="dc-count">{{ regras|length }}</span></h2><div class="dc-table-wrap"><table class="dc-table"><thead><tr><th>Turma</th><th>Disciplina</th><th>Bimestre</th><th>Notas</th><th>Fórmula</th></tr></thead><tbody>{% for r in regras %}<tr><td>{{ r.turma_nome }}</td><td>{{ r.componente_nome }}</td><td>{{ r.bimestre }}º</td><td>{{ r.quantidade }}</td><td><code>{{ r.formula }}</code></td></tr>{% else %}<tr><td colspan="5">Nenhuma regra personalizada. O padrão utilizado será N1.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+</section><script>document.querySelectorAll('[data-select-all]').forEach(x=>x.addEventListener('change',()=>{document.querySelectorAll('input[name="'+x.dataset.selectAll+'"]:not(:disabled)').forEach(c=>c.checked=x.checked)}));</script>{% endblock %}

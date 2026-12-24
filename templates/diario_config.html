@@ -1,28 +1,40 @@
 {% extends 'layout/base.html' %}
-{% block titulo %}Configurações do Diário | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-classe.css') }}">{% endblock %}
+{% block titulo %}Diário de Classe | ArkEdus{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v23.css') }}">{% endblock %}
 {% block conteudo %}
-{% macro icon(n) %}{% if n=='settings' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 16 1 2-3 2-2-1a8 8 0 0 1-2 1l-1 2h-3l-.5-2a8 8 0 0 1-2-1l-2 1-2-3 1-2a8 8 0 0 1 0-2l-1-2 2-3 2 1a8 8 0 0 1 2-1L9 5h4l.5 2a8 8 0 0 1 2 1l2-1 2 3-1 2a8 8 0 0 1 0 2Z"/></svg>{% elif n=='calendar' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>{% elif n=='arrow' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6M8 12h13"/></svg>{% elif n=='shield' %}<svg class="diario-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4Z"/><path d="m8 12 3 3 5-6"/></svg>{% endif %}{% endmacro %}
-<section class="diario-page diario-config-page">
-<header class="diario-heading"><div class="diario-heading-main"><div class="diario-symbol">{{ icon('settings') }}</div><div class="diario-title"><div class="diario-eyebrow">GESTÃO PEDAGÓGICA <span>/</span> DIÁRIO DE CLASSE</div><div class="diario-title-row"><h1>Configurações do Diário</h1><span class="diario-beta-pill">Experimental</span></div><p>Defina os períodos e as regras de lançamento da instituição.</p></div></div><a class="diario-button diario-button-light" href="{{ url_for('diario_beta.index',escola=e,ano=a) }}">{{ icon('arrow') }} Voltar ao diário</a></header>
-<div class="diario-warning">{{ icon('shield') }} <span>As configurações são <strong>experimentais</strong> e não alteram o calendário nem as avaliações oficiais.</span></div>
-{% if request.args.get('salvo') %}<div class="diario-saved">Configurações de teste salvas com sucesso.</div>{% endif %}
-<form method="get" class="diario-panel diario-filter diario-config-filter">
- <label class="diario-field diario-field-escola"><span>Escola</span><select name="escola" onchange="this.form.querySelector('[name=ano]').disabled=true;this.form.submit()" aria-label="Selecionar escola">{% for it in escolas %}<option value="{{ it.id }}" {% if e==it.id %}selected{% endif %}>{{ it.nome }}</option>{% endfor %}</select></label>
- <label class="diario-field"><span>Ano letivo</span><select name="ano" onchange="this.form.submit()" aria-label="Selecionar ano letivo">{% for it in anos %}<option value="{{ it.id }}" {% if a==it.id %}selected{% endif %}>{{ it.nome }}</option>{% endfor %}</select></label>
- <button class="diario-button diario-button-primary" type="submit">Consultar</button>
-</form>
+{% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
+<section class="dc-root">
+  <svg class="diario-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="diario-book" viewBox="0 0 24 24"><path d="M12 7c-2.5-2-6-2.6-9-1v14c3-1.6 6.5-1 9 1 2.5-2 6-2.6 9-1V6c-3-1.6-6.5-1-9 1Zm0 0v14"/></symbol>
+    <symbol id="diario-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.3 1-2 3.4-1.6-.6a8 8 0 0 1-1.9 1.1L15 22h-4l-.3-2a8 8 0 0 1-1.9-1.1l-1.6.6-2-3.4 1.4-1a8 8 0 0 1 0-2.2l-1.4-1 2-3.4 1.6.6A8 8 0 0 1 10.7 8L11 6h4l.3 2a8 8 0 0 1 1.9 1.1l1.6-.6 2 3.4-1.4 1a8 8 0 0 1 0 2.1Z" transform="translate(0,-2) scale(1,.98)"/></symbol>
+    <symbol id="diario-shield" viewBox="0 0 24 24"><path d="m12 2 8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4Z"/><path d="m8.5 12 2.5 2.5 4.8-5"/></symbol>
+    <symbol id="diario-school" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7M5 9v12h14V9M9 21v-8h6v8M3 21h18"/></symbol>
+    <symbol id="diario-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></symbol>
+    <symbol id="diario-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 14a6 6 0 0 1 5 6"/></symbol>
+    <symbol id="diario-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="diario-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="diario-chart" viewBox="0 0 24 24"><path d="M4 20V10m5 10V4m5 16v-7m5 7V8"/></symbol>
+    <symbol id="diario-flask" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M7.5 15h9"/></symbol>
+    <symbol id="diario-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="diario-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="diario-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="diario-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v7H6z"/></symbol>
+    <symbol id="diario-save" viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3h1Zm3 0v6h10V3M7 21v-8h10v8"/></symbol>
+    <symbol id="diario-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="diario-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="diario-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v7M14 11v7"/></symbol>
+  </svg>
+
+<header class="dc-header"><div class="dc-heading"><div class="dc-mark">{{ icone('settings') }}</div><div><div class="dc-kicker">DIÁRIO DE CLASSE / GESTÃO ESCOLAR</div><h1>Configurações <span class="dc-beta">EXPERIMENTAL</span></h1><p>Defina os períodos, prazos e regras de lançamento da instituição.</p></div></div><a class="dc-btn dc-btn-outline" href="{{ url_for('diario_beta.index',escola=e,ano=a) }}">Voltar ao diário</a></header>
+<div class="dc-safety">{{ icone('shield') }} Configurações experimentais: não modificam o calendário, as notas ou matrículas oficiais.</div>
+{% if request.args.get('salvo') %}<div class="dc-notice">Configurações salvas.</div>{% endif %}
+<form class="dc-filter dc-config-filter" method="get"><label><span>Escola</span><select name="escola" onchange="this.form.querySelector('[name=ano]').disabled=true;this.form.submit()">{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label><label><span>Ano letivo</span><select name="ano" onchange="this.form.submit()">{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label><button class="dc-btn dc-btn-primary" type="submit">Consultar</button></form>
 {% if e and a %}
-<form method="post" class="diario-panel diario-settings">
- <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
- <div class="diario-settings-heading">{{ icon('calendar') }}<div><h2>Datas dos bimestres</h2><p>Configure o início e o término de cada etapa. As datas não podem se sobrepor.</p></div></div>
- <div class="diario-period-grid">
- {% for n in range(1,5) %}<div class="diario-period-card"><strong>{{ n }}º Bimestre</strong><label>Data de início<input type="date" name="inicio_{{ n }}" value="{{ periodos[n].inicio }}"></label><label>Data de término<input type="date" name="fim_{{ n }}" value="{{ periodos[n].fim }}"></label></div>{% endfor %}
- </div>
- <div class="diario-settings-heading">{{ icon('settings') }}<div><h2>Regras avançadas de lançamento</h2><p>Personalize as validações utilizadas somente neste ambiente de testes.</p></div></div>
- <div class="diario-advanced"><label>Nota máxima experimental<input type="text" inputmode="decimal" name="nota_maxima" value="{{ config.nota_maxima }}" required maxlength="5" pattern="[0-9]+([.,][0-9]{1,2})?"></label><label class="diario-check"><input type="checkbox" name="permitir_justificada" {% if config.permitir_justificada %}checked{% endif %}> Permitir falta justificada</label><label class="diario-check"><input type="checkbox" name="restringir_datas" {% if config.restringir_datas %}checked{% endif %}> Restringir lançamentos aos bimestres configurados</label></div>
- <div class="diario-form-footer"><p>{{ icon('shield') }} Aplicável somente aos registros experimentais desta instituição.</p><button class="diario-button diario-button-primary" type="submit">Salvar configurações</button></div>
+<div class="dc-config-actions"><div><h2>Etapas e prazos</h2><p>Os prazos de lançamento são independentes para notas, conteúdos e frequência.</p></div><a href="{{ url_for('diario_beta.avaliacoes',escola=e,ano=a) }}" class="dc-btn dc-btn-outline">{{ icone('chart') }} Regras de avaliação</a></div>
+<form class="dc-editor dc-settings" method="post"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
+ <div class="dc-periods">{% for n in range(1,5) %}<section class="dc-period"><h3><span>{{ '%02d'|format(n) }}</span> {{ n }}º Bimestre</h3><div class="dc-period-dates"><label>Início<input type="date" name="inicio_{{ n }}" value="{{ periodos[n].inicio }}"></label><label>Término<input type="date" name="fim_{{ n }}" value="{{ periodos[n].fim }}"></label></div><h4>Prazo final para lançamento</h4><div class="dc-deadlines"><label>Notas<input type="date" name="prazo_notas_{{ n }}" value="{{ periodos[n].prazo_notas }}"></label><label>Conteúdos<input type="date" name="prazo_conteudo_{{ n }}" value="{{ periodos[n].prazo_conteudo }}"></label><label>Frequência<input type="date" name="prazo_frequencia_{{ n }}" value="{{ periodos[n].prazo_frequencia }}"></label></div></section>{% endfor %}</div>
+ <div class="dc-config-options"><h2>Regras gerais do diário</h2><div><label>Nota máxima por avaliação<input name="nota_maxima" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" value="{{ config.nota_maxima }}" required></label><label class="dc-checkbox"><input type="checkbox" name="permitir_justificada" {% if config.permitir_justificada %}checked{% endif %}> Permitir faltas justificadas</label><label class="dc-checkbox"><input type="checkbox" name="restringir_datas" {% if config.restringir_datas %}checked{% endif %}> Bloquear registros fora dos bimestres</label></div></div>
+ <div class="dc-footer"><span>{{ icone('shield') }} Os prazos bloqueiam novos lançamentos, mas permitem consulta.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Salvar configurações</button></div>
 </form>
-{% else %}<div class="diario-panel diario-empty"><h2>Nenhum ano letivo disponível</h2><p>Selecione uma instituição com ano letivo cadastrado para começar.</p></div>{% endif %}
-</section>
-{% endblock %}
+{% else %}<div class="dc-editor dc-empty">Selecione uma escola com ano letivo.</div>{% endif %}
+</section>{% endblock %}

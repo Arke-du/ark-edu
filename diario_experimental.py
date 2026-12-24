@@ -3,12 +3,14 @@
 Visibilidade baseada no cargo real e no vínculo de escola/turma/componente do usuário.
 Nenhum caminho deste módulo grava no banco escolar principal.
 """
+import ast
 import json
+import re
 import os
 import secrets
 import sqlite3
 from contextlib import closing
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
 
@@ -46,6 +48,20 @@ def beta():
     c.execute('''CREATE TABLE IF NOT EXISTS periodos (
         escola INTEGER NOT NULL, ano INTEGER NOT NULL, numero INTEGER NOT NULL,
         inicio TEXT, fim TEXT, PRIMARY KEY(escola,ano,numero))''')
+    c.execute('''CREATE TABLE IF NOT EXISTS avaliacao_regras (
+        escola INTEGER NOT NULL, ano INTEGER NOT NULL, turma INTEGER NOT NULL,
+        componente INTEGER NOT NULL, bimestre INTEGER NOT NULL,
+        quantidade INTEGER NOT NULL, formula TEXT NOT NULL,
+        PRIMARY KEY(escola,ano,turma,componente,bimestre))''')
+    c.execute('''CREATE TABLE IF NOT EXISTS avaliacao_notas (
+        escola INTEGER NOT NULL, ano INTEGER NOT NULL, turma INTEGER NOT NULL,
+        componente INTEGER NOT NULL, bimestre INTEGER NOT NULL,
+        aluno INTEGER NOT NULL, avaliacao INTEGER NOT NULL, valor REAL NOT NULL,
+        PRIMARY KEY(escola,ano,turma,componente,bimestre,aluno,avaliacao))''')
+    cols = {r['name'] for r in c.execute('PRAGMA table_info(periodos)')}
+    for col in ('prazo_notas', 'prazo_conteudo', 'prazo_frequencia'):
+        if col not in cols:
+            c.execute(f'ALTER TABLE periodos ADD COLUMN {col} TEXT')
     return c
 
 
@@ -161,9 +177,9 @@ def _config(b, e, a):
     row = b.execute('SELECT dados FROM configuracoes WHERE escola=? AND ano=?', (e, a)).fetchone()
     if row:
         defaults.update(json.loads(row['dados']))
-    periodos = {i: {'inicio': '', 'fim': ''} for i in range(1, 5)}
-    for r in b.execute('SELECT numero,inicio,fim FROM periodos WHERE escola=? AND ano=?', (e, a)):
-        periodos[r['numero']] = {'inicio': r['inicio'] or '', 'fim': r['fim'] or ''}
+    periodos = {i: {'inicio': '', 'fim': '', 'prazo_notas': '', 'prazo_conteudo': '', 'prazo_frequencia': ''} for i in range(1, 5)}
+    for r in b.execute('SELECT * FROM periodos WHERE escola=? AND ano=?', (e, a)):
+        periodos[r['numero']] = {k: (r[k] or '') for k in ('inicio', 'fim', 'prazo_notas', 'prazo_conteudo', 'prazo_frequencia')}
     return defaults, periodos
 
 
@@ -171,20 +187,146 @@ def _validar_data(chave):
     try:
         return date.fromisoformat(chave)
     except (ValueError, TypeError):
-        abort(400)
+        abort(400, 'Data inválida.')
+
+
+def _bimestre_data(periodos, data):
+    for n, p in periodos.items():
+        if p['inicio'] and p['fim'] and _validar_data(p['inicio']) <= data <= _validar_data(p['fim']):
+            return n
+    return None
 
 
 def _intervalo_lancamento(b, e, a, chave, tipo, config, periodos):
-    if not config['restringir_datas']:
-        return
+    # Datas-limite só bloqueiam gravações. A consulta a registros anteriores continua.
     if tipo in ('frequencia', 'conteudo'):
-        d = _validar_data(chave)
-        if not any(p['inicio'] and p['fim'] and date.fromisoformat(p['inicio']) <= d <= date.fromisoformat(p['fim']) for p in periodos.values()):
-            abort(400, 'Data fora dos bimestres configurados para lançamento.')
+        dia = _validar_data(chave.split('@', 1)[0])
+        periodo = _bimestre_data(periodos, dia)
+        if config['restringir_datas'] and periodo is None:
+            abort(400, 'A aula está fora dos bimestres configurados.')
     else:
-        p = periodos[int(chave)]
-        if not p['inicio'] or not p['fim'] or not (date.fromisoformat(p['inicio']) <= date.today() <= date.fromisoformat(p['fim'])):
-            abort(400, 'Bimestre fora do período permitido para lançamento.')
+        periodo = int(chave)
+        p = periodos[periodo]
+        if config['restringir_datas'] and (not p['inicio'] or not p['fim'] or
+            not (_validar_data(p['inicio']) <= date.today() <= _validar_data(p['fim']))):
+            abort(400, 'Bimestre fora do período permitido.')
+    if periodo is not None:
+        prazo = periodos[periodo].get('prazo_' + ('notas' if tipo == 'notas' else tipo))
+        if prazo and date.today() > _validar_data(prazo):
+            abort(403, 'O prazo de lançamento deste bimestre foi encerrado.')
+
+
+def _avaliacao_regra(b, e, a, t, d, bi):
+    r = b.execute('SELECT quantidade,formula FROM avaliacao_regras WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?',
+                  (e, a, t, d, bi)).fetchone()
+    return {'quantidade': r['quantidade'], 'formula': r['formula'], 'personalizada': True} if r else {
+        'quantidade': 1, 'formula': 'N1', 'personalizada': False}
+
+
+_OPERACOES = {ast.Add: lambda x,y:x+y, ast.Sub: lambda x,y:x-y, ast.Mult: lambda x,y:x*y,
+              ast.Div: lambda x,y:x/y}
+
+
+def _formula(formula, quantidade, notas=None):
+    # Calculadora restrita, sem eval, imports ou acesso a objetos.
+    formula = formula.strip().upper()
+    if not formula or len(formula) > 160 or not re.fullmatch(r'[0-9N,().+*/\s\-A-Z]+', formula):
+        raise ValueError('Fórmula inválida. Use N1, N2, operações e MEDIA(...).')
+    arvore = ast.parse(formula, mode='eval')
+    def calc(nodo):
+        if isinstance(nodo, ast.Expression): return calc(nodo.body)
+        if isinstance(nodo, ast.Constant) and type(nodo.value) in (int, float) and abs(nodo.value) <= 100:
+            return float(nodo.value)
+        if isinstance(nodo, ast.Name) and re.fullmatch(r'N[1-8]', nodo.id):
+            n = int(nodo.id[1:])
+            if n > quantidade: raise ValueError('A fórmula utiliza uma nota fora da quantidade configurada.')
+            if notas is None: return 1.0
+            if n not in notas: raise LookupError('Nota pendente')
+            return notas[n]
+        if isinstance(nodo, ast.BinOp) and type(nodo.op) in _OPERACOES:
+            a, b = calc(nodo.left), calc(nodo.right)
+            if isinstance(nodo.op, ast.Div) and b == 0: raise ValueError('Divisão por zero na fórmula.')
+            return _OPERACOES[type(nodo.op)](a, b)
+        if isinstance(nodo, ast.UnaryOp) and isinstance(nodo.op, (ast.USub, ast.UAdd)):
+            return (-1 if isinstance(nodo.op, ast.USub) else 1) * calc(nodo.operand)
+        if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name) and not nodo.keywords and 1 <= len(nodo.args) <= 8:
+            vals = [calc(x) for x in nodo.args]
+            if nodo.func.id == 'MEDIA': return sum(vals) / len(vals)
+            if nodo.func.id == 'MIN': return min(vals)
+            if nodo.func.id == 'MAX': return max(vals)
+        raise ValueError('Fórmula não permitida. Use somente notas, +, -, *, /, MEDIA, MIN e MAX.')
+    try:
+        valor = calc(arvore)
+    except (SyntaxError, OverflowError, ZeroDivisionError, RecursionError) as ex:
+        raise ValueError('Fórmula inválida.') from ex
+    if abs(valor) > 10000:
+        raise ValueError('Resultado fora do limite.')
+    return round(valor + 1e-9, 2)
+
+
+def _aulas_do_quadro(c, e, a, t, d, pessoa):
+    if not _tabela(c, 'horario_grade') or not _tabela(c, 'horario_periodos'):
+        return []
+    query = '''SELECT g.periodo_id,p.dia,p.turno,p.ordem,p.inicio,p.fim,p.tipo,g.professor_id
+        FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id AND p.escola_id=g.escola_id
+        WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? AND p.tipo='aula' AND p.dia BETWEEN 1 AND 5'''
+    args = [e, t, d]
+    if pessoa['cargo'] in PROFESSORES:
+        query += ' AND g.professor_id=?'
+        args.append(pessoa['id'])
+    return [dict(r) for r in c.execute(query + ' ORDER BY p.dia,p.inicio,p.ordem', args)]
+
+
+def _aula_chave(data, periodo_id):
+    return f'{data.isoformat()}@{int(periodo_id)}'
+
+
+def _aula_por_chave(chave, quadro, ano_numero):
+    try:
+        dia_texto, pid_texto = chave.split('@', 1)
+        dia = date.fromisoformat(dia_texto)
+        pid = int(pid_texto)
+    except (ValueError, TypeError):
+        abort(400, 'Escolha uma aula válida do horário semanal.')
+    if dia.year != ano_numero or not any(p['periodo_id'] == pid and p['dia'] == dia.isoweekday() for p in quadro):
+        abort(403, 'Esta aula não pertence ao horário ou vínculo selecionado.')
+    return dia, pid
+
+
+def _agenda_semana(quadro, inicio, ano_numero, b, e, a, t, d):
+    aulas = []
+    for p in quadro:
+        dia = inicio + timedelta(days=p['dia'] - 1)
+        if dia.year != ano_numero: continue
+        chave = _aula_chave(dia, p['periodo_id'])
+        fr = b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
+                       (e, a, t, d, 'frequencia', chave)).fetchone()
+        ct = b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
+                       (e, a, t, d, 'conteudo', chave)).fetchone()
+        presentes = sum(bool(x) for x in json.loads(fr['dados']).values()) if fr else 0
+        conteudo = bool(json.loads(ct['dados']).get('texto', '').strip()) if ct else False
+        aulas.append(dict(p, data=dia.isoformat(), chave=chave, dia_texto=('Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta')[p['dia']-1],
+                          frequencia=presentes, conteudo=conteudo))
+    return sorted(aulas, key=lambda p:(p['data'],p['inicio'],p['periodo_id']))
+
+
+def _historico(b, quadro, e, a, t, d, ano_numero, tipo):
+    if tipo not in ('frequencia', 'conteudo'): return []
+    rows = b.execute('''SELECT chave,dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=?
+       AND tipo=? AND chave LIKE '____-__-__@%' ORDER BY chave DESC LIMIT 200''', (e, a, t, d, tipo)).fetchall()
+    historico = []
+    for r in rows:
+        try:
+            dia, pid = _aula_por_chave(r['chave'], quadro, ano_numero)
+        except Exception:
+            # Registros antigos com períodos removidos não são apresentados a outros usuários.
+            continue
+        dados = json.loads(r['dados'])
+        cont = len([v for v in dados.values() if v]) if tipo=='frequencia' else int(bool(dados.get('texto', '').strip()))
+        historico.append({'chave':r['chave'],'data':dia.strftime('%d/%m/%Y'), 'periodo_id':pid,
+                          'rotulo': next((p['inicio'] for p in quadro if p['periodo_id']==pid),''),
+                          'quantidade':cont, 'resumo':(dados.get('texto', '')[:110] if tipo=='conteudo' else f'{cont} registros')})
+    return historico[:80]
 
 
 @bp.route('/', methods=['GET', 'POST'])
@@ -195,65 +337,136 @@ def index():
     tipo = request.values.get('tipo', 'frequencia')
     if tipo not in TIPOS or (tipo == 'situacao' and pessoa['cargo'] in PROFESSORES):
         abort(403)
-    chave = request.values.get('chave', date.today().isoformat() if tipo in ('frequencia', 'conteudo') else '1')
-    if tipo in ('frequencia', 'conteudo'):
-        _validar_data(chave)
-    elif chave not in ('1', '2', '3', '4'):
-        abort(400)
-    dados, config, periodos, progresso, total = {}, {}, {}, 0, len(ctx['alunos'])
+    with closing(fonte()) as c:
+        r_ano = c.execute('SELECT ano FROM anos_letivos WHERE id=? AND escola_id=?',(a,e)).fetchone() if e and a else None
+        ano_numero = int(r_ano['ano']) if r_ano else date.today().year
+        quadro = _aulas_do_quadro(c,e,a,t,d,pessoa) if all((e,a,t,d)) else []
     with closing(beta()) as b:
-        if e and a:
-            config, periodos = _config(b, e, a)
-        if all((e, a, t, d)):
-            item = b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
-                             (e, a, t, d, tipo, chave)).fetchone()
-            if item:
-                dados = json.loads(item['dados'])
-            if tipo == 'notas':
-                progresso = sum(bool(str(dados.get(str(al['id']), '')).strip()) for al in ctx['alunos'])
-            elif tipo in ('frequencia', 'situacao'):
-                progresso = sum(bool(dados.get(str(al['id']), '')) for al in ctx['alunos'])
-            else:
-                progresso = int(bool(dados.get('texto', '').strip()))
-                total = 1
-    if request.method == 'POST':
-        if not all((e, a, t, d)):
-            abort(400)
-        acao = request.form.get('acao', 'salvar')
-        if acao == 'limpar':
-            if pessoa['cargo'] not in GESTORES or request.form.get('confirmar') != 'LIMPAR':
-                abort(403)
-            with closing(beta()) as b, b:
-                b.execute('DELETE FROM registros WHERE escola=?', (e,))
-        elif acao == 'salvar':
-            with closing(beta()) as b, b:
-                _intervalo_lancamento(b, e, a, chave, tipo, config, periodos)
-                if tipo == 'conteudo':
-                    dados = {'texto': request.form.get('texto', '')[:20000]}
-                else:
-                    dados = {}
-                    for aluno in ctx['alunos']:
-                        v = request.form.get('aluno_' + str(aluno['id']), '').strip()
-                        if tipo == 'frequencia' and (v not in ('', 'P', 'F', 'J') or (v == 'J' and not config['permitir_justificada'])):
-                            abort(400)
-                        if tipo == 'situacao' and v not in ('', 'Cursando', 'Aprovado', 'Reprovado', 'Concluído', 'Transferido'):
-                            abort(400)
-                        if tipo == 'notas' and v:
-                            try:
-                                nota = float(v.replace(',', '.'))
-                                if not 0 <= nota <= float(config['nota_maxima']):
-                                    raise ValueError()
-                            except ValueError:
-                                abort(400, 'Nota fora da escala configurada.')
-                            v = str(nota)
-                        dados[str(aluno['id'])] = v
-                b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
-                          (e, a, t, d, tipo, chave, json.dumps(dados, ensure_ascii=False)))
+        config, periodos = _config(b,e,a) if e and a else ({'nota_maxima':10, 'permitir_justificada':True, 'restringir_datas':False},
+                     {i: {'inicio':'','fim':'','prazo_notas':'','prazo_conteudo':'','prazo_frequencia':''} for i in range(1,5)})
+        regra, notas_mapa, media_mapa, legado = {'quantidade':1,'formula':'N1','personalizada':False}, {}, {}, {}
+        if tipo in ('notas','situacao'):
+            chave = request.values.get('chave', '1')
+            if chave not in ('1','2','3','4'): abort(400)
+            if tipo=='notas' and all((e,a,t,d)):
+                regra = _avaliacao_regra(b,e,a,t,d,int(chave))
+                rows=b.execute('''SELECT aluno,avaliacao,valor FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?''',
+                               (e,a,t,d,int(chave))).fetchall()
+                for r in rows: notas_mapa.setdefault(str(r['aluno']), {})[r['avaliacao']]=r['valor']
+                antigo=b.execute('''SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo='notas' AND chave=?''',
+                                 (e,a,t,d,chave)).fetchone()
+                if antigo:
+                    legado=json.loads(antigo['dados'])
+                    for aid, valor in legado.items():
+                        if aid not in notas_mapa and valor not in ('',None):
+                            try: notas_mapa[aid] = {1:float(valor)}
+                            except ValueError: pass
+                for aid, notas in notas_mapa.items():
+                    try: media_mapa[aid] = _formula(regra['formula'], regra['quantidade'], notas)
+                    except (LookupError,ValueError): media_mapa[aid] = None
         else:
-            abort(400)
-        return redirect(url_for('diario_beta.index', escola=e, ano=a, turma=t, componente=d, tipo=tipo, chave=chave, salvo=1))
+            base = date.today() if date.today().year == ano_numero else date(ano_numero,3,1)
+            sem = request.values.get('semana', base.isoformat())
+            if request.values.get('semana'):
+                base = _validar_data(sem)
+            inicio = _validar_data(sem)
+            if inicio.year != ano_numero: abort(400, 'Selecione uma semana do ano letivo.')
+            inicio -= timedelta(days=inicio.weekday())
+            aulas = _agenda_semana(quadro,inicio,ano_numero,b,e,a,t,d) if all((e,a,t,d)) else []
+            chave = request.values.get('chave')
+            if chave:
+                _aula_por_chave(chave,quadro,ano_numero)
+                # Permite abrir um registro salvo diretamente pelo histórico.
+                data_chave = _validar_data(chave.split('@')[0])
+                if not (inicio <= data_chave < inicio+timedelta(days=7)):
+                    inicio = data_chave - timedelta(days=data_chave.weekday())
+                    aulas = _agenda_semana(quadro,inicio,ano_numero,b,e,a,t,d)
+            else:
+                chave = (next((p['chave'] for p in aulas if p['data'] >= base.isoformat()), None)
+                        or (aulas[0]['chave'] if aulas else ''))
+            selecionada = next((p for p in aulas if p['chave']==chave),None)
+            historico = _historico(b,quadro,e,a,t,d,ano_numero,tipo) if all((e,a,t,d)) else []
+        dados, progresso, total = {},0,len(ctx['alunos'])
+        if all((e,a,t,d)) and chave and (tipo not in ('frequencia','conteudo') or selecionada):
+            r=b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
+                        (e,a,t,d,tipo,chave)).fetchone()
+            dados=json.loads(r['dados']) if r else {}
+        if tipo=='notas':
+            progresso=sum(media_mapa.get(str(al['id'])) is not None for al in ctx['alunos'])
+        elif tipo in ('frequencia','situacao'):
+            progresso=sum(bool(dados.get(str(al['id']),'')) for al in ctx['alunos'])
+        else:
+            progresso=int(bool(dados.get('texto','').strip()))
+            total=1
+    if request.method == 'POST':
+        if not all((e,a,t,d)): abort(400)
+        acao=request.form.get('acao','salvar')
+        if acao == 'limpar':
+            if pessoa['cargo'] not in GESTORES or request.form.get('confirmar') != 'LIMPAR': abort(403)
+            with closing(beta()) as b, b:
+                b.execute('DELETE FROM registros WHERE escola=?',(e,))
+                b.execute('DELETE FROM avaliacao_notas WHERE escola=?',(e,))
+        elif acao=='salvar':
+            if tipo in ('frequencia','conteudo'):
+                if not chave: abort(400, 'Selecione uma aula do quadro de horários.')
+                _aula_por_chave(chave,quadro,ano_numero)
+            with closing(beta()) as b, b:
+                _intervalo_lancamento(b,e,a,chave,tipo,config,periodos)
+                if tipo == 'notas':
+                    for aluno in ctx['alunos']:
+                        aid=int(aluno['id'])
+                        notas={}
+                        for n in range(1, regra['quantidade']+1):
+                            v=request.form.get(f'nota_{aid}_{n}','').strip()
+                            if not v: continue
+                            try: valor=float(v.replace(',','.'))
+                            except ValueError: abort(400,'Valor de nota inválido.')
+                            if not 0<=valor<=float(config['nota_maxima']): abort(400,'Nota fora da escala configurada.')
+                            notas[n]=valor
+                        try: media=_formula(regra['formula'],regra['quantidade'],notas)
+                        except LookupError: media=None
+                        except ValueError as err: abort(400,str(err))
+                        if media is not None and not 0<=media<=float(config['nota_maxima']):
+                            abort(400, 'A fórmula resultou em nota fora da escala.')
+                        b.execute('DELETE FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND aluno=?',
+                                  (e,a,t,d,int(chave),aid))
+                        for n,valor in notas.items():
+                            b.execute('INSERT INTO avaliacao_notas VALUES (?,?,?,?,?,?,?,?)', (e,a,t,d,int(chave),aid,n,valor))
+                else:
+                    if tipo=='conteudo': dados={'texto':request.form.get('texto','')[:20000]}
+                    else:
+                        dados={}
+                        for aluno in ctx['alunos']:
+                            v=request.form.get('aluno_'+str(aluno['id']),'').strip()
+                            if tipo=='frequencia' and (v not in ('','P','F','J') or (v=='J' and not config['permitir_justificada'])):
+                                abort(400)
+                            if tipo=='situacao' and v not in ('','Cursando','Aprovado','Reprovado','Concluído','Transferido'):
+                                abort(400)
+                            dados[str(aluno['id'])]=v
+                    b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
+                              (e,a,t,d,tipo,chave,json.dumps(dados,ensure_ascii=False)))
+        else: abort(400)
+        params=dict(escola=e,ano=a,turma=t,componente=d,tipo=tipo,chave=chave,salvo=1)
+        if tipo in ('conteudo','frequencia'):params['semana']=inicio.isoformat()
+        return redirect(url_for('diario_beta.index', **params))
+    periodo_atual = (_bimestre_data(periodos, _validar_data(chave.split('@')[0]))
+                     if tipo in ('frequencia','conteudo') and chave else int(chave)
+                     if tipo in ('notas','situacao') else None)
+    prazo_tipo = 'notas' if tipo == 'notas' else tipo
+    prazo_atual = (periodos[periodo_atual].get('prazo_'+prazo_tipo) if periodo_atual else '') or ''
+    prazo_encerrado = bool(prazo_atual and date.today() > _validar_data(prazo_atual))
+    contexto_extra = dict(prazo_atual=prazo_atual, prazo_encerrado=prazo_encerrado,
+                          aulas=aulas if tipo in ('frequencia','conteudo') else [],
+                 historico=historico if tipo in ('frequencia','conteudo') else [],
+                 inicio=inicio if tipo in ('frequencia','conteudo') else None,
+                 selecionada=selecionada if tipo in ('frequencia','conteudo') else None,
+                 semana_anterior=(inicio-timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
+                 semana_proxima=(inicio+timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
+                 quadro=quadro, regra=regra, notas_mapa=notas_mapa, media_mapa=media_mapa, legado=legado,
+                 fim_semana=(inicio+timedelta(days=6)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '')
     return render_template('diario_beta.html', **ctx, tipo=tipo, chave=chave, dados=dados,
-                           config=config, periodos=periodos, progresso=progresso, total=total, pessoa=pessoa)
+                           config=config, periodos=periodos, progresso=progresso, total=total, pessoa=pessoa,
+                           **contexto_extra)
 
 
 @bp.route('/configuracoes', methods=['GET', 'POST'])
@@ -289,7 +502,15 @@ def configuracoes():
                     if di > df or (ultimo_fim and di <= ultimo_fim):
                         raise ValueError('Os bimestres precisam ter datas crescentes e sem sobreposição.')
                     ultimo_fim = df
-                novos[n] = (inicio or None, fim or None)
+                prazos=[]
+                for categoria in ('notas','conteudo','frequencia'):
+                    valor=request.form.get(f'prazo_{categoria}_{n}','')
+                    if valor:
+                        limite=_validar_data(valor)
+                        if not inicio or limite < _validar_data(inicio):
+                            raise ValueError('O prazo não pode ser anterior ao início do bimestre.')
+                    prazos.append(valor or None)
+                novos[n] = (inicio or None, fim or None, *prazos)
         except ValueError as err:
             abort(400, str(err))
         cfg = {'nota_maxima': nota_maxima, 'permitir_justificada': request.form.get('permitir_justificada') == 'on',
@@ -298,8 +519,64 @@ def configuracoes():
             abort(400, 'Cadastre pelo menos um bimestre antes de restringir as datas.')
         with closing(beta()) as b, b:
             b.execute('INSERT OR REPLACE INTO configuracoes VALUES (?,?,?)', (e, a, json.dumps(cfg)))
-            for numero, (inicio, fim) in novos.items():
-                b.execute('INSERT OR REPLACE INTO periodos VALUES (?,?,?,?,?)', (e, a, numero, inicio, fim))
+            for numero, (inicio, fim, pnotas, pconteudo, pfreq) in novos.items():
+                b.execute('''INSERT INTO periodos(escola,ano,numero,inicio,fim,prazo_notas,prazo_conteudo,prazo_frequencia)
+                   VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(escola,ano,numero) DO UPDATE SET
+                   inicio=excluded.inicio,fim=excluded.fim,prazo_notas=excluded.prazo_notas,
+                   prazo_conteudo=excluded.prazo_conteudo,prazo_frequencia=excluded.prazo_frequencia''',
+                   (e,a,numero,inicio,fim,pnotas,pconteudo,pfreq))
         return redirect(url_for('diario_beta.configuracoes', escola=e, ano=a, salvo=1))
     return render_template('diario_config.html', escolas=escolas, anos=anos, e=e, a=a,
                            config=cfg, periodos=periodos, pessoa=pessoa)
+
+
+@bp.route('/configuracoes/avaliacoes', methods=['GET','POST'])
+def avaliacoes():
+    pessoa=_usuario()
+    if pessoa['cargo'] not in GESTORES: abort(403)
+    with closing(fonte()) as c:
+        escolas = c.execute('SELECT id,nome_instituicao AS nome FROM escolas WHERE COALESCE(status,1)=1 ORDER BY nome' if pessoa['cargo']=='Administrador Geral' else
+                   'SELECT id,nome_instituicao AS nome FROM escolas WHERE id=?', () if pessoa['cargo']=='Administrador Geral' else (pessoa['escola_id'],)).fetchall()
+        e=_selecionar(escolas,'escola')
+        anos=c.execute('SELECT id,ano AS nome FROM anos_letivos WHERE escola_id=? ORDER BY ano DESC',(e,)).fetchall() if e else []
+        a=_selecionar(anos,'ano')
+        turmas=_turmas_autorizadas(c,e,a,pessoa) if a else []
+        turma_ids={r['id'] for r in turmas}
+        comp_by_turma={int(r['id']):_componentes_autorizados(c,e,int(r['id']),pessoa) for r in turmas}
+        comps=list({int(cmp['id']):dict(cmp) for arr in comp_by_turma.values() for cmp in arr}.values())
+        compat={(t,cmp['id']) for t,arr in comp_by_turma.items() for cmp in arr}
+    if request.method=='POST':
+        try:
+            bi=int(request.form.get('bimestre','1'))
+            quantidade=int(request.form.get('quantidade','2'))
+            if bi not in (1,2,3,4) or not 1<=quantidade<=8: raise ValueError('Confira bimestre e quantidade de notas.')
+            formula=request.form.get('formula','').strip().upper()
+            _formula(formula,quantidade)
+            ts={int(i) for i in request.form.getlist('turmas')}
+            cs={int(i) for i in request.form.getlist('componentes')}
+            if not ts or not cs or not ts.issubset(turma_ids) or not cs.issubset({r['id'] for r in comps}):
+                abort(403, 'Selecione turmas e disciplinas permitidas.')
+            pares={(t,comp) for t in ts for comp in cs}
+            pares=pares.intersection(compat)
+            if not pares: abort(400,'Nenhum vínculo válido entre as turmas e disciplinas selecionadas.')
+        except (ValueError,TypeError) as err:
+            abort(400,str(err))
+        with closing(beta()) as b,b:
+            for t,comp in pares:
+                # Não destruir registros já preenchidos ao reduzir o número de avaliações.
+                previo=b.execute('''SELECT 1 FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND avaliacao>? LIMIT 1''',
+                                 (e,a,t,comp,bi,quantidade)).fetchone()
+                if previo: abort(409,'Há notas registradas em avaliações que seriam removidas. Ajuste a regra primeiro.')
+            for t,comp in pares:
+                b.execute('''INSERT INTO avaliacao_regras VALUES (?,?,?,?,?,?,?)
+                  ON CONFLICT(escola,ano,turma,componente,bimestre) DO UPDATE SET quantidade=excluded.quantidade,formula=excluded.formula''',
+                  (e,a,t,comp,bi,quantidade,formula))
+        return redirect(url_for('diario_beta.avaliacoes',escola=e,ano=a,salvo=1))
+    with closing(beta()) as b:
+        regras=b.execute('''SELECT turma,componente,bimestre,quantidade,formula FROM avaliacao_regras
+                WHERE escola=? AND ano=? ORDER BY bimestre,turma,componente''',(e,a)).fetchall() if e and a else []
+    nomes_t={r['id']:r['nome'] for r in turmas}
+    nomes_c={r['id']:r['nome'] for r in comps}
+    configuradas=[dict(r,turma_nome=nomes_t.get(r['turma'],'(outro vínculo)'),componente_nome=nomes_c.get(r['componente'],'(outro vínculo)')) for r in regras if (r['turma'],r['componente']) in compat]
+    return render_template('diario_avaliacoes.html',pessoa=pessoa,escolas=escolas,anos=anos,e=e,a=a,
+                           turmas=turmas,comps=comps,regras=configuradas)
