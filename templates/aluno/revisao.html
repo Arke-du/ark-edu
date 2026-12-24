@@ -33,8 +33,12 @@
  {% for questao in questoes %}
  <section class="aluno-card aluno-revisao-item">
   <h3>Questão {{ '%02d'|format(questao.numero) }}</h3>
-  <p style="white-space:pre-wrap;line-height:1.7;color:#334155;margin-top:0">{{ questao.enunciado }}</p>
-  {% if questao.imagem %}<img class="aluno-imagem" src="{{ upload_url(questao.imagem) }}" alt="Imagem da questão">{% endif %}
+  {% if questao.enunciado_html %}
+   <div class="aluno-enunciado aluno-enunciado-rico">{{ questao.enunciado_html|safe }}</div>
+  {% else %}
+   <p style="white-space:pre-wrap;line-height:1.7;color:#334155;margin-top:0">{{ questao.enunciado }}</p>
+  {% endif %}
+  {% if questao.imagem %}<img class="aluno-imagem" src="{{ upload_url(questao.imagem) }}" alt="Imagem da questão" loading="lazy">{% endif %}
   {% if questao.discursiva %}
    <strong style="color:#123b72;font-size:13px">Sua resposta</strong>
    <div class="aluno-resposta-discursiva">{{ questao.marcada or ('Resposta manuscrita registrada na avaliação impressa.' if questao.manuscrita else 'Nenhuma resposta registrada.') }}</div>
@@ -47,7 +51,7 @@
     {% for alternativa in questao.alternativas %}
      <div class="aluno-resposta-alternativa {% if prova.resultado_liberado and alternativa.letra in questao.corretas %}correta{% elif questao.marcada==alternativa.letra and prova.resultado_liberado and questao.acertou is sameas false %}incorreta{% elif questao.marcada==alternativa.letra %}marcada{% endif %}">
       <span class="aluno-resposta-letra">{{ alternativa.letra }}</span><span style="flex:1">{{ alternativa.texto }}
-       {% if alternativa.imagem %}<img class="aluno-imagem" src="{{ upload_url(alternativa.imagem) }}" alt="Imagem da alternativa {{ alternativa.letra }}">{% endif %}
+       {% if alternativa.imagem %}<img class="aluno-imagem" src="{{ upload_url(alternativa.imagem) }}" alt="Imagem da alternativa {{ alternativa.letra }}" loading="lazy">{% endif %}
        {% if questao.marcada==alternativa.letra %}<small style="display:block;font-weight:800;margin-top:5px">Sua escolha</small>{% endif %}
        {% if prova.resultado_liberado and alternativa.letra in questao.corretas %}<small style="display:block;color:#087b55;font-weight:800;margin-top:5px">Alternativa correta</small>{% endif %}
       </span>

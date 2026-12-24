@@ -8,12 +8,105 @@ import sqlite3
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
+from html import escape as escape_html
+from html.parser import HTMLParser
 from flask import (request, session, redirect, url_for, render_template,
                    flash, abort, jsonify)
 from werkzeug.security import generate_password_hash
 import re
 
 FUSO = ZoneInfo('America/Araguaina')
+
+
+class _SanitizadorEnunciadoAluno(HTMLParser):
+    """Exibe somente HTML seguro das questões, inclusive figuras do editor.
+
+    A tela pública para estudantes não deve renderizar eventos, scripts,
+    iframes ou estilos arbitrários que possam existir nos registros antigos.
+    """
+    TAGS = frozenset({
+        "p", "div", "span", "br", "strong", "b", "em", "i", "u", "s",
+        "ul", "ol", "li", "figure", "figcaption", "img", "sub", "sup",
+        "table", "thead", "tbody", "tr", "th", "td", "blockquote",
+        "h1", "h2", "h3", "h4", "h5", "h6", "a", "hr"
+    })
+    VAZIAS = frozenset({"br", "img", "hr"})
+    REMOVER_CONTEUDO = frozenset({"script", "style", "iframe", "object", "embed", "svg", "math"})
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.partes = []
+        self.bloqueados = 0
+
+    @staticmethod
+    def _url_segura(url, imagem=False):
+        url = (url or "").strip().replace("\\", "/")
+        if not url or any(ord(c) < 32 for c in url):
+            return ""
+        if imagem and re.match(r"^data:image/(?:png|jpe?g|webp|gif);base64,[a-zA-Z0-9+/=]+$", url, re.I):
+            return url if len(url) <= 12_000_000 else ""
+        if url.startswith("//"):
+            return ""
+        partes = urlsplit(url)
+        if partes.scheme:
+            return url if partes.scheme.lower() == "https" and partes.netloc else ""
+        if url.startswith("/static/uploads/"):
+            return "/uploads/" + url[len("/static/uploads/"):]
+        if url.startswith("static/uploads/"):
+            return "/uploads/" + url[len("static/uploads/"):]
+        if url.startswith("uploads/"):
+            return "/uploads/" + url[len("uploads/"):]
+        if url.startswith("/"):
+            return url
+        return ""  # Não permitir URLs relativas imprevisíveis ou esquemas executáveis.
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if tag in self.REMOVER_CONTEUDO:
+            self.bloqueados += 1
+            return
+        if self.bloqueados or tag not in self.TAGS:
+            return
+        atributos = dict(attrs)
+        seguros = []
+        if tag == "img":
+            src = self._url_segura(atributos.get("src"), imagem=True)
+            if not src:
+                return
+            seguros.append('src="' + escape_html(src, quote=True) + '"')
+            seguros.append('alt="' + escape_html(atributos.get("alt") or "Imagem do enunciado", quote=True) + '"')
+            seguros.append('loading="lazy"')
+        elif tag == "a":
+            url = self._url_segura(atributos.get("href"))
+            if url:
+                seguros.append('href="' + escape_html(url, quote=True) + '"')
+                seguros.append('rel="noopener noreferrer"')
+        self.partes.append("<" + tag + (" " + " ".join(seguros) if seguros else "") + ">")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if tag in self.REMOVER_CONTEUDO:
+            self.bloqueados = max(0, self.bloqueados - 1)
+            return
+        if not self.bloqueados and tag in self.TAGS and tag not in self.VAZIAS:
+            self.partes.append("</" + tag + ">")
+
+    def handle_data(self, data):
+        if not self.bloqueados:
+            self.partes.append(escape_html(data))
+
+
+def preparar_enunciado_html_aluno(valor):
+    """Preserva figuras e formatação da questão sem permitir JavaScript no HTML."""
+    if not valor:
+        return ""
+    parser = _SanitizadorEnunciadoAluno()
+    parser.feed(str(valor))
+    parser.close()
+    return "".join(parser.partes)
 
 
 def salvar_acesso(cursor, aluno_id, login, senha, ativo=True):
@@ -308,6 +401,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         questoes = questoes_aplicacao(db.cursor(),prova['id'],prova['modelo'])
         return [{
             'id':q['id'], 'numero':n, 'enunciado':q['enunciado'],
+            'enunciado_html':preparar_enunciado_html_aluno(q.get('enunciado_html')),
             'imagem':q.get('imagem') or '', 'peso':float(q.get('peso') or 0),
             'discursiva':tipo_discursivo(q.get('tipo_questao')),
             'alternativas':q.get('alternativas',[]),
@@ -426,6 +520,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
                     if marcada is None:
                         marcada=resposta_disc.get('texto_resposta','') if aberta else resposta_obj.get('resposta','')
                     item={'numero':numero, 'enunciado':q.get('enunciado') or '',
+                          'enunciado_html':preparar_enunciado_html_aluno(q.get('enunciado_html')),
                           'imagem':q.get('imagem') or '', 'alternativas':q.get('alternativas') or [],
                           'discursiva':aberta, 'marcada':marcada or '',
                           'manuscrita':bool(resposta_disc.get('imagem_resposta')),

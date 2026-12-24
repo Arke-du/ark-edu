@@ -285,3 +285,49 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) {
   #alunoSidebar.sidebar { transition: none; }
 }
+
+
+/* ARKEDUS MOBILE IMAGE FIX V3: enunciado_html e imagens em dispositivos móveis */
+.aluno-enunciado-rico {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  color: #334155;
+  line-height: 1.7;
+}
+.aluno-enunciado-rico p { margin: 0 0 12px; white-space: normal; }
+.aluno-enunciado-rico figure { margin: 12px auto 18px; max-width: 100%; width: auto !important; height: auto !important; }
+.aluno-enunciado-rico img,
+.aluno-revisao-item .aluno-imagem,
+.aluno-prova-coluna .aluno-imagem,
+.aluno-resposta-alternativa img,
+.aluno-alternativa img {
+  display: block;
+  width: auto;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 350px;
+  object-fit: contain;
+  margin: 10px 0;
+}
+.aluno-enunciado-rico figure img { margin-left:auto; margin-right:auto; }
+.aluno-resposta-alternativa img, .aluno-alternativa img { max-height: 220px; }
+.aluno-imagem-indisponivel {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  margin: 8px 0;
+  border: 1px dashed #d1dbe7;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+@media (max-width: 670px) {
+  .aluno-enunciado-rico img, .aluno-revisao-item .aluno-imagem,
+  .aluno-prova-coluna .aluno-imagem { max-width: 100%; }
+  .aluno-resposta-alternativa img, .aluno-alternativa img { max-height: 180px; }
+}

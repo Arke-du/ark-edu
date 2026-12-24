@@ -57,9 +57,12 @@ function exibir(){
  const q=questoes[atual],r=respostas[q.id];
  $('questaoNumero').textContent='QUESTÃO '+String(atual+1).padStart(2,'0');
  $('questaoPeso').textContent=q.peso?'Valor: '+q.peso.toLocaleString('pt-BR')+' ponto(s)':'';
- $('questaoEnunciado').textContent=q.enunciado||'';
+ const enunciado=$('questaoEnunciado');
+ enunciado.classList.toggle('aluno-enunciado-rico',Boolean(q.enunciado_html));
+ if(q.enunciado_html){enunciado.innerHTML=q.enunciado_html;}
+ else{enunciado.textContent=q.enunciado||'';}
  const cont=$('questaoImagem');cont.replaceChildren();
- if(q.imagem){const img=document.createElement('img');img.src=imagemUrl(q.imagem);img.alt='Imagem da questão';img.className='aluno-imagem';cont.append(img);}
+ if(q.imagem){const img=document.createElement('img');img.src=imagemUrl(q.imagem);img.alt='Imagem da questão';img.className='aluno-imagem';img.loading='lazy';cont.append(img);}
  const op=$('questaoAlternativas');op.replaceChildren();
  if(q.discursiva){const area=document.createElement('textarea');area.id='respostaEscrita';area.className='aluno-texto-resposta';area.maxLength=10000;area.placeholder='Escreva sua resposta aqui...';area.value=r.resposta;area.addEventListener('input',()=>{r.resposta=area.value;atualizarMapa();agendarSalvar();});op.append(area);}
  else {q.alternativas.forEach(a=>{
@@ -67,7 +70,7 @@ function exibir(){
   const radio=document.createElement('input');radio.type='radio';radio.name='alternativaQuestao';radio.value=a.letra;radio.checked=r.resposta===a.letra;
   const letra=document.createElement('span');letra.className='aluno-letra';letra.textContent=a.letra;
   const conteudo=document.createElement('span');conteudo.textContent=a.texto||'';
-  if(a.imagem){const img=document.createElement('img');img.src=imagemUrl(a.imagem);img.alt='Imagem da alternativa '+a.letra;conteudo.append(img);}
+  if(a.imagem){const img=document.createElement('img');img.src=imagemUrl(a.imagem);img.alt='Imagem da alternativa '+a.letra;img.loading='lazy';conteudo.append(img);}
   rotulo.append(radio,letra,conteudo);
   radio.addEventListener('change',()=>{r.resposta=a.letra;exibir();enfileirar(q);});
   op.append(rotulo);
