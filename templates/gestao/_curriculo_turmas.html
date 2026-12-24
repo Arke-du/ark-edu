@@ -1,0 +1,42 @@
+{# Formulário comum ao cadastro e à edição. Recebe turmas_curriculo e componentes_salvos. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/instituicao_curriculo.css') }}">
+{% if modo_curriculo == 'novo' %}
+<section class="card form-card ark-curriculo-card" id="ark-turmas-iniciais">
+  <div class="ark-ct-topo">
+    <div>
+      <span class="ark-ct-etiqueta">Cadastro de instituição</span>
+      <h2>Turmas iniciais <span class="ark-ct-opcional">Opcional</span></h2>
+      <p>Cadastre as turmas que já deseja vincular aos componentes curriculares. Você poderá adicionar outras turmas depois.</p>
+    </div>
+    <button type="button" class="ark-ct-btn" id="ark-adicionar-turma">+ Adicionar turma</button>
+  </div>
+  <div id="ark-lista-turmas-iniciais" class="ark-ct-turmas-iniciais"></div>
+  <p id="ark-turmas-vazias" class="ark-ct-nota">Nenhuma turma criada nesta etapa. É possível cadastrar a instituição sem turmas.</p>
+  <input type="hidden" name="turmas_iniciais_json" id="ark-turmas-json" value="[]">
+</section>
+{% endif %}
+<section class="card form-card ark-curriculo-card" id="ark-config-curriculo">
+  <div class="ark-ct-topo">
+    <div>
+      <span class="ark-ct-etiqueta">Organização pedagógica</span>
+      <h2>Carga horária e turmas dos componentes</h2>
+      <p>Defina a quantidade de <strong>aulas semanais</strong> e, se desejar, as horas anuais de cada componente. Selecione em quais turmas cada componente é oferecido.</p>
+    </div>
+  </div>
+  <div class="ark-ct-legenda">
+    <span><strong>Semanal:</strong> número de aulas por semana (0 a 40)</span>
+    <span><strong>Anual:</strong> total de horas do ano (0 a 5000)</span>
+  </div>
+  <div id="ark-lista-curriculo"></div>
+  <p class="ark-ct-nota" id="ark-sem-componentes">Selecione uma etapa e os componentes acima para configurar a carga horária.</p>
+  {% if modo_curriculo == 'edicao' %}
+  <p class="ark-ct-nota">São exibidas somente as turmas do ano letivo ativo. Para vincular uma turma que ainda não existe, cadastre-a primeiro no menu <strong>Turmas</strong>.</p>
+  {% endif %}
+  <input type="hidden" name="curriculo_configuracoes" id="ark-curriculo-json" value="[]">
+</section>
+<script>
+window.ARKEDUS_CURRICULO_DADOS = {{ {'modo': modo_curriculo,
+  'turmas': turmas_curriculo|default([]),
+  'componentes': componentes_salvos|default([])} | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/instituicao_curriculo.js') }}" defer></script>

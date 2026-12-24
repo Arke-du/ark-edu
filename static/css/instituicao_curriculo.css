@@ -1,0 +1,36 @@
+/* ArkEdus • Currículo / cargas / turmas — criação e edição */
+.ark-curriculo-card { margin-top: 24px; }
+.ark-ct-topo { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.ark-ct-topo h2 { margin: 5px 0 7px; color: #0d3058; font-size: 1.35rem; }
+.ark-ct-topo p { color: #607286; margin: 0 0 10px; line-height: 1.5; }
+.ark-ct-etiqueta { display: inline-flex; color: #00869e; background: #e1f7fa; padding: 5px 11px; border-radius: 18px; font-weight: 800; font-size: .76rem; }
+.ark-ct-opcional { font-size: .68em; color:#708098; font-weight:600; }
+.ark-ct-btn { border:0; padding: 11px 18px; background: #0c325c; color:white; border-radius: 11px; font:inherit; font-weight:750; cursor:pointer; }
+.ark-ct-btn:hover { background:#09507d; }
+.ark-ct-btn-sec { background:#e7f8fa; color:#08788b; border:1px solid #9fdcde; }
+.ark-ct-legenda { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 18px; }
+.ark-ct-legenda span { background:#eef6fa; color:#284969; padding:9px 13px; border-radius:12px; font-size: .89rem; }
+.ark-ct-nota { margin-top:12px; color:#647890; font-size:.88rem; line-height:1.5; }
+.ark-ct-grupo { padding: 16px 0 6px; border-top:1px solid #e1eaf1; }
+.ark-ct-grupo h3 { color:#103659; font-size:1.08rem; margin:0 0 12px; }
+.ark-ct-item { display:grid; grid-template-columns:minmax(155px, 1.5fr) minmax(100px,.65fr) minmax(105px,.75fr) minmax(175px,1.2fr); align-items:start; gap:12px; margin:0 0 10px; padding:14px 16px; border:1px solid #d8e6ee; border-radius:15px; background:#fcfeff; }
+.ark-ct-item-nome { font-weight:800; color:#17334d; align-self:center; overflow-wrap:anywhere; }
+.ark-ct-campo { display:flex; flex-direction:column; gap:5px; }
+.ark-ct-campo label { font-size:.8rem; color:#415d70; font-weight:700; }
+.ark-ct-campo input,.ark-ct-campo select { box-sizing:border-box; width:100%; min-height:40px; font:inherit; border:1px solid #cddbe6; border-radius:9px; padding:8px 10px; background:white; color:#17334d; }
+.ark-ct-campo input:focus,.ark-ct-campo select:focus { outline:2px solid #29b9c3; outline-offset:1px; }
+.ark-ct-dropdown { border:1px solid #cddbe6; border-radius:10px; background:white; min-width:0; }
+.ark-ct-dropdown summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px; color:#0b4464; font-size:.88rem; font-weight:700; }
+.ark-ct-dropdown summary::after { content:'⌄'; color:#087c99; font-size:1.2rem; }
+.ark-ct-dropdown[open] summary { border-bottom:1px solid #e3edf1; }
+.ark-ct-dropdown summary::-webkit-details-marker { display:none; }
+.ark-ct-links { padding:10px; max-height:200px; overflow:auto; display:grid; gap:8px; }
+.ark-ct-links label { display:flex; align-items:center; gap:9px; font-size:.83rem; color:#284969; cursor:pointer; }
+.ark-ct-links label input { width:17px; height:17px; flex-shrink:0; accent-color:#009bae; }
+.ark-ct-links .ark-ct-select-all { border-bottom:1px solid #d7e5ed; padding-bottom:8px; font-weight:750; }
+.ark-ct-sem-turma { color:#647890; font-size:.8rem; margin:0; }
+.ark-ct-turmas-iniciais { display:grid; gap:10px; }
+.ark-ct-turma-nova { display:grid; grid-template-columns:1.2fr .85fr 1.5fr .8fr auto; gap:10px; padding:14px; align-items:end; background:#f6fbfc; border:1px solid #cae8ec; border-radius:14px; }
+.ark-ct-remover { border:1px solid #f0c2c4; background:#fff2f2; color:#a62c32; min-height:40px; border-radius:9px; padding:8px 12px; font-weight:800; cursor:pointer; }
+@media(max-width:1100px) { .ark-ct-item { grid-template-columns:1fr 1fr; } .ark-ct-item-nome { grid-column:1 / -1; } .ark-ct-turma-nova { grid-template-columns: 1fr 1fr; } }
+@media(max-width:650px) { .ark-ct-item { grid-template-columns:1fr; } .ark-ct-item-nome { grid-column:auto; } .ark-ct-turma-nova { grid-template-columns:1fr; } .ark-ct-topo h2 { font-size:1.18rem; } .ark-ct-btn { width:100%; } }

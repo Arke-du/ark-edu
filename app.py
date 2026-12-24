@@ -1188,6 +1188,12 @@ def cargo_permitido(cargos_permitidos):
         return bool(equivalentes.intersection(set(cargos_permitidos)))
     return False
 
+from curriculo_instituicoes import (
+    preparar_schema_curriculo, ler_payload as ler_configuracao_curricular,
+    ler_turmas_iniciais, criar_turmas_iniciais, salvar_componentes,
+    ler_turmas_para_edicao, ler_componentes_para_edicao,
+)
+
 def criar_tabelas():
     banco = conectar_banco()
     cursor = banco.cursor()
@@ -2638,6 +2644,9 @@ def criar_tabelas():
         "ativo",
         "INTEGER DEFAULT 1"
     )
+
+    # Expande o cadastro curricular com cargas horárias e vínculos de turmas.
+    preparar_schema_curriculo(cursor)
 
     cursor.execute("PRAGMA table_info(turmas)")
     colunas_turmas = {linha[1] for linha in cursor.fetchall()}
@@ -15958,11 +15967,6 @@ def nova_instituicao():
     if not cargo_permitido(["Administrador Geral"]):
         return redirect("/login")
 
-    if request.method == "POST":
-
-        print("FORMULÁRIO RECEBIDO:")
-        print(request.form.to_dict(flat=False))
-
     if not cargo_permitido(["Administrador Geral"]):
         return redirect("/login")
 
@@ -16328,6 +16332,18 @@ def nova_instituicao():
                 "gestao/nova_instituicao.html"
             )
 
+        # Configuração opcional de carga horária e turmas iniciais.
+        try:
+            configuracoes_curriculares = ler_configuracao_curricular(
+                request.form.get("curriculo_configuracoes"), componentes_processados
+            )
+            turmas_iniciais = ler_turmas_iniciais(
+                request.form.get("turmas_iniciais_json"), etapas
+            )
+        except ValueError as erro:
+            flash(str(erro), "erro")
+            return render_template("gestao/nova_instituicao.html")
+
         # =====================================================
         # LOGO
         # =====================================================
@@ -16505,34 +16521,22 @@ def nova_instituicao():
             # -------------------------------------------------
             # Cria e ativa o primeiro ano letivo oficial
             # -------------------------------------------------
-            sincronizar_ano_letivo_instituicao(
+            ano_letivo_id = sincronizar_ano_letivo_instituicao(
                 cursor,
                 escola_id,
                 ano_letivo,
                 tornar_ativo=True
             )
 
-            # -------------------------------------------------
-            # Salva os componentes curriculares da instituição
-            # -------------------------------------------------
-
-            for componente in componentes_processados:
-
-                cursor.execute("""
-                    INSERT INTO componentes_curriculares (
-                        escola_id,
-                        etapa_ensino,
-                        nome,
-                        tipo,
-                        ativo
-                    )
-                    VALUES (?, ?, ?, ?, 1)
-                """, (
-                    escola_id,
-                    componente["etapa"],
-                    componente["nome"],
-                    componente["tipo"]
-                ))
+            # Primeiro criamos as turmas opcionais; depois gravamos os vínculos.
+            turmas_criadas = criar_turmas_iniciais(
+                cursor, escola_id, ano_letivo, ano_letivo_id, turmas_iniciais
+            )
+            salvar_componentes(
+                cursor, escola_id, componentes_processados,
+                configuracoes=configuracoes_curriculares,
+                novos_ids=turmas_criadas,
+            )
 
             # -------------------------------------------------
             # Cria o administrador da instituição
@@ -19433,6 +19437,7 @@ def garantir_schema_persistente_critico():
                 UNIQUE (professor_id, turma_id, componente_id)
             )
         """)
+        preparar_schema_curriculo(cursor)
         banco.commit()
         print("[ARK EDUS] Schema persistente crítico verificado sem apagar dados.")
     finally:
@@ -19603,6 +19608,14 @@ def editar_instituicao(id):
                 flash("Não foi possível identificar os componentes curriculares selecionados.", "erro")
                 return redirect(f"/gestao/instituicoes/editar/{id}")
 
+            try:
+                configuracoes_curriculares = ler_configuracao_curricular(
+                    request.form.get("curriculo_configuracoes"), componentes_processados
+                )
+            except ValueError as erro:
+                flash(str(erro), "erro")
+                return redirect(f"/gestao/instituicoes/editar/{id}")
+
             modalidade_ensino = ", ".join(modalidades)
             etapas_ensino = ", ".join(etapas)
 
@@ -19672,27 +19685,11 @@ def editar_instituicao(id):
                 tornar_ativo=True
             )
 
-            cursor.execute("""
-                DELETE FROM componentes_curriculares
-                WHERE escola_id = ?
-            """, (id,))
-
-            for componente in componentes_processados:
-                cursor.execute("""
-                    INSERT INTO componentes_curriculares (
-                        escola_id,
-                        etapa_ensino,
-                        nome,
-                        tipo,
-                        ativo
-                    )
-                    VALUES (?, ?, ?, ?, 1)
-                """, (
-                    id,
-                    componente["etapa"],
-                    componente["nome"],
-                    componente["tipo"]
-                ))
+            # Mantém IDs antigos e vínculos de professores: não usa DELETE físico.
+            salvar_componentes(
+                cursor, id, componentes_processados,
+                configuracoes=configuracoes_curriculares,
+            )
 
             if administrador:
                 if admin_senha:
@@ -19780,33 +19777,8 @@ def editar_instituicao(id):
             if item.strip()
         ]
 
-        cursor.execute("""
-            SELECT
-                id,
-                escola_id,
-                etapa_ensino,
-                nome,
-                tipo,
-                ativo
-            FROM componentes_curriculares
-            WHERE escola_id = ?
-              AND ativo = 1
-            ORDER BY etapa_ensino, nome
-        """, (id,))
-
-        componentes_banco = cursor.fetchall()
-
-        componentes_salvos = [
-            {
-                "id": componente["id"],
-                "escola_id": componente["escola_id"],
-                "etapa": componente["etapa_ensino"],
-                "nome": componente["nome"],
-                "tipo": componente["tipo"] or "padrao",
-                "ativo": componente["ativo"]
-            }
-            for componente in componentes_banco
-        ]
+        componentes_salvos = ler_componentes_para_edicao(cursor, id)
+        turmas_curriculo = ler_turmas_para_edicao(cursor, id)
 
         return render_template(
             "gestao/editar_instituicao.html",
@@ -19814,7 +19786,8 @@ def editar_instituicao(id):
             administrador=administrador,
             modalidades_marcadas=modalidades_marcadas,
             etapas_marcadas=etapas_marcadas,
-            componentes_salvos=componentes_salvos
+            componentes_salvos=componentes_salvos,
+            turmas_curriculo=turmas_curriculo
         )
 
     except sqlite3.IntegrityError as erro:
