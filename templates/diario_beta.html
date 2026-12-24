@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v23.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v24.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root">
@@ -45,42 +45,75 @@
  <a class="dc-tab {% if tipo==k %}active{% endif %}" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=k) }}">{{ icone(ico) }} {{ n }}</a>
  {% endif %}{% endfor %}
 </nav>
-{% if tipo in ['frequencia','conteudo'] %}
-<div class="dc-workspace">
- <aside class="dc-rail">
-  <div class="dc-rail-head"><div><h2>Aulas da semana</h2><p>Geradas a partir da grade da turma</p></div><span class="dc-count">{{ aulas|length }}</span></div>
-  <div class="dc-week"><a aria-label="Semana anterior" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=semana_anterior) }}">‹</a><span>{% if inicio %}{{ inicio.strftime('%d/%m') }} – {{ fim_semana }}{% endif %}</span><a aria-label="Próxima semana" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=semana_proxima) }}">›</a></div>
-  <form method="get" class="dc-goto"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}"><input type="hidden" name="turma" value="{{ t }}"><input type="hidden" name="componente" value="{{ d }}"><input type="hidden" name="tipo" value="{{ tipo }}"><label for="dc-week-date">Ir para uma semana</label><div><input id="dc-week-date" name="semana" type="date" value="{{ inicio.isoformat() if inicio else '' }}"><button class="dc-btn dc-btn-outline" type="submit">Ir</button></div></form>
-  <div class="dc-lesson-list">
-   {% for aula in aulas %}<a href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=inicio.isoformat(),chave=aula.chave) }}" class="dc-lesson {% if aula.chave==chave %}selected{% endif %}">
-    <div class="dc-datebox"><strong>{{ aula.data[8:10] }}</strong><small>{{ aula.data[5:7] }}</small></div><div class="dc-lesson-name"><strong>{{ aula.dia_texto }} · {{ aula.inicio }}–{{ aula.fim }}</strong><span>{{ aula.turno }} · {{ aula.ordem }}º período</span></div><span class="dc-lesson-status {% if (tipo=='conteudo' and aula.conteudo) or (tipo=='frequencia' and aula.frequencia) %}done{% endif %}">{{ icone('check' if (tipo=='conteudo' and aula.conteudo) or (tipo=='frequencia' and aula.frequencia) else 'clock') }}</span>
-   </a>{% else %}<div class="dc-no-lessons">{{ icone('calendar') }}<strong>Nenhuma aula nesta semana</strong><p>Confira a distribuição de horários da turma ou navegue para outra semana.</p></div>{% endfor %}
-  </div>
-  <div class="dc-history"><h3>Histórico de lançamentos</h3><p>Registros já preenchidos</p><div class="dc-history-list">
-   {% for h in historico %}<a href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=h.chave[0:10],chave=h.chave) }}"><span>{{ h.data }} · {{ h.rotulo }}</span><strong>{{ h.resumo if tipo=='conteudo' else h.quantidade|string+' estudantes' }}</strong></a>
-   {% else %}<p class="dc-history-empty">Nenhum lançamento salvo ainda.</p>{% endfor %}
-  </div></div>
- </aside>
- <div class="dc-editor">
-  {% if selecionada %}
-  <div class="dc-editor-head"><div><div class="dc-overline">AULA SELECIONADA</div><h2>{{ 'Frequência' if tipo=='frequencia' else 'Conteúdo ministrado' }}</h2><p>{{ selecionada.dia_texto }}, {{ selecionada.data[8:10] }}/{{ selecionada.data[5:7] }}/{{ selecionada.data[0:4] }} · {{ selecionada.inicio }} às {{ selecionada.fim }} · {{ selecionada.turno }}</p></div><div class="dc-deadline-box"><span class="dc-pill">{{ (100*progresso/total)|round|int if total else 0 }}% preenchido</span>{% if prazo_atual %}<span class="dc-deadline {% if prazo_encerrado %}expired{% endif %}">{{ 'Prazo encerrado' if prazo_encerrado else 'Prazo até' }} {{ prazo_atual[8:10] }}/{{ prazo_atual[5:7] }}/{{ prazo_atual[0:4] }}</span>{% endif %}</div></div>
-  <form method="post" id="dc-register">
-   <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="semana" value="{{ inicio.isoformat() }}">
-   {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-   {% if tipo=='conteudo' %}
-   <div class="dc-form-section"><label for="dc-texto">O que foi trabalhado nesta aula?</label><textarea id="dc-texto" name="texto" rows="8" maxlength="20000" placeholder="Digite o conteúdo, metodologia, atividades ou habilidades trabalhadas...">{{ dados.get('texto','') }}</textarea><p>O lançamento fica associado a esta data e ao período do horário da turma.</p></div>
-   {% else %}
-   <div class="dc-table-toolbar"><label class="dc-search">{{ icone('search') }}<input id="dc-search-student" type="search" placeholder="Localizar estudante"></label><button type="button" id="dc-all-present" class="dc-btn dc-btn-outline">{{ icone('check') }} Todos presentes</button></div>
-   <div class="dc-table-wrap"><table class="dc-table"><thead><tr><th>Nº</th><th>Estudante</th><th>Frequência</th><th>Registro</th></tr></thead><tbody>
-   {% for aluno in alunos %}{% set valor=dados.get(aluno.id|string,'') %}
-   <tr data-student="{{ aluno.nome|lower }}"><td class="dc-num">{{ '%02d'|format(loop.index) }}</td><td class="dc-student">{{ aluno.nome }}</td><td><select class="dc-presence" name="aluno_{{ aluno.id }}"><option value="">Não lançada</option>{% for v,texto in [('P','Presente'),('F','Falta'),('J','Justificada')] %}{% if v!='J' or config.permitir_justificada %}<option value="{{ v }}" {% if valor==v %}selected{% endif %}>{{ texto }}</option>{% endif %}{% endfor %}</select></td><td><span class="dc-row-state {% if valor %}ok{% endif %}">{{ 'Registrado' if valor else 'Pendente' }}</span></td></tr>
-   {% else %}<tr><td colspan="4">Nenhum aluno nesta turma.</td></tr>{% endfor %}
-   </tbody></table></div>
-   {% endif %}
-   <div class="dc-footer"><span>{{ icone('shield') }} Somente no diário experimental</span><button class="dc-btn dc-btn-primary" type="submit" {% if prazo_encerrado %}disabled title="Prazo de lançamento encerrado"{% endif %}>{{ icone('save') }} Salvar {{ 'frequência' if tipo=='frequencia' else 'conteúdo' }}</button></div>
-  </form>
-  {% else %}<div class="dc-empty">{{ icone('calendar') }}<h2>Escolha uma aula da grade semanal</h2><p>Os registros são vinculados às aulas distribuídas no planejador. Não há lançamento livre fora do horário.</p></div>{% endif %}
+{% if tipo == 'frequencia' %}
+<section class="dc-attend-pane" aria-label="Frequência por datas">
+ <header class="dc-matrix-head">
+  <div><div class="dc-overline">FREQUÊNCIA ESCOLAR · VISUALIZAÇÃO CONTÍNUA</div><h2>Frequência por aula e data</h2><p>Os dias e os períodos são gerados automaticamente a partir da grade da turma. Clique nas células para marcar a frequência.</p></div>
+  <div class="dc-period-nav"><a class="dc-icon-button" title="3 semanas anteriores" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=periodo_anterior) }}">‹</a><span>{{ inicio.strftime('%d/%m/%Y') }} — {{ fim_periodo }}</span><a class="dc-icon-button" title="Próximas 3 semanas" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=periodo_proximo) }}">›</a></div>
+ </header>
+ <div class="dc-attend-toolbar">
+   <label class="dc-search">{{ icone('search') }}<input type="search" id="dc-search-student" placeholder="Pesquisar estudante" autocomplete="off"></label>
+   <div class="dc-attend-legend"><span><b class="dc-mini dc-pres">✓</b> Presente</span><span><b class="dc-mini dc-miss">F</b> Falta</span>{% if config.permitir_justificada %}<span><b class="dc-mini dc-exc">FJ</b> Justificada</span>{% endif %}<span><b class="dc-mini dc-blank">·</b> Sem registro</span></div>
+   <button class="dc-btn dc-btn-outline" type="button" id="dc-fill-present">{{ icone('check') }} Preencher vazios</button>
  </div>
+ <form method="post" id="dc-attendance-grid">
+  <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="acao" value="salvar_grade"><input type="hidden" name="grade_json" id="dc-grade-json" value="{}">
+  {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('semana',inicio.isoformat())] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div class="dc-matrix-scroll" tabindex="0" aria-label="Arraste horizontalmente para ver outras datas">
+   <table class="dc-attend-matrix">
+    <thead><tr><th class="dc-a-num">Nº</th><th class="dc-a-student">Estudante</th>
+    {% for aula in aulas_periodo %}
+     <th class="dc-a-day {% if frequencia_bloqueada.get(aula.chave) %}dc-a-locked{% endif %}" title="{{ aula.dia_texto }} {{ aula.data[8:10] }}/{{ aula.data[5:7] }} – {{ aula.inicio }} às {{ aula.fim }}">
+      <span>{{ ('SEG','TER','QUA','QUI','SEX')[aula.dia-1] }}</span><strong>{{ aula.data[8:10] }}/{{ aula.data[5:7] }}</strong><small>{{ aula.ordem }}º período</small>
+     </th>
+    {% else %}<th class="dc-empty-col">Sem aulas programadas</th>{% endfor %}</tr></thead>
+    <tbody>{% for aluno in alunos %}<tr data-student="{{ aluno.nome|lower }}"><td class="dc-a-num">{{ '%02d'|format(loop.index) }}</td><td class="dc-a-student" title="{{ aluno.nome }}">{{ aluno.nome }}</td>
+      {% for aula in aulas_periodo %}{% set valor=aula.frequencias.get(aluno.id|string,'') %}
+      <td class="dc-a-cell {% if frequencia_bloqueada.get(aula.chave) %}dc-a-locked{% endif %}">
+       <button type="button" class="dc-presence-cell" data-state="{{ valor }}" data-original="{{ valor }}" data-lesson="{{ aula.chave }}" data-aluno="{{ aluno.id }}" aria-label="{{ aluno.nome }}; {{ aula.data[8:10] }}/{{ aula.data[5:7] }}; {{ aula.ordem }}º período; {{ 'Presente' if valor=='P' else 'Falta' if valor=='F' else 'Falta justificada' if valor=='J' else 'Sem registro' }}" title="Clique para alternar: sem registro, presente, falta{% if config.permitir_justificada %}, falta justificada{% endif %}" {% if frequencia_bloqueada.get(aula.chave) %}disabled{% endif %}><span>{{ '✓' if valor=='P' else 'F' if valor=='F' else 'FJ' if valor=='J' else '·' }}</span></button>
+      </td>{% endfor %}
+     </tr>{% else %}<tr><td colspan="{{ aulas_periodo|length + 2 }}">Nenhum aluno matriculado nesta turma.</td></tr>{% endfor %}</tbody>
+   </table>
+  </div>
+  <div class="dc-attend-foot"><span>{{ icone('shield') }} Arraste a grade para os lados. Aulas bloqueadas pelos prazos são somente leitura. <strong>{{ aulas_periodo|length }} aulas previstas</strong>.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Salvar frequência</button></div>
+ </form>
+</section>
+{% elif tipo == 'conteudo' %}
+<div class="dc-content-layout" aria-label="Conteúdo por data">
+ <aside class="dc-content-dates">
+  <header><div><div class="dc-overline">AGENDA DE AULAS</div><h2>Selecione uma data</h2><p>Datas geradas automaticamente pelo horário da turma</p></div></header>
+  <div class="dc-period-nav dc-period-nav-rail"><a class="dc-icon-button" aria-label="Período anterior" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=periodo_anterior) }}">‹</a><span>{{ inicio.strftime('%d/%m') }} – {{ fim_periodo }}</span><a class="dc-icon-button" aria-label="Próximo período" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=periodo_proximo) }}">›</a></div>
+  <div class="dc-content-date-filter"><button type="button" class="is-active" data-content-filter="all">Todas as aulas</button><button type="button" data-content-filter="pending">Sem conteúdo</button></div>
+  <div class="dc-date-list">
+  {% for dia in dias_conteudo %}
+   <a class="dc-date-entry {% if dia_selecionado and dia.data==dia_selecionado.data %}is-current{% endif %}" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=inicio.isoformat(),data=dia.data) }}" data-pending="{{ 'false' if dia.completos==dia.total else 'true' }}">
+    <div class="dc-date-title"><strong>{{ dia.data[8:10] }}/{{ dia.data[5:7] }}/{{ dia.data[:4] }} <small>· {{ dia.dia_texto }}</small></strong><span class="dc-date-status {% if dia.completos==dia.total %}is-done{% endif %}">{{ 'Completo' if dia.completos==dia.total else 'Pendente' }}</span></div>
+    <div class="dc-date-progress"><span>{{ dia.completos }} de {{ dia.total }} aulas digitadas</span><span>{{ ((dia.completos*100/dia.total)|round|int) if dia.total else 0 }}%</span></div>
+    <div class="dc-date-progressbar"><span style="width:{{ ((dia.completos*100/dia.total)|round|int) if dia.total else 0 }}%"></span></div>
+   </a>
+  {% else %}<div class="dc-no-lessons">{{ icone('calendar') }}<strong>Nenhuma aula na agenda</strong><p>Confira os horários distribuídos para a turma.</p></div>{% endfor %}
+  </div>
+  <div class="dc-history"><h3>Histórico de lançamentos</h3><p>Conteúdos já registrados</p><div class="dc-history-list">{% for h in historico[:20] %}<a href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,semana=h.chave[0:10],data=h.chave[0:10]) }}"><span>{{ h.data }} · {{ h.rotulo }}</span><strong>{{ h.resumo }}</strong></a>{% else %}<p class="dc-history-empty">Nenhum conteúdo registrado.</p>{% endfor %}</div></div>
+ </aside>
+ <section class="dc-content-editor">
+ {% if dia_selecionado %}
+  <div class="dc-content-editor-head"><div><div class="dc-overline">REGISTRO DE CONTEÚDOS</div><h2>{{ dia_selecionado.dia_texto }}, {{ dia_selecionado.data[8:10] }}/{{ dia_selecionado.data[5:7] }}/{{ dia_selecionado.data[:4] }}</h2><p>{{ dia_selecionado.total }} aulas previstas · {{ dia_selecionado.completos }} preenchidas · {{ dia_selecionado.total-dia_selecionado.completos }} pendentes</p></div><button type="button" class="dc-btn dc-btn-outline dc-print-btn" onclick="window.print()">{{ icone('print') }} Imprimir</button></div>
+  <form method="post" id="dc-content-form">
+  <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="acao" value="salvar_dia">
+  {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('semana',inicio.isoformat()),('data',dia_selecionado.data),('chave',dia_selecionado.aulas[0].chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div class="dc-content-tools"><button type="button" class="dc-btn dc-btn-outline" id="dc-copy-first">{{ icone('layers') }} Copiar primeiro para as demais</button><span>Aulas do mesmo dia · cada período é salvo separadamente</span></div>
+  <div class="dc-content-cards">
+  {% for aula in dia_selecionado.aulas %}
+   <article class="dc-content-card"><div class="dc-content-card-head"><div><span>AULA {{ loop.index }} DE {{ dia_selecionado.total }}</span><h3>{{ (comps|selectattr('id','equalto',d)|first).nome }} <small>· {{ aula.ordem }}º período</small></h3><p>{{ aula.turno }} · {{ aula.inicio }}–{{ aula.fim }}</p></div><span class="dc-date-status {% if aula.conteudo %}is-done{% endif %}">{{ 'Digitada' if aula.conteudo else 'Pendente' }}</span></div>
+    <label for="dc-conteudo-{{ aula.periodo_id }}">Conteúdo da aula</label><textarea id="dc-conteudo-{{ aula.periodo_id }}" name="texto_{{ aula.periodo_id }}" rows="5" maxlength="20000" placeholder="Descreva o conteúdo ministrado, as atividades realizadas e a metodologia utilizada." {% if conteudo_bloqueado.get(aula.chave) %}readonly{% endif %}>{{ aula.texto }}</textarea>
+    <div class="dc-content-card-actions"><span>{{ 'Prazo de lançamento encerrado · somente leitura' if conteudo_bloqueado.get(aula.chave) else 'Registro vinculado ao horário da turma' }}</span><button type="button" class="dc-btn dc-btn-outline" data-copy-content="dc-conteudo-{{ aula.periodo_id }}">{{ icone('layers') }} Copiar</button><button type="button" class="dc-btn dc-btn-outline" data-paste-content="dc-conteudo-{{ aula.periodo_id }}" {% if conteudo_bloqueado.get(aula.chave) %}disabled{% endif %}>Colar</button></div>
+   </article>
+  {% endfor %}
+  </div>
+  <div class="dc-footer"><span>{{ icone('shield') }} Os lançamentos são experimentais e não alteram registros oficiais.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Salvar alterações</button></div>
+  </form>
+ {% else %}<div class="dc-empty">{{ icone('calendar') }}<h2>Sem aulas nesse período</h2><p>Consulte outro intervalo ou confira o horário da turma.</p></div>{% endif %}
+ </section>
 </div>
 {% elif tipo=='notas' %}
 <div class="dc-editor dc-full">
@@ -106,10 +139,22 @@
 </section>
 <script>
 (function(){
- const f=document.getElementById('dc-filter'); if(f){const s=[...f.querySelectorAll('select[data-cascade]')];s.forEach((el,i)=>el.addEventListener('change',()=>{s.slice(i+1).forEach(x=>x.disabled=true);f.submit()}));}
- const search=document.getElementById('dc-search-student');if(search)search.addEventListener('input',()=>{const val=search.value.trim().toLocaleLowerCase('pt-BR');document.querySelectorAll('tr[data-student]').forEach(row=>row.hidden=!row.dataset.student.includes(val))});
- const all=document.getElementById('dc-all-present');if(all)all.addEventListener('click',()=>{document.querySelectorAll('.dc-presence').forEach(el=>{el.value='P';el.dispatchEvent(new Event('change'))})});
- document.querySelectorAll('.dc-presence').forEach(el=>el.addEventListener('change',()=>{const status=el.closest('tr').querySelector('.dc-row-state');status.textContent=el.value?'Registrado':'Pendente';status.classList.toggle('ok',!!el.value)}));
+ const f=document.getElementById('dc-filter');
+ if(f){const selects=[...f.querySelectorAll('select[data-cascade]')];selects.forEach((el,i)=>el.addEventListener('change',()=>{selects.slice(i+1).forEach(x=>x.disabled=true);f.submit()}));}
+ const search=document.getElementById('dc-search-student');
+ if(search)search.addEventListener('input',()=>{const text=search.value.trim().toLocaleLowerCase('pt-BR');document.querySelectorAll('tr[data-student]').forEach(r=>r.hidden=!r.dataset.student.includes(text))});
+ const legend={P:'Presente',F:'Falta',J:'Falta justificada','':'Sem registro'};
+ const allowed={% if config.permitir_justificada %}['','P','F','J']{% else %}['','P','F']{% endif %};
+ function draw(btn,value){btn.dataset.state=value;btn.querySelector('span').textContent=({P:'✓',F:'F',J:'FJ','':'·'})[value];btn.setAttribute('aria-label',btn.getAttribute('aria-label').replace(/; (Presente|Falta justificada|Falta|Sem registro)$/, '; '+legend[value]));}
+ document.querySelectorAll('.dc-presence-cell:not(:disabled)').forEach(btn=>btn.addEventListener('click',()=>{draw(btn,allowed[(allowed.indexOf(btn.dataset.state)+1)%allowed.length]);}));
+ const grid=document.getElementById('dc-attendance-grid');if(grid)grid.addEventListener('submit',()=>{const changes={};document.querySelectorAll('.dc-presence-cell:not(:disabled)').forEach(btn=>{if(btn.dataset.state!==btn.dataset.original){if(!changes[btn.dataset.lesson])changes[btn.dataset.lesson]={};changes[btn.dataset.lesson][btn.dataset.aluno]=btn.dataset.state;}});document.getElementById('dc-grade-json').value=JSON.stringify(changes);});
+ const fill=document.getElementById('dc-fill-present');if(fill)fill.addEventListener('click',()=>{document.querySelectorAll('.dc-presence-cell:not(:disabled)').forEach(btn=>{if(!btn.dataset.state)draw(btn,'P')})});
+ const all=document.getElementById('dc-all-present');if(all)all.addEventListener('click',()=>document.querySelectorAll('.dc-presence').forEach(el=>{el.value='P';el.dispatchEvent(new Event('change'))}));
+ document.querySelectorAll('.dc-presence').forEach(el=>el.addEventListener('change',()=>{const st=el.closest('tr').querySelector('.dc-row-state');st.textContent=el.value?'Registrado':'Pendente';st.classList.toggle('ok',!!el.value)}));
+ document.querySelectorAll('[data-content-filter]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-content-filter]').forEach(b=>b.classList.toggle('is-active',b===btn));document.querySelectorAll('.dc-date-entry').forEach(el=>el.hidden=(btn.dataset.contentFilter==='pending' && el.dataset.pending==='false'));}));
+ let copy='';document.querySelectorAll('[data-copy-content]').forEach(btn=>btn.addEventListener('click',()=>{copy=document.getElementById(btn.dataset.copyContent)?.value||'';btn.textContent='Copiado';setTimeout(()=>btn.textContent='Copiar',1000)}));
+ document.querySelectorAll('[data-paste-content]').forEach(btn=>btn.addEventListener('click',()=>{const el=document.getElementById(btn.dataset.pasteContent);if(el&&!el.readOnly)el.value=copy;}));
+ const first=document.getElementById('dc-copy-first');if(first)first.addEventListener('click',()=>{const fields=[...document.querySelectorAll('#dc-content-form textarea')];const orig=fields[0]?.value||'';if(!orig)return;fields.slice(1).forEach(el=>{if(!el.readOnly&&!el.value.trim())el.value=orig;});});
 })();
 </script>
 {% endblock %}

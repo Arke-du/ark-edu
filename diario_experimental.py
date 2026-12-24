@@ -310,6 +310,60 @@ def _agenda_semana(quadro, inicio, ano_numero, b, e, a, t, d):
     return sorted(aulas, key=lambda p:(p['data'],p['inicio'],p['periodo_id']))
 
 
+def _agenda_janela(quadro, inicio, ano_numero, b, e, a, t, d, semanas=3):
+    # Projeta aulas por período sem modificar a grade escolar oficial.
+    inicio = inicio - timedelta(days=inicio.weekday())
+    aulas = []
+    for semana in range(semanas):
+        base = inicio + timedelta(days=semana * 7)
+        for periodo in quadro:
+            dia = base + timedelta(days=periodo['dia'] - 1)
+            if dia.year != ano_numero:
+                continue
+            aulas.append(dict(periodo, data=dia.isoformat(), chave=_aula_chave(dia, periodo['periodo_id']),
+                              dia_texto=('Segunda','Terça','Quarta','Quinta','Sexta')[periodo['dia']-1],
+                              semana=semana))
+    aulas.sort(key=lambda item: (item['data'], item['inicio'], item['periodo_id']))
+    if not aulas:
+        return []
+    chaves = [item['chave'] for item in aulas]
+    placeholders = ','.join('?' for _ in chaves)
+    linhas = b.execute('''SELECT tipo,chave,dados FROM registros WHERE escola=? AND ano=? AND turma=?
+        AND componente=? AND tipo IN ('frequencia','conteudo') AND chave IN (''' + placeholders + ')',
+        (e,a,t,d,*chaves)).fetchall()
+    existentes = {(r['tipo'],r['chave']):json.loads(r['dados']) for r in linhas}
+    for aula in aulas:
+        aula['frequencias'] = existentes.get(('frequencia',aula['chave']),{})
+        aula['texto'] = existentes.get(('conteudo',aula['chave']),{}).get('texto','')
+        aula['conteudo'] = bool(aula['texto'].strip())
+        aula['frequencia'] = sum(bool(x) for x in aula['frequencias'].values())
+    return aulas
+
+
+def _agrupar_por_dia(aulas):
+    grupos = []
+    for aula in aulas:
+        if not grupos or grupos[-1]['data'] != aula['data']:
+            grupos.append({'data':aula['data'], 'dia_texto':aula['dia_texto'],
+                           'aulas':[], 'total':0, 'completos':0})
+        atual = grupos[-1]
+        atual['aulas'].append(aula)
+        atual['total'] += 1
+        atual['completos'] += int(aula['conteudo'])
+    return grupos
+
+
+def _prazo_bloqueado(periodos, config, tipo, chave, hoje=None):
+    # Somente para exibição: o POST valida novamente.
+    hoje = hoje or date.today()
+    dia = date.fromisoformat(chave.split('@',1)[0])
+    n = _bimestre_data(periodos, dia)
+    if config.get('restringir_datas') and n is None:
+        return True
+    prazo = periodos[n].get('prazo_'+tipo,'') if n else ''
+    return bool(prazo and hoje > date.fromisoformat(prazo))
+
+
 def _historico(b, quadro, e, a, t, d, ano_numero, tipo):
     if tipo not in ('frequencia', 'conteudo'): return []
     rows = b.execute('''SELECT chave,dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=?
@@ -386,6 +440,21 @@ def index():
                         or (aulas[0]['chave'] if aulas else ''))
             selecionada = next((p for p in aulas if p['chave']==chave),None)
             historico = _historico(b,quadro,e,a,t,d,ano_numero,tipo) if all((e,a,t,d)) else []
+            aulas_periodo = (_agenda_janela(quadro,inicio,ano_numero,b,e,a,t,d) if all((e,a,t,d)) else [])
+            dias_conteudo = _agrupar_por_dia(aulas_periodo)
+            dia_pedido = request.values.get('data','')
+            if dia_pedido:
+                _validar_data(dia_pedido)
+                if not any(gr['data']==dia_pedido for gr in dias_conteudo):
+                    abort(400,'A data selecionada não possui aulas vinculadas neste período.')
+            elif chave:
+                dia_pedido = chave.split('@',1)[0]
+            dia_selecionado = next((gr for gr in dias_conteudo if gr['data']==dia_pedido),
+                                   dias_conteudo[0] if dias_conteudo else None)
+            frequencia_bloqueada = {aula['chave']:_prazo_bloqueado(periodos,config,'frequencia',aula['chave'])
+                                     for aula in aulas_periodo}
+            conteudo_bloqueado = {aula['chave']:_prazo_bloqueado(periodos,config,'conteudo',aula['chave'])
+                                  for aula in aulas_periodo}
         dados, progresso, total = {},0,len(ctx['alunos'])
         if all((e,a,t,d)) and chave and (tipo not in ('frequencia','conteudo') or selecionada):
             r=b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
@@ -406,6 +475,59 @@ def index():
             with closing(beta()) as b, b:
                 b.execute('DELETE FROM registros WHERE escola=?',(e,))
                 b.execute('DELETE FROM avaliacao_notas WHERE escola=?',(e,))
+        elif acao == 'salvar_grade' and tipo == 'frequencia':
+            # Envio compacto das células alteradas evita milhares de campos
+            # POST em turmas grandes. Nada além das chaves vinculadas é aceito.
+            if len(aulas_periodo) > 105: abort(400,'Janela de frequência maior que o permitido.')
+            permitido = {aula['chave']:aula for aula in aulas_periodo}
+            alunos_permitidos = {str(aluno['id']) for aluno in ctx['alunos']}
+            raw = request.form.get('grade_json','')
+            if raw:
+                if len(raw) > 400000: abort(413,'Quantidade excessiva de marcações.')
+                try: alteracoes = json.loads(raw)
+                except (ValueError,TypeError): abort(400,'Marcações inválidas.')
+                if not isinstance(alteracoes,dict):abort(400,'Marcações inválidas.')
+                if any(ch not in permitido for ch in alteracoes):abort(403)
+                if sum(len(v) for v in alteracoes.values() if isinstance(v,dict)) > 10000:
+                    abort(413,'Quantidade excessiva de marcações.')
+            else:
+                # Compatibilidade com formulários da primeira prévia da V24.
+                alteracoes = {}
+                for aula in aulas_periodo:
+                    valores = {}
+                    for aid in alunos_permitidos:
+                        nome = 'freq_' + aula['chave'] + '_' + aid
+                        if nome in request.form:valores[aid]=request.form[nome]
+                    if valores:alteracoes[aula['chave']]=valores
+            with closing(beta()) as b, b:
+                for chave_aula, valores in alteracoes.items():
+                    if not isinstance(valores,dict) or any(str(aid) not in alunos_permitidos for aid in valores):
+                        abort(403,'Estudante não vinculado à turma.')
+                    antigas=permitido[chave_aula]['frequencias']
+                    novas=dict(antigas)
+                    for aid, valor in valores.items():
+                        aid=str(aid)
+                        if valor not in ('','P','F','J') or (valor=='J' and not config['permitir_justificada']):
+                            abort(400,'Marcação de frequência inválida.')
+                        novas[aid]=valor
+                    if novas == antigas:continue
+                    _aula_por_chave(chave_aula,quadro,ano_numero)
+                    _intervalo_lancamento(b,e,a,chave_aula,'frequencia',config,periodos)
+                    b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
+                              (e,a,t,d,'frequencia',chave_aula,json.dumps(novas,ensure_ascii=False)))
+        elif acao == 'salvar_dia' and tipo == 'conteudo':
+            if not dia_selecionado or not dia_selecionado['aulas']:
+                abort(400,'Selecione um dia que tenha aulas vinculadas.')
+            with closing(beta()) as b, b:
+                for aula in dia_selecionado['aulas']:
+                    chave_aula = aula['chave']
+                    texto = request.form.get('texto_'+str(aula['periodo_id']),'')
+                    if len(texto) > 20000: abort(400,'Conteúdo muito extenso.')
+                    if texto == aula['texto']: continue
+                    _aula_por_chave(chave_aula,quadro,ano_numero)
+                    _intervalo_lancamento(b,e,a,chave_aula,'conteudo',config,periodos)
+                    b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
+                              (e,a,t,d,'conteudo',chave_aula,json.dumps({'texto':texto},ensure_ascii=False)))
         elif acao=='salvar':
             if tipo in ('frequencia','conteudo'):
                 if not chave: abort(400, 'Selecione uma aula do quadro de horários.')
@@ -447,7 +569,10 @@ def index():
                               (e,a,t,d,tipo,chave,json.dumps(dados,ensure_ascii=False)))
         else: abort(400)
         params=dict(escola=e,ano=a,turma=t,componente=d,tipo=tipo,chave=chave,salvo=1)
-        if tipo in ('conteudo','frequencia'):params['semana']=inicio.isoformat()
+        if tipo in ('conteudo','frequencia'):
+            params['semana']=inicio.isoformat()
+            if tipo=='conteudo' and dia_selecionado:
+                params['data']=dia_selecionado['data']
         return redirect(url_for('diario_beta.index', **params))
     periodo_atual = (_bimestre_data(periodos, _validar_data(chave.split('@')[0]))
                      if tipo in ('frequencia','conteudo') and chave else int(chave)
@@ -463,7 +588,15 @@ def index():
                  semana_anterior=(inicio-timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
                  semana_proxima=(inicio+timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
                  quadro=quadro, regra=regra, notas_mapa=notas_mapa, media_mapa=media_mapa, legado=legado,
-                 fim_semana=(inicio+timedelta(days=6)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '')
+                 fim_semana=(inicio+timedelta(days=6)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '',
+                 fim_periodo=(inicio+timedelta(days=20)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '',
+                 periodo_anterior=(inicio-timedelta(days=21)).isoformat() if tipo in ('frequencia','conteudo') else '',
+                 periodo_proximo=(inicio+timedelta(days=21)).isoformat() if tipo in ('frequencia','conteudo') else '',
+                 aulas_periodo=aulas_periodo if tipo in ('frequencia','conteudo') else [],
+                 dias_conteudo=dias_conteudo if tipo in ('frequencia','conteudo') else [],
+                 dia_selecionado=dia_selecionado if tipo in ('frequencia','conteudo') else None,
+                 frequencia_bloqueada=frequencia_bloqueada if tipo in ('frequencia','conteudo') else {},
+                 conteudo_bloqueado=conteudo_bloqueado if tipo in ('frequencia','conteudo') else {})
     return render_template('diario_beta.html', **ctx, tipo=tipo, chave=chave, dados=dados,
                            config=config, periodos=periodos, progresso=progresso, total=total, pessoa=pessoa,
                            **contexto_extra)
