@@ -38,7 +38,7 @@
 </aside>
 <main class="main">
 <header class="topbar"><div class="topbar-conteudo"><div class="topbar-title">Área do estudante</div><small class="aluno-topbar-sub">{{ aluno.nome_instituicao or 'ARK EDUS' }}</small></div>
-<div class="aluno-topbar-usuario"><span class="aluno-avatar">{{ aluno.nome[:1]|upper }}</span><div><strong>{{ aluno.nome }}</strong><small>Aluno(a)</small></div></div></header>
+<div class="aluno-topbar-usuario"><span class="aluno-avatar">{{ aluno.nome[:1]|upper }}</span><div><strong>{{ aluno.nome }}</strong><small>Estudante · {{ aluno.turma or "Turma não informada" }}</small></div></div></header>
 <section class="content aluno-conteudo">
 {% with mensagens=get_flashed_messages(with_categories=true) %}{% for tipo,mensagem in mensagens %}<div class="aluno-alerta" role="alert">{{ mensagem }}</div>{% endfor %}{% endwith %}
 {% block conteudo %}{% endblock %}

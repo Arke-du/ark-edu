@@ -400,10 +400,10 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id AND r.aluno_id=?) feitas
                 FROM missoes m WHERE m.escola_id=? AND m.turma_id=? AND m.publicada=1 ORDER BY m.id DESC''',
                 (aluno['id'],aluno['escola_id'],aluno['turma_id']))]
-            counts={'pendente':0,'concluida':0,'perdida':0}
+            counts={'pendente':0,'agendada':0,'concluida':0,'perdida':0}
             for m in missoes:
                 m['estado']=estado_missao(m,m['feitas'],m['total'])
-                counts['pendente' if m['estado']=='agendada' else m['estado']]+=1
+                counts[m['estado']]+=1
                 m['inicio_br']=data_hora_br(m['inicio_em'])
                 m['fim_br']=data_hora_br(m['fim_em'])
             ganhos={r['codigo'] for r in gam.execute('SELECT codigo FROM conquistas WHERE aluno_id=? AND escola_id=?',
@@ -490,7 +490,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         abort(404)
 
     def turmas_staff(db,pessoa):
-        sql='SELECT * FROM turmas t WHERE 1=1'
+        sql='SELECT t.*, e.nome_instituicao AS escola_nome FROM turmas t LEFT JOIN escolas e ON e.id=t.escola_id WHERE 1=1'
         args=[]
         if pessoa['cargo']!='Administrador Geral':
             sql+=' AND t.escola_id=?'; args.append(pessoa['escola_id'])
@@ -501,13 +501,16 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         if pessoa['cargo']=='Coordenador':
             sql+=' AND EXISTS (SELECT 1 FROM coordenador_turmas ct WHERE ct.turma_id=t.id AND ct.usuario_id=?)'
             args.append(pessoa['id'])
-        return db.execute(sql+' ORDER BY t.nome',(args)).fetchall()
+        return db.execute(sql+' ORDER BY e.nome_instituicao,t.nome',(args)).fetchall()
 
     @app.get('/ark-play/pedagogico')
     def ark_play_professor():
         with closing(escolar()) as db, closing(progresso()) as gam:
             pessoa=staff(db)
             turmas=turmas_staff(db,pessoa)
+            escolas=[]
+            if pessoa['cargo']=='Administrador Geral':
+                escolas=db.execute('SELECT id,nome_instituicao FROM escolas ORDER BY nome_instituicao').fetchall()
             ids=[t['id'] for t in turmas]
             missoes=[]
             if ids:
@@ -523,17 +526,27 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 m['inicio_br']=data_hora_br(m['inicio_em'])
                 m['fim_br']=data_hora_br(m['fim_em'])
                 m['turma_nome']=nomes_turmas.get(m['turma_id'],'Turma')
+                m['escola_nome']=next((t['escola_nome'] for t in turmas if t['id']==m['turma_id']),'')
                 m['situacao']=('Encerrada' if m['fim_em'] and instante >= datetime.fromisoformat(m['fim_em'])
                               else 'Programada' if m['inicio_em'] and instante < datetime.fromisoformat(m['inicio_em'])
                               else 'Em andamento')
             return render_template('ark_play/professor.html',csrf=csrf(),pessoa=pessoa,missoes=missoes,
-                                   turmas=turmas)
+                                   turmas=turmas,escolas=escolas)
 
     @app.route('/ark-play/pedagogico/criar',methods=['GET','POST'])
     def ark_play_criar():
         with closing(escolar()) as db, closing(progresso()) as gam:
             pessoa=staff(db)
             turmas=turmas_staff(db,pessoa)
+            escolas=(db.execute('SELECT id,nome_instituicao FROM escolas ORDER BY nome_instituicao').fetchall()
+                     if pessoa['cargo']=='Administrador Geral' else [])
+            try:
+                escola_filtro=int(request.values.get('escola_id','0') or 0)
+            except (ValueError,TypeError): abort(400)
+            if escola_filtro and pessoa['cargo']!='Administrador Geral':
+                if escola_filtro!=pessoa['escola_id']: abort(403)
+            if escola_filtro:
+                turmas=[t for t in turmas if t['escola_id']==escola_filtro]
             try:
                 tid=int(request.values.get('turma_id','0'))
                 cid=int(request.values.get('componente_id','0'))
@@ -541,6 +554,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 abort(400)
             if tid:
                 turma=turma_autorizada(db,pessoa,tid)
+                if escola_filtro and turma['escola_id']!=escola_filtro: abort(403)
                 comps=db.execute('SELECT id,nome FROM componentes_curriculares WHERE escola_id=? AND ativo=1 ORDER BY nome',(turma['escola_id'],)).fetchall()
                 if pessoa['cargo'] in ('Professor','Professor Autônomo'):
                     comps=[c for c in comps if db.execute('''SELECT 1 WHERE EXISTS
@@ -642,7 +656,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     disciplina=str(q['disciplina'] or ''),
                     dificuldade=str(q['dificuldade'] or ''),
                     origem='play' if q['id']<0 else 'banco'))
-            return render_template('ark_play/criar.html',csrf=csrf(),turmas=turmas,
+            return render_template('ark_play/criar.html',csrf=csrf(),turmas=turmas,escolas=escolas,escola_filtro=escola_filtro,pessoa=pessoa,
                                    turma=turma,tid=tid,comps=comps,cid=cid,comp=comp,
                                    questoes=questoes, banco_visivel=banco_visivel,modo=modo,modos=MODOS)
 
@@ -703,6 +717,45 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                         return redirect(url_for('ark_play_criar',turma_id=tid,componente_id=cid,tipo_jogo=modo))
             return render_template('ark_play/questao_nova.html',csrf=csrf(),turma=turma,comp=comp,
                                    tid=tid,cid=cid,tipo=tipo)
+
+    @app.get('/ark-play/pedagogico/missao/<int:missao_id>/aluno/<int:aluno_id>')
+    def ark_play_respostas_aluno(missao_id,aluno_id):
+        with closing(escolar()) as db, closing(progresso()) as gam:
+            pessoa=staff(db)
+            missao=missao_autorizada(db,gam,missao_id,pessoa=pessoa)
+            aluno=db.execute('''SELECT id,nome FROM alunos WHERE id=? AND turma_id=? AND escola_id=?''',
+                             (aluno_id,missao['turma_id'],missao['escola_id'])).fetchone()
+            if not aluno: abort(404)
+            itens=itens_missao(gam,missao_id)
+            respostas={r['questao_id']:r for r in gam.execute('''SELECT questao_id,resposta,acertou,criado_em
+                FROM respostas WHERE missao_id=? AND aluno_id=?''',(missao_id,aluno_id)).fetchall()}
+            detalhes=[]
+            for item in itens:
+                q=questao_por_ref(db,gam,item['questao_id'])
+                if not q: continue
+                publica=questao_publica(q)
+                resposta=respostas.get(item['questao_id'])
+                if resposta and q['tipo_questao']=='associacao':
+                    try:
+                        sequencia=json.loads(resposta['resposta'])
+                        pares_originais=pares(q)
+                        escolha='; '.join(f'{par["esquerda"]} → {pares_originais[int(idx)]["direita"]}'
+                                          for par,idx in zip(pares_originais,sequencia))
+                    except (ValueError,TypeError,IndexError,KeyError): escolha='Resposta registrada'
+                    correta='Verifique os pares exibidos na questão'
+                else:
+                    alternativas={a['letra']:a['texto'] for a in opcoes(q)}
+                    escolha=(f'{resposta["resposta"]} — {alternativas.get(resposta["resposta"], "")}'
+                             if resposta else 'Não respondida')
+                    letra=gabarito(q)
+                    correta=f'{letra} — {alternativas.get(letra, "")}'
+                detalhes.append(dict(html=publica['html'],imagem=publica['imagem'],
+                                     resposta=escolha,correta=correta,
+                                     acertou=resposta['acertou'] if resposta else None,
+                                     habilidade=publica['habilidade'],
+                                     data=resposta['criado_em'] if resposta else None))
+            return render_template('ark_play/respostas_aluno.html',missao=missao,
+                    aluno=aluno,detalhes=detalhes)
 
     @app.get('/ark-play/pedagogico/missao/<int:missao_id>')
     def ark_play_relatorio(missao_id):

@@ -6614,6 +6614,10 @@ def confirmar_importacao_alunos():
                     (aluno_id, escola_id, ano_letivo_id, turma_id, situacao)
                 VALUES (?, ?, ?, ?, 'Cursando')
             """, (aluno_id, escola_id, ano_letivo_id, turma_id))
+            # Inclusão por PDF também cria o acesso provisório, preservando os já existentes.
+            from acesso_estudantes_v29 import garantir_esquema, provisionar_aluno
+            garantir_esquema(cursor)
+            provisionar_aluno(cursor,aluno_id,nome)
             importados += 1
 
         banco.commit()
@@ -6887,10 +6891,15 @@ def cadastrar_aluno():
             turma_id
         ))
 
+        # Credencial provisória apenas para novos estudantes sem acesso anterior.
+        from acesso_estudantes_v29 import garantir_esquema, provisionar_aluno
+        garantir_esquema(cursor)
         if request.form.get('acesso_habilitado') == '1':
             salvar_acesso(cursor, aluno_id,
                           request.form.get('login_aluno', ''),
                           request.form.get('senha_aluno', ''), True)
+        else:
+            provisionar_aluno(cursor,aluno_id,nome)
         banco.commit()
 
         flash(
@@ -18479,6 +18488,10 @@ def login():
                     session.clear()
                     session["aluno_id"] = aluno["aluno_id"]
                     session["aluno_versao"] = aluno["versao"]
+                    # Conta provisória ou aviso legal pendente: fluxo obrigatório.
+                    from acesso_estudantes_v29 import VERSAO_TERMOS_ESTUDANTES
+                    if aluno['senha_temporaria'] or aluno['termos_estudante_versao']!=VERSAO_TERMOS_ESTUDANTES:
+                        return redirect(url_for('aluno_primeiro_acesso'))
                     return redirect(url_for("portal_aluno"))
 
             senha_valida = False
@@ -27145,6 +27158,26 @@ init_portal(app, conectar_banco, cargo_permitido, obter_escola_usuario,
 
 from ark_play_pedagogico import init_ark_play_pedagogico
 init_ark_play_pedagogico(app, conectar_banco, DB_PATH)
+
+@app.post('/alunos/provisionar-acessos')
+def provisionar_acessos_estudantes():
+    cargo=session.get('usuario_cargo')
+    if cargo not in ('Administrador Geral','Administrador da Instituição') or not session.get('usuario_id'):
+        abort(403)
+    esperado=session.get('portal_csrf') or ''
+    recebido=request.form.get('portal_csrf') or ''
+    if not esperado or not secrets.compare_digest(esperado,recebido): abort(403)
+    from acesso_estudantes_v29 import provisionar_existentes
+    escola_id=None if cargo=='Administrador Geral' else obter_escola_usuario()
+    if cargo!='Administrador Geral' and not escola_id: abort(403)
+    with conectar_banco() as db:
+        resultado=provisionar_existentes(db,limite=50,escola_id=escola_id)
+    if resultado['erros']:
+        flash(f"{resultado['criados']} acessos criados; {len(resultado['erros'])} cadastros precisam de revisão.",'erro')
+    else:
+        flash(f"{resultado['criados']} acessos provisórios criados sem sobrescrever contas existentes. Repita enquanto houver pendentes.",'sucesso')
+    return redirect(url_for('alunos'))
+
 
 if __name__ == "__main__":
     app.run(

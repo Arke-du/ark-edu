@@ -5,7 +5,8 @@
   <div class="apx-header"><div><a class="apx-back" href="{{ url_for('ark_play_professor') }}">← Missões</a><h1>Criar missão</h1><p class="muted">Defina a turma, o período de acesso e escolha as questões.</p></div></div>
   <section class="apx-card apx-section"><h2><span class="apx-step">1</span> Turma e formato</h2>
     <form method="get" action="{{ url_for('ark_play_criar') }}" class="apx-formgrid apx-formgrid-3">
-      <label class="apx-field">Turma<select name="turma_id" onchange="this.form.submit()"><option value="0">Selecione</option>{% for t in turmas %}<option value="{{ t.id }}" {{ 'selected' if t.id==tid }}>{{ t.nome }}</option>{% endfor %}</select></label>
+      {% if pessoa.cargo=='Administrador Geral' %}<label class="apx-field">Instituição<select name="escola_id" onchange="this.form.submit()"><option value="0">Todas as instituições</option>{% for escola in escolas %}<option value="{{ escola.id }}" {{ 'selected' if escola_filtro==escola.id }}>{{ escola.nome_instituicao }}</option>{% endfor %}</select></label>{% endif %}
+      <label class="apx-field">Turma<select name="turma_id" onchange="this.form.submit()"><option value="0">Selecione</option>{% for t in turmas %}<option value="{{ t.id }}" {{ 'selected' if t.id==tid }}>{{ t.nome }}{% if pessoa.cargo=="Administrador Geral" and not escola_filtro %} · {{ t.escola_nome }}{% endif %}</option>{% endfor %}</select></label>
       <label class="apx-field">Disciplina<select name="componente_id" onchange="this.form.submit()"><option value="0">Selecione</option>{% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if c.id==cid }}>{{ c.nome }}</option>{% endfor %}</select></label>
       <label class="apx-field">Tipo de jogo<select name="tipo_jogo" onchange="this.form.submit()">{% for codigo,nome in modos.items() %}<option value="{{ codigo }}" {{ 'selected' if codigo==modo }}>{{ nome }}</option>{% endfor %}</select></label>
     </form>

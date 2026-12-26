@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Primeiro acesso · ARK EDUS</title><link rel="icon" href="{{ url_for('static',filename='img/logo-arkedus.png') }}">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px 15px;min-height:100vh;background:#f3f7fa;color:#123553;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}main{max-width:620px;margin:auto;background:#fff;border:1px solid #dfebf0;box-shadow:0 15px 45px #092a4912;border-radius:20px;padding:clamp(20px,4vw,36px)}.cabecalho{display:flex;gap:14px;align-items:center;margin-bottom:22px}.cabecalho img{max-width:85px;max-height:70px;object-fit:contain}h1{margin:0;font-size:clamp(23px,4vw,29px)}p{line-height:1.6;color:#526a7e}.aviso{background:#effbfa;border-left:4px solid #008b99;padding:14px 16px;border-radius:9px;margin-bottom:17px}label{font-size:14px;font-weight:700;display:block;margin:17px 0 7px}input:not([type=checkbox]){width:100%;border:1px solid #ccdde6;border-radius:10px;padding:13px;font-size:16px}input:focus{outline:3px solid #bde9ef;border-color:#00899b}.check{display:flex;gap:10px;align-items:start;margin:12px 0}.check label{margin:0;font-weight:500;line-height:1.5}.check input{margin-top:4px;min-width:18px;min-height:18px}button{border:0;background:linear-gradient(105deg,#10345b,#008c9b);color:#fff;font-size:16px;font-weight:800;padding:14px;width:100%;border-radius:12px;margin:20px 0 8px;cursor:pointer}.alerta{background:#fff1f0;border:1px solid #f1beb6;padding:11px 13px;border-radius:10px;margin:11px 0}.nota{font-size:13px;margin-top:20px;padding-top:14px;border-top:1px solid #edf2f5}a{color:#056f87}
+</style></head><body><main>
+<div class="cabecalho"><img src="{{ url_for('static',filename='img/logo-arkedus.png') }}" alt="ARK EDUS"><div><h1>Proteja seu acesso</h1><p style="margin:5px 0">Primeira entrada na plataforma</p></div></div>
+<p>Olá! Antes de começar a estudar, precisamos proteger a sua conta e explicar como a ArkEdus utiliza os seus dados escolares.</p>
+<div class="aviso"><strong>Se você é menor de idade</strong>, peça ajuda de um responsável para configurar sua senha e entender estas informações. A escola poderá orientar sua família.</div>
+{% with mensagens=get_flashed_messages(with_categories=true) %}{% for categoria,mensagem in mensagens %}<div class="alerta" role="alert">{{ mensagem }}</div>{% endfor %}{% endwith %}
+<form method="post" autocomplete="off">
+<input type="hidden" name="portal_csrf" value="{{ csrf }}">
+<label for="matricula">Número da matrícula</label><input id="matricula" name="matricula" required autocomplete="off" placeholder="Informe seu número de matrícula">
+<label for="nova_senha">Crie uma nova senha</label><input type="password" id="nova_senha" name="nova_senha" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="10 ou mais caracteres, letras e números">
+<label for="confirmar_senha">Confirme a nova senha</label><input type="password" id="confirmar_senha" name="confirmar_senha" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="Repita a nova senha">
+<p>A ArkEdus exibe atividades, notas autorizadas, professores e missões conforme seus vínculos escolares. As informações são utilizadas para fins educacionais. Não publicamos ranking aberto entre estudantes e não vendemos dados pessoais.</p>
+<div class="check"><input id="aceite_termos" type="checkbox" name="aceite_termos" value="1" required><label for="aceite_termos">Li e compreendi os <a href="{{ url_for('site_termos') }}" target="_blank" rel="noopener">Termos de Uso</a>, com orientação de um responsável quando necessário.</label></div>
+<div class="check"><input id="aceite_privacidade" type="checkbox" name="aceite_privacidade" value="1" required><label for="aceite_privacidade">Li as informações sobre <a href="{{ url_for('site_privacidade') }}" target="_blank" rel="noopener">privacidade e proteção dos dados</a>.</label></div>
+<button type="submit">Salvar senha e continuar</button>
+</form>
+<p class="nota">Proteção de crianças e adolescentes: ECA (Lei nº 8.069/1990), LGPD (Lei nº 13.709/2018) e ECA Digital (Lei nº 15.211/2025). Este aceite não substitui eventual autorização legal dos responsáveis nem a avaliação de conformidade da instituição.</p>
+</main></body></html>

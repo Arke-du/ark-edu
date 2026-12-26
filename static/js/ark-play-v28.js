@@ -4,7 +4,7 @@
  // Filtros de missões da equipe pedagógica.
  const missions=[...document.querySelectorAll('.apx-prof-mission')];
  if(missions.length){
-   const fields=['search','class','subject','status'].map(n=>document.getElementById('apx-mf-'+n));
+   const fields=['search','class','subject','status','school'].map(n=>document.getElementById('apx-mf-'+n));
    const count=document.getElementById('apx-mf-count'),empty=document.getElementById('apx-mf-empty');
    const filter=()=>{
      let visible=0;
@@ -12,7 +12,8 @@
        const keep=(!fields[0].value||norm(card.dataset.titulo).includes(norm(fields[0].value)))&&
                   (!fields[1].value||card.dataset.turma===fields[1].value)&&
                   (!fields[2].value||card.dataset.disciplina===fields[2].value)&&
-                  (!fields[3].value||card.dataset.situacao===fields[3].value);
+                  (!fields[3].value||card.dataset.situacao===fields[3].value)&&
+                  (!fields[4]?.value||card.dataset.escola===fields[4].value);
        card.hidden=!keep;if(keep)visible++;
      });
      if(count)count.textContent=`${visible} de ${missions.length} missões exibidas`;
@@ -30,8 +31,8 @@
      let visible=0;
      alunoMissions.forEach(card=>{const show=card.dataset.estado===state;card.hidden=!show;if(show)visible++;});
      missionButtons.forEach(b=>{const active=b.dataset.missaoFiltro===state;b.classList.toggle('is-current',active);b.setAttribute('aria-pressed',String(active));});
-     const title=document.getElementById('apx-titulo-filtro');if(title)title.textContent={pendente:'Missões pendentes',concluida:'Missões concluídas',perdida:'Missões perdidas'}[state];
-     const empty=document.getElementById('apx-missoes-vazio');if(empty){empty.hidden=visible!==0;const h=empty.querySelector('h3');if(h)h.textContent='Nenhuma missão '+{pendente:'pendente',concluida:'concluída',perdida:'perdida'}[state];}
+     const title=document.getElementById('apx-titulo-filtro');if(title)title.textContent={pendente:'Missões pendentes',concluida:'Missões concluídas',perdida:'Missões perdidas',agendada:'Missões programadas'}[state];
+     const empty=document.getElementById('apx-missoes-vazio');if(empty){empty.hidden=visible!==0;const h=empty.querySelector('h3');if(h)h.textContent='Nenhuma missão '+{pendente:'pendente',concluida:'concluída',perdida:'perdida',agendada:'programada'}[state];}
    };
    missionButtons.forEach(b=>b.addEventListener('click',()=>update(b.dataset.missaoFiltro)));
    update('pendente');

@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from flask import (request, session, redirect, url_for, render_template,
                    flash, abort, jsonify)
 from werkzeug.security import generate_password_hash
+from acesso_estudantes_v29 import garantir_esquema, VERSAO_TERMOS_ESTUDANTES
 import re
 
 FUSO = ZoneInfo('America/Araguaina')
@@ -137,6 +138,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             aluno_id INTEGER PRIMARY KEY REFERENCES alunos(id) ON DELETE CASCADE,
             login TEXT NOT NULL UNIQUE COLLATE NOCASE, senha_hash TEXT NOT NULL,
             ativo INTEGER NOT NULL DEFAULT 1, versao TEXT NOT NULL)''')
+        garantir_esquema(db.cursor())
         for tabela, coluna, outra, outra_coluna in [
             ('acessos_alunos','login','usuarios','email'),
             ('usuarios','email','acessos_alunos','login')
@@ -197,16 +199,87 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         'ark_play_estudante', 'ark_play_missao', 'ark_play_responder',
         'ark_play_revisoes', 'ark_play_revisao_responder',
         'static', 'servir_upload', 'login', 'login_aluno',
+        'aluno_primeiro_acesso', 'site_termos', 'site_privacidade',
     }
 
     @app.before_request
     def isolar_portal_aluno():
-        if session.get('aluno_id') and request.endpoint not in alunos_rotas:
-            return redirect(url_for('portal_aluno')) if request.method == 'GET' else abort(403)
+        if not session.get('aluno_id'): return
+        if request.endpoint not in alunos_rotas:
+            return redirect(url_for('aluno_primeiro_acesso')) if request.method == 'GET' else abort(403)
+        if request.endpoint in ('static','servir_upload','site_termos','site_privacidade','aluno_primeiro_acesso'):
+            return
+        # A obrigação é conferida no banco, não no JavaScript ou no navegador.
+        with conectar() as db:
+            row=db.execute('''SELECT senha_temporaria,termos_estudante_versao,versao,ativo
+                FROM acessos_alunos WHERE aluno_id=?''', (session.get('aluno_id'),)).fetchone()
+            if not row or row[2]!=session.get('aluno_versao') or not row[3]:
+                session.clear()
+                return redirect(url_for('login'))
+            if row[0] or row[1]!=VERSAO_TERMOS_ESTUDANTES:
+                return redirect(url_for('aluno_primeiro_acesso')) if request.method=='GET' else abort(403)
 
     @app.route('/aluno/login', methods=['GET'])
     def login_aluno():
         return redirect(url_for('login'))
+
+    @app.route('/aluno/primeiro-acesso', methods=['GET','POST'])
+    def aluno_primeiro_acesso():
+        db, aluno=bd_estudante()
+        if not aluno: return redirect(url_for('login'))
+        try:
+            conta=db.execute('''SELECT senha_temporaria,termos_estudante_versao,senha_hash,
+                primeiro_acesso_falhas,primeiro_acesso_bloqueado_ate
+                FROM acessos_alunos WHERE aluno_id=?''',(aluno['id'],)).fetchone()
+            obrigatorio=conta[0] or conta[1]!=VERSAO_TERMOS_ESTUDANTES
+            if not obrigatorio: return redirect(url_for('portal_aluno'))
+            if request.method=='POST':
+                validar_csrf()
+                if conta['primeiro_acesso_bloqueado_ate']:
+                    try:
+                        ate=datetime.fromisoformat(conta['primeiro_acesso_bloqueado_ate'])
+                    except ValueError:
+                        ate=None
+                    if ate and datetime.now(timezone.utc) < ate.replace(tzinfo=timezone.utc):
+                        abort(429)
+                matricula=(request.form.get('matricula') or '').strip()
+                senha=(request.form.get('nova_senha') or '')
+                confirma=(request.form.get('confirmar_senha') or '')
+                marcada=request.form.get('aceite_termos')=='1' and request.form.get('aceite_privacidade')=='1'
+                matricula_real=str(aluno['matricula'] or '').strip()
+                if not matricula_real or not secrets.compare_digest(matricula,matricula_real):
+                    tentativas=int(conta['primeiro_acesso_falhas'] or 0)+1
+                    ate=(datetime.now(timezone.utc)+timedelta(minutes=15)).replace(tzinfo=None).isoformat() if tentativas>=5 else None
+                    db.execute('''UPDATE acessos_alunos SET primeiro_acesso_falhas=?,
+                        primeiro_acesso_bloqueado_ate=? WHERE aluno_id=?''',
+                        (0 if ate else tentativas,ate,aluno['id']))
+                    db.commit()
+                    flash('Confira o número da matrícula com sua escola.', 'erro')
+                elif len(senha)<10 or len(senha)>128 or not re.search('[A-Za-z]',senha) or not re.search(r'\d',senha):
+                    flash('A nova senha deve conter pelo menos 10 caracteres, letras e números.', 'erro')
+                elif senha in ('12345678',) or senha.lower() in (aluno['nome'].lower(),aluno['nome'].split()[0].lower()):
+                    flash('Escolha uma senha diferente da senha provisória e do seu nome.','erro')
+                elif senha!=confirma:
+                    flash('As senhas informadas não coincidem.','erro')
+                elif not marcada:
+                    flash('Leia os avisos e confirme os documentos de uso e privacidade.','erro')
+                else:
+                    versao=secrets.token_hex(24)
+                    db.execute('''UPDATE acessos_alunos SET senha_hash=?,senha_temporaria=0,
+                        termos_estudante_versao=?,termos_estudante_aceitos_em=CURRENT_TIMESTAMP,
+                        primeira_senha_alterada_em=CURRENT_TIMESTAMP,versao=?,
+                        primeiro_acesso_falhas=0,primeiro_acesso_bloqueado_ate=NULL WHERE aluno_id=?''',
+                        (generate_password_hash(senha),VERSAO_TERMOS_ESTUDANTES,versao,aluno['id']))
+                    db.execute('''INSERT INTO auditoria_acesso_estudantes(aluno_id,evento,detalhes)
+                        VALUES(?,?,?)''',(aluno['id'],'PRIMEIRO_ACESSO',VERSAO_TERMOS_ESTUDANTES))
+                    db.commit()
+                    session['aluno_versao']=versao
+                    flash('Senha atualizada. Seu acesso está protegido.', 'success')
+                    return redirect(url_for('portal_aluno'))
+            return render_template('aluno/primeiro_acesso.html',aluno=aluno,csrf=csrf(),
+                                   versao=VERSAO_TERMOS_ESTUDANTES)
+        finally:
+            db.close()
 
     def agora():
         return datetime.now(FUSO)
@@ -423,7 +496,14 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
                     ) ORDER BY nome,disciplina''',
                     (turma['id'],turma['escola_id'],turma['id'],turma['escola_id'],turma['escola_id'])).fetchall()
                 info=dict(turma)
-                info['professores']=[dict(x) for x in professores]
+                agrupados={}
+                for professor in professores:
+                    nome=(professor['nome'] or '').strip()
+                    if not nome: continue
+                    grupo=agrupados.setdefault(nome,{'nome':nome,'disciplinas':[]})
+                    disciplina=(professor['disciplina'] or 'Componente não informado').strip()
+                    if disciplina not in grupo['disciplinas']: grupo['disciplinas'].append(disciplina)
+                info['professores']=list(agrupados.values())
                 resultado.append(info)
             return render_pagina('aluno/turmas.html',db,aluno,turmas=resultado)
         finally:

@@ -186,3 +186,6 @@
 .apx-v28 .apx-incompatible{background:#f8fafc;border-style:dashed;opacity:.88}
 .apx-v28 .apx-incompatible-label{display:inline-block;font-size:11px;color:#745a27;background:#fff2d9;border-radius:7px;padding:5px 8px}
 .apx-v28 .apx-incompatible input[type=checkbox]{cursor:not-allowed;accent-color:#8b9ca8}
+
+/* V29: Filtros multi-instituição, conquistas e estado de missões */
+.apx-prof-filters:has(#apx-mf-school){grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.apx-summary:has([data-missao-filtro="agendada"]){grid-template-columns:repeat(4,minmax(0,1fr))}.apx-achieve-summary{padding:16px 18px;border:1px solid #d6e8ee;border-radius:14px;background:#f5fbfc;margin-bottom:16px}.apx-achieve-summary .apx-progress{margin-top:10px}.apx-award{display:flex;align-items:flex-start;gap:12px}.apx-award-mark svg{width:27px;height:27px}.apx-award.is-earned{border:1px solid #9ddcde;background:#f0fcfb}.apx-award.is-locked{opacity:.72;filter:none}.apx-award-state{display:block;color:#638095;font-size:12px;margin-top:7px}.apx-award.is-earned .apx-award-status{color:#087e78;font-weight:700}@media(max-width:900px){.apx-summary:has([data-missao-filtro="agendada"]){grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.apx-summary:has([data-missao-filtro="agendada"]){gap:8px}.apx-summary:has([data-missao-filtro="agendada"]) .apx-stat{padding:12px}}

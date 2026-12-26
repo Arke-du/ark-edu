@@ -1,0 +1,13 @@
+{% extends 'layout/base.html' %}
+{% block titulo %}Respostas individuais · ARK PLAY{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=29">{% endblock %}
+{% block conteudo %}<main class="apx apx-v29">
+ <div class="apx-header"><div><a href="{{ url_for('ark_play_relatorio',missao_id=missao.id) }}" class="apx-back">← Voltar ao relatório</a><div class="eyebrow">ARK PLAY · Acompanhamento individual</div><h1>{{ aluno.nome }}</h1><p class="muted">{{ missao.titulo }} · {{ missao.disciplina }}</p></div></div>
+ <p class="apx-note">Visualização exclusiva da equipe autorizada. As respostas não alteram as notas oficiais.</p>
+ {% for q in detalhes %}<section class="apx-card apx-section" style="margin:14px 0"><div class="apx-header"><h2>Questão {{ loop.index }}</h2><span class="apx-badge {{ 'done' if q.acertou else 'soon' }}">{{ 'Acertou' if q.acertou else ('Errou' if q.acertou==0 else 'Não respondida') }}</span></div>
+  <div class="apx-question-full">{{ q.html|safe }}{% if q.imagem %}<div class="apx-figure"><img src="{{ q.imagem|imagem_data_uri }}" alt="Imagem da questão" loading="lazy"></div>{% endif %}</div>
+  <p class="muted">Habilidade: {{ q.habilidade }}</p><div class="apx-feedback-grid"><p><strong>Resposta do estudante</strong><span>{{ q.resposta }}</span></p><p><strong>Gabarito</strong><span>{{ q.correta }}</span></p></div>
+ </section>{% endfor %}
+ </main>
+ <style>.apx-feedback-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.apx-feedback-grid p{padding:14px;background:#f4f8fa;border-radius:12px}.apx-feedback-grid strong,.apx-feedback-grid span{display:block;overflow-wrap:anywhere}.apx-feedback-grid span{margin-top:9px}@media(max-width:650px){.apx-feedback-grid{grid-template-columns:1fr}}</style>
+{% endblock %}

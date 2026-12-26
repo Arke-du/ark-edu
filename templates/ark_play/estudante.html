@@ -11,15 +11,15 @@
     </div>
   </section>
   <div class="apx-grid apx-summary" aria-label="Status das missões">
-    <button type="button" class="apx-card apx-stat apx-filter-tile is-current" data-missao-filtro="pendente"><span class="apx-stat-top">Pendentes <span class="apx-stat-icon">◷</span></span><strong class="apx-kpi">{{ contagens.pendente }}</strong><span class="apx-stat-action">A fazer</span></button>
-    <button type="button" class="apx-card apx-stat apx-filter-tile" data-missao-filtro="concluida"><span class="apx-stat-top">Concluídas <span class="apx-stat-icon">✓</span></span><strong class="apx-kpi">{{ contagens.concluida }}</strong><span class="apx-stat-action">Finalizadas</span></button>
-    <button type="button" class="apx-card apx-stat apx-filter-tile" data-missao-filtro="perdida"><span class="apx-stat-top">Perdidas <span class="apx-stat-icon">×</span></span><strong class="apx-kpi">{{ contagens.perdida }}</strong><span class="apx-stat-action">Prazo encerrado</span></button>
+    {% for status,titulo,caminho in [('pendente','Pendentes','M12 6v6l4 2 M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20'),('agendada','Programadas','M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'),('concluida','Concluídas','M20 6 9 17l-5-5'),('perdida','Perdidas','M18 6 6 18 M6 6l12 12')] %}
+    <button type="button" class="apx-card apx-stat apx-filter-tile {{ 'is-current' if loop.first else '' }}" data-missao-filtro="{{ status }}"><span class="apx-stat-top">{{ titulo }} <span class="apx-stat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ caminho }}"/></svg></span></span><strong class="apx-kpi">{{ contagens[status] }}</strong></button>
+    {% endfor %}
   </div>
   <section class="apx-section" id="missoes">
     <div class="apx-header"><div><div class="eyebrow">{{ aluno.turma }}</div><h2 id="apx-titulo-filtro">Missões pendentes</h2></div><small class="muted">Cada acerto vale 10 pontos.</small></div>
     <div class="apx-mission-grid" id="apx-missoes-lista">
       {% for m in missoes %}
-      <article class="apx-card apx-mission-card apx-missao-filtravel" data-estado="{{ 'pendente' if m.estado=='agendada' else m.estado }}" {% if m.estado not in ('pendente','agendada') %}hidden{% endif %}>
+      <article class="apx-card apx-mission-card apx-missao-filtravel" data-estado="{{ m.estado }}" {% if m.estado != 'pendente' %}hidden{% endif %}>
         <div class="apx-mission-top"><span class="apx-tag">{{ m.disciplina }}</span><span class="apx-mode">{{ {'classica':'Quiz','verdadeiro_falso':'Verdadeiro/Falso','associacao':'Associação'}.get(m.modo,'Quiz') }}</span></div>
         <h3>{{ m.titulo }}</h3><p class="muted">{{ m.instrucao or 'Responda com atenção e acompanhe seu progresso.' }}</p>
         <div class="apx-progress" role="progressbar" aria-label="Progresso da missão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((m.feitas/m.total*100)|round)|int if m.total else 0 }}"><span style="width:{{ ((m.feitas/m.total*100)|round)|int if m.total else 0 }}%"></span></div>
@@ -34,8 +34,9 @@
     </div>
     <div class="apx-empty" id="apx-missoes-vazio" {% if contagens.pendente %}hidden{% endif %}><h3>Nenhuma missão pendente</h3><p>Quando surgirem novos desafios, você os encontrará nesta seção.</p></div>
   </section>
-  <section id="conquistas" class="apx-section"><div class="apx-header"><div><h2>Minhas conquistas</h2><p class="muted">Medalhas por esforço e aprendizagem.</p></div><span class="apx-badge">{{ ganhos|length }} conquistadas</span></div>
-    <div class="apx-award-grid">{% for codigo,nome,descricao in conquistas %}<article class="apx-award {{ 'is-earned' if codigo in ganhos else 'is-locked' }}"><div class="apx-award-mark">{{ '✦' if codigo in ganhos else '◇' }}</div><div><strong>{{ nome }}</strong><p>{{ descricao }}</p></div><span class="apx-award-status">{{ 'Conquistada' if codigo in ganhos else 'A conquistar' }}</span></article>{% endfor %}</div>
+  <section id="conquistas" class="apx-section apx-achievement-section"><div class="apx-header"><div><h2>Minhas conquistas</h2><p class="muted">Medalhas por esforço e aprendizagem.</p></div><span class="apx-badge">{{ ganhos|length }} conquistadas</span></div>
+    <div class="apx-achieve-summary"><strong>{{ ganhos|length }} de {{ conquistas|length }} conquistas</strong><div class="apx-progress" role="progressbar" aria-valuenow="{{ (100*ganhos|length/conquistas|length)|round|int }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ (100*ganhos|length/conquistas|length)|round|int }}%"></span></div></div>
+    <div class="apx-award-grid">{% for codigo,nome,descricao in conquistas %}<article class="apx-award {{ 'is-earned' if codigo in ganhos else 'is-locked' }}"><div class="apx-award-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9"/></svg></div><div><strong>{{ nome }}</strong><p>{{ descricao }}</p><span class="apx-award-state">{{ 'Medalha desbloqueada' if codigo in ganhos else 'Continue participando para conquistar' }}</span></div><span class="apx-award-status">{{ 'Conquistada' if codigo in ganhos else 'Bloqueada' }}</span></article>{% endfor %}</div>
   </section>
   <p class="apx-footer">Pontuação exclusiva do ARK PLAY. Não altera seu boletim escolar.</p>
 </main>

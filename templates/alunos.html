@@ -387,6 +387,12 @@
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
+            {% if session.get('usuario_cargo') in ('Administrador Geral','Administrador da Instituição') %}
+            <form method="post" action="{{ url_for('provisionar_acessos_estudantes') }}" style="display:inline" onsubmit="return confirm('Gerar logins provisórios para até 50 estudantes sem acesso? Contas existentes serão preservadas. Será exigida troca de senha no primeiro login.')">
+               <input type="hidden" name="portal_csrf" value="{{ portal_csrf }}">
+               <button type="submit" class="alunos-btn-importar" style="background:#087f91;border-color:#087f91;cursor:pointer">Gerar logins pendentes</button>
+            </form>
+            {% endif %}
             <a href="{{ url_for('importar_alunos_pagina') }}" class="alunos-btn-importar">
                 <span aria-hidden="true">⇩</span> Importar alunos por PDF
             </a>
@@ -582,21 +588,10 @@
                 </div>
 
 
-                <section class="alunos-acesso alunos-campo-completo" aria-label="Acesso do aluno">
-                    <div class="alunos-acesso-topo">
-                        <div><strong>Acesso à plataforma</strong><small>Opcional · Configure o login junto com a matrícula.</small></div>
-                        <label class="alunos-acesso-switch"><input type="checkbox" name="acesso_habilitado" value="1" id="habilitarAcessoAluno" {% if consultando_ano_antigo %}disabled{% endif %}>
-                            Criar acesso</label>
-                    </div>
-                    <div class="alunos-acesso-campos" id="camposAcessoAluno" hidden>
-                        <div class="alunos-campo"><label for="loginNovoAluno">Login do aluno</label>
-                            <input id="loginNovoAluno" name="login_aluno" maxlength="80" autocomplete="off" placeholder="Ex.: joao.silva" pattern="[A-Za-z0-9][A-Za-z0-9._@-]{2,79}">
-                        </div>
-                        <div class="alunos-campo"><label for="senhaNovoAluno">Senha inicial</label>
-                            <input id="senhaNovoAluno" type="password" name="senha_aluno" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
-                        </div>
-                        <small>O estudante utilizará essas credenciais na tela de login comum da Arkedus.</small>
-                    </div>
+                <section class="alunos-acesso alunos-campo-completo" aria-label="Acesso do estudante">
+                    <div class="alunos-acesso-topo"><div><strong>Acesso do estudante gerado automaticamente</strong>
+                    <small>Ao confirmar a matrícula, a ArkEdus cria o login no formato primeiro.últimosobrenome, com senha provisória.
+                    No primeiro acesso, o estudante deverá confirmar sua matrícula, trocar a senha e ler os documentos de uso e privacidade.</small></div></div>
                 </section>
 
                 <div class="alunos-formulario-rodape">
