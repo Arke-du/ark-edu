@@ -59,3 +59,23 @@ def filtro_ano_aplicacao(alias='ap', prova='pr'):
 def args_filtro_ano(aluno):
     return (aluno['turma_id'],aluno['ano_letivo_id'],aluno['ano_letivo_id'],
             aluno['ano_letivo_id'],aluno['id'],aluno['ano_letivo_id'])
+
+
+def contexto_ano_atualizado(db, aluno, sessao):
+    """Sincroniza a matrícula visível com a abertura de um novo ano vigente.
+
+    Mantém consultas manuais a anos anteriores enquanto o ano ativo não mudar.
+    Quando a escola abre outro ano, inicia pela matrícula vigente do estudante.
+    Nunca cria matrícula e nunca altera dados acadêmicos.
+    """
+    matriculas = anos_matriculados(db, aluno['id'], aluno['escola_id'])
+    vigente = next((m for m in matriculas if m['ano_ativo']), None)
+    if vigente:
+        ativo_id = vigente['ano_letivo_id']
+        if str(sessao.get('aluno_ano_ativo_visto_id') or '') != str(ativo_id):
+            sessao['aluno_ano_ativo_visto_id'] = ativo_id
+            sessao['aluno_ano_letivo_id'] = ativo_id
+    elif not matriculas:
+        sessao.pop('aluno_ano_ativo_visto_id', None)
+        sessao.pop('aluno_ano_letivo_id', None)
+    return contexto_ano(db, aluno, sessao.get('aluno_ano_letivo_id'))

@@ -478,3 +478,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .main > .topbar .aluno-topbar-sub { font-size: 10px; }
   .main > .topbar .topbar-title { font-size: 17px; }
 }
+
+
+/* V32 · Informações de ano e estudante alinhadas ao canto direito. */
+@media (min-width: 1161px) {
+  .main > .topbar:has(.aluno-ano-form) {
+    grid-template-columns: minmax(190px, 1fr) 174px minmax(200px, 250px);
+    column-gap: 14px;
+    padding-right: 16px !important;
+  }
+  .main > .topbar .aluno-ano-form { justify-self: end; width: 174px; }
+  .main > .topbar .aluno-topbar-usuario { justify-self: end; justify-content: flex-end; max-width:250px; }
+}

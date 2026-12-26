@@ -14,7 +14,7 @@ from flask import (request, session, redirect, url_for, render_template,
                    flash, abort, jsonify)
 from werkzeug.security import generate_password_hash
 from acesso_estudantes_v29 import garantir_esquema, VERSAO_TERMOS_ESTUDANTES
-from portal_ano_letivo import contexto_ano, anos_matriculados, filtro_ano_aplicacao, args_filtro_ano
+from portal_ano_letivo import contexto_ano_atualizado, anos_matriculados, filtro_ano_aplicacao, args_filtro_ano
 import re
 
 FUSO = ZoneInfo('America/Araguaina')
@@ -181,7 +181,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             LEFT JOIN escolas e ON e.id=a.escola_id
             WHERE x.aluno_id=? AND x.versao=? AND x.ativo=1''',
             (session.get('aluno_id'),session.get('aluno_versao'))).fetchone()
-        return contexto_ano(db,dict(aluno),session.get("aluno_ano_letivo_id")) if aluno else None
+        return contexto_ano_atualizado(db,dict(aluno),session) if aluno else None
 
     def bd_estudante():
         db = conectar()

@@ -17,7 +17,7 @@ from pathlib import Path
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
 from portal_aluno import preparar_enunciado_html_aluno
-from portal_ano_letivo import contexto_ano
+from portal_ano_letivo import contexto_ano_atualizado
 
 GESTORES = {'Administrador Geral', 'Administrador da Instituição', 'Secretaria'}
 EQUIPE = GESTORES | {'Coordenador', 'Professor', 'Professor Autônomo'}
@@ -181,7 +181,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             (aluno_id, token)).fetchone()
         if not row:
             abort(403)
-        return contexto_ano(db,dict(row),session.get('aluno_ano_letivo_id'))
+        return contexto_ano_atualizado(db,dict(row),session)
 
     def staff(db):
         uid = session.get('usuario_id')

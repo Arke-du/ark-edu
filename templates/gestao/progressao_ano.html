@@ -32,6 +32,30 @@
 .ap-aviso{border-left:4px solid #f59e0b;background:#fffbeb;padding:12px 15px;border-radius:8px;line-height:1.5;font-size:13px}
 @media(max-width:720px){.ap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-cabecalho{padding:18px}.ap-cabecalho h1{font-size:22px}.ap-card{padding:14px}.ap-tabela{font-size:12px}.ap-tabela th,.ap-tabela td{padding:8px 4px}}
 @media(max-width:420px){.ap-grid{grid-template-columns:1fr}.ap-tabela{display:block;overflow-x:auto}}
+
+[hidden]{display:none!important}
+/* V32 — progressão por turma com visão rápida e inspeção detalhada */
+.ap-container {max-width: 1320px;}
+.ap-cabecalho h1 {color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.16)}
+.ap-visualizacoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:15px 0 10px}
+.ap-visualizacoes button{padding:10px 16px;border:1px solid #cddde6;border-radius:10px;background:white;color:#173758;font-weight:800;cursor:pointer}
+.ap-visualizacoes button[aria-pressed="true"]{background:#0c3d67;color:#fff;border-color:#0c3d67}
+.ap-resumo{border:1px solid #d7e6ea;border-radius:18px;background:#fff;padding:20px;box-shadow:0 8px 28px rgba(15,39,77,.05);margin-bottom:18px}
+.ap-resumo h2{color:#10365b;font-size:21px;margin:0 0 6px}
+.ap-resumo-intro{color:#64748b;font-size:13px;margin:4px 0 16px;line-height:1.5}
+.ap-resumo-table{width:100%;border-collapse:collapse;font-size:13px}
+.ap-resumo-table th{text-align:left;background:#eef6f9;color:#12365d;padding:12px 11px;white-space:nowrap}
+.ap-resumo-table td{padding:11px;border-bottom:1px solid #e7eef2;vertical-align:middle}
+.ap-resumo-table select{border:1px solid #d4e1e7;border-radius:10px;background:#fff;color:#163453;font-size:13px;padding:9px 11px;width:100%;max-width:255px;min-height:40px}
+.ap-resumo-table strong{color:#0d325a}
+.ap-resumo-table small{display:block;color:#66788c;margin-top:5px}
+.ap-resumo-table .ap-resumo-detalhar{border:1px solid #cddde6;border-radius:8px;background:#fff;padding:8px 11px;color:#087d91;font-weight:750;cursor:pointer}
+.ap-resumo-rodape{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:18px}
+.ap-resumo-rodape p{color:#526b83;font-size:12px;line-height:1.45;flex:1;min-width:210px}
+.ap-resumo-rodape .ap-btn{white-space:nowrap}
+.ap-resumo-alerta{color:#97660b;background:#fff8e9;border:1px solid #f2dea9;padding:10px 13px;border-radius:10px;font-size:12px;margin:12px 0}
+.ap-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(max-width:850px){.ap-resumo-table{min-width:760px}.ap-resumo-scroll{overflow-x:auto}.ap-resumo{padding:14px}}
 </style>
 {% endblock %}
 {% block conteudo %}
@@ -44,12 +68,49 @@
     <p class="ap-tip">Edite o nome, a etapa, a série e o turno de cada turma. Escolha individualmente o que acontece com cada aluno ou use a opção para selecionar todos. Os vínculos dos professores serão cadastrados depois.</p>
     {% if not origem %}<div class="ap-aviso">A escola não possui ano letivo anterior. Você pode concluir o planejamento sem progressão e cadastrar as turmas manualmente após a ativação.</div>{% endif %}
     {% if destino['publicacao_confirmada'] or destino['ativo'] or destino['encerrado'] %}<div class="ap-aviso">Este ano já foi confirmado, ativado ou encerrado. A progressão permanece somente para consulta.</div>{% endif %}
+    {% if cards %}
+    <div class="ap-visualizacoes" role="group" aria-label="Modo de visualização da progressão">
+        <strong>Visualização:</strong>
+        <button type="button" id="ap-modo-resumo" aria-pressed="true">Resumida por turma</button>
+        <button type="button" id="ap-modo-detalhado" aria-pressed="false">Detalhada por estudante</button>
+    </div>
+    <section class="ap-resumo" id="ap-painel-resumo" aria-label="Progressão resumida">
+        <h2>Promoção resumida</h2>
+        <p class="ap-resumo-intro">Confira a turma de destino, escolha uma ação para todos ou preserve as decisões individuais. Se houver exceções, use <b>Editar estudantes</b>.</p>
+        <div class="ap-resumo-alerta">A progressão é apenas planejada. Os dados das matrículas e o histórico oficial só serão atualizados quando o novo ano letivo for ativado.</div>
+        <div class="ap-resumo-scroll"><table class="ap-resumo-table">
+            <thead><tr><th>Turma atual</th><th>Destino para {{ destino['ano'] }}</th><th>Estudantes</th><th>Decisão rápida</th><th>Planejamento</th></tr></thead>
+            <tbody>{% for item in cards %}<tr data-resumo-turma="{{ item['turma']['id'] }}">
+                <td><strong>{{ item['turma']['ano'] }} {{ item['turma']['nome'] }}</strong><small>{{ item['turma']['turno'] }}</small></td>
+                <td><strong class="ap-resumo-destino">{{ 'Concluída na instituição' if item['terminal'] else item['serie'] ~ ' · ' ~ item['nome'] }}</strong><small class="ap-resumo-turno">{{ item['turno'] }}</small></td>
+                <td><strong>{{ item['alunos']|length }}</strong><small class="ap-resumo-contagem"></small></td>
+                <td><label class="ap-visually-hidden" for="ap-resumo-acao-{{ item['turma']['id'] }}">Decisão rápida da turma {{ item['turma']['nome'] }}</label>
+                    <select id="ap-resumo-acao-{{ item['turma']['id'] }}" class="ap-resumo-acao" {% if destino['publicacao_confirmada'] or destino['ativo'] or destino['encerrado'] %}disabled{% endif %}>
+                        <option value="">Preservar decisões</option><option value="promover">Promover todos</option>
+                        <option value="repetir">Repetir todos</option><option value="concluir">Concluir todos</option>
+                        <option value="nao_matricular">Não matricular nenhum</option>
+                    </select></td>
+                <td><strong class="ap-resumo-status">{{ 'Salvo' if item['plano'] else 'Pendente' }}</strong><small><button type="button" class="ap-resumo-detalhar">Editar estudantes</button></small></td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% if not destino['publicacao_confirmada'] and not destino['ativo'] and not destino['encerrado'] %}
+        <div class="ap-resumo-rodape">
+            <p>Revise as turmas antes de salvar. O salvamento é feito em uma única transação, sem alterar a matrícula oficial.</p>
+            <form method="POST" action="{{ url_for('salvar_progressao_resumida',ano_letivo_id=destino['id']) }}" id="ap-resumo-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="planos" id="ap-resumo-json">
+                <button type="submit" class="ap-btn green">Salvar todas as turmas</button>
+            </form>
+        </div>{% endif %}
+    </section>
+    {% endif %}
+    <section class="ap-cards-detalhados" id="ap-painel-detalhado" {% if cards %}hidden{% endif %}>
     {% for item in cards %}
     {% set t=item['turma'] %}
     <div class="ap-card">
         <h2>{{ t['ano'] }} — Turma {{ t['nome'] }}</h2>
         <div class="ap-meta">Origem: {{ origem['ano'] }} · {{ t['turno'] }} · {{ item['alunos']|length }} aluno(s)</div>
-        <form method="POST" action="{{ url_for('salvar_progressao_turma',ano_letivo_id=destino['id'],turma_id=t['id']) }}" class="ap-turma-form">
+        <form method="POST" action="{{ url_for('salvar_progressao_turma',ano_letivo_id=destino['id'],turma_id=t['id']) }}" class="ap-turma-form" data-turma-id="{{ t['id'] }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="ap-grid">
                 <label>Nome da turma<input required name="nome_destino" maxlength="100" value="{{ item['nome'] }}" placeholder="Ex.: A"></label>
@@ -89,6 +150,7 @@
         </form>
     </div>
     {% endfor %}
+    </section>
     {% if not destino['publicacao_confirmada'] and not destino['ativo'] and not destino['encerrado'] %}
     <div class="ap-card ap-final">
         <h2>3. Finalizar planejamento</h2>
@@ -131,5 +193,74 @@ if(f)f.addEventListener('submit',event=>{
   document.getElementById('modo-finalizacao').value=document.getElementById('abrir-imediatamente').checked?'agora':'agendar';
   if(!window.confirm('Confirma a finalização do planejamento? A progressão será aplicada na data escolhida e professores não serão vinculados automaticamente.'))event.preventDefault();
 });
+
+// Alternância entre visão de promoção resumida e detalhada, sem perder seleções.
+(() => {
+ const resumo=document.getElementById('ap-painel-resumo');
+ const detalhado=document.getElementById('ap-painel-detalhado');
+ const modoResumo=document.getElementById('ap-modo-resumo');
+ const modoDetalhado=document.getElementById('ap-modo-detalhado');
+ if(!resumo || !detalhado)return;
+ const linhas=[...resumo.querySelectorAll('[data-resumo-turma]')];
+ const formDa=(row)=>document.querySelector(`.ap-turma-form[data-turma-id="${row.dataset.resumoTurma}"]`);
+ const mostrar=(isResumo)=>{
+  resumo.hidden=!isResumo;detalhado.hidden=isResumo;
+  modoResumo.setAttribute('aria-pressed',String(isResumo));modoDetalhado.setAttribute('aria-pressed',String(!isResumo));
+  if(isResumo)atualizarTudo();
+ };
+ modoResumo.addEventListener('click',()=>mostrar(true));
+ modoDetalhado.addEventListener('click',()=>mostrar(false));
+ function atualizarLinha(row){
+  const form=formDa(row);if(!form)return;
+  const decs=[...form.querySelectorAll('.ap-decisao')].map(e=>e.value);
+  const totals={promover:0,repetir:0,concluir:0,nao_matricular:0};
+  decs.forEach(v=>totals[v]=(totals[v]||0)+1);
+  row.querySelector('.ap-resumo-contagem').textContent=`${totals.promover} promovidos · ${totals.repetir} repetentes · ${totals.concluir} concluem · ${totals.nao_matricular} sem matrícula`;
+  row.querySelector('.ap-resumo-destino').textContent=form.elements.concluir_turma.checked?'Concluída na instituição':`${form.elements.serie_destino.value} · ${form.elements.nome_destino.value}`;
+  row.querySelector('.ap-resumo-turno').textContent=form.elements.turno_destino.value;
+ }
+ function atualizarTudo(){linhas.forEach(atualizarLinha);}
+ linhas.forEach(row=>{
+  const form=formDa(row);if(!form)return;
+  row.querySelector('.ap-resumo-acao').addEventListener('change',e=>{
+    const valor=e.target.value;
+    if(valor){
+      form.querySelectorAll('.ap-decisao').forEach(sel=>sel.value=valor);
+      form.querySelector('.ap-turma-terminal').checked=(valor==='concluir');
+      row.querySelector('.ap-resumo-status').textContent='Alterado';
+      atualizarLinha(row);
+    }
+  });
+  row.querySelector('.ap-resumo-detalhar').addEventListener('click',()=>{
+    mostrar(false);form.closest('.ap-card').scrollIntoView({behavior:'smooth',block:'start'});
+    form.querySelector('input[name="nome_destino"]').focus({preventScroll:true});
+  });
+  form.querySelectorAll('.ap-todos').forEach(btn=>btn.addEventListener('click',()=>form.dispatchEvent(new Event('change',{bubbles:true}))));
+  form.addEventListener('input',()=>{
+    row.querySelector('.ap-resumo-status').textContent='Alterado';
+    row.querySelector('.ap-resumo-acao').value='';atualizarLinha(row);
+  });
+  form.addEventListener('change',()=>{
+    row.querySelector('.ap-resumo-status').textContent='Alterado';
+    atualizarLinha(row);
+  });
+ });
+ const form=document.getElementById('ap-resumo-form');
+ if(form){form.addEventListener('submit',event=>{
+   const planos=linhas.map(row=>{
+     const f=formDa(row),fd=new FormData(f),decisoes={};
+     f.querySelectorAll('.ap-decisao').forEach(select=>{
+       decisoes[select.name.slice('decisao_'.length)]=select.value;
+     });
+     return {turma_id:Number(row.dataset.resumoTurma),nome_destino:fd.get('nome_destino'),
+       etapa_destino:fd.get('etapa_destino'),serie_destino:fd.get('serie_destino'),
+       turno_destino:fd.get('turno_destino'),concluir_turma:fd.has('concluir_turma'),decisoes};
+   });
+   document.getElementById('ap-resumo-json').value=JSON.stringify(planos);
+   const total=planos.reduce((n,p)=>n+Object.keys(p.decisoes).length,0);
+   if(!window.confirm(`Salvar o planejamento de ${planos.length} turmas (${total} estudantes)? Isso NÃO muda matrículas até a ativação do novo ano.`)) event.preventDefault();
+ });}
+ atualizarTudo();
+})();
 </script>
 {% endblock %}

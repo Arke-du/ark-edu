@@ -21454,6 +21454,90 @@ def salvar_progressao_turma(ano_letivo_id,turma_id):
     return redirect(url_for('configurar_progressao_ano',ano_letivo_id=ano_letivo_id))
 
 
+@app.route('/anos-letivos/<int:ano_letivo_id>/progressao/resumo', methods=['POST'])
+def salvar_progressao_resumida(ano_letivo_id):
+    # Salva todas as turmas atomicamente; matrículas só mudam na ativação.
+    if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
+        return redirect('/acesso_negado')
+    if not session.get('portal_csrf') or not secrets.compare_digest(
+            str(session['portal_csrf']), str(request.form.get('csrf_token',''))):
+        abort(400)
+    import json
+    from werkzeug.exceptions import HTTPException
+    banco=conectar_banco(); banco.row_factory=sqlite3.Row
+    try:
+        cursor=banco.cursor(); cursor.execute('BEGIN IMMEDIATE')
+        destino=_ano_para_gestor(cursor,ano_letivo_id)
+        if not destino or destino['ativo'] or destino['encerrado'] or destino['publicacao_confirmada']:
+            abort(403, 'Planejamento indisponível.')
+        origem=cursor.execute('''SELECT id FROM anos_letivos WHERE escola_id=? AND ano<?
+            ORDER BY ano DESC LIMIT 1''',(destino['escola_id'],destino['ano'])).fetchone()
+        if not origem:
+            raise ValueError('A instituição não possui turmas de origem para progredir.')
+        bruto=request.form.get('planos','')
+        if len(bruto)>2000000:
+            raise ValueError('Planejamento excedeu o tamanho permitido.')
+        entradas=json.loads(bruto)
+        if not isinstance(entradas,list):
+            raise ValueError('Lista de progressões inválida.')
+        turmas=cursor.execute('''SELECT id,nome FROM turmas WHERE escola_id=? AND ano_letivo_id=?
+            ORDER BY id''',(destino['escola_id'],origem['id'])).fetchall()
+        por_id={int(e['turma_id']): e for e in entradas if isinstance(e,dict) and str(e.get('turma_id','')).isdigit()}
+        if len(por_id)!=len(entradas) or set(por_id)!={t['id'] for t in turmas}:
+            raise ValueError('Envie exatamente uma configuração para cada turma da escola.')
+        for turma in turmas:
+            entrada=por_id[turma['id']]
+            nome=str(entrada.get('nome_destino') or '').strip()[:100]
+            etapa=str(entrada.get('etapa_destino') or '').strip()[:120]
+            serie=str(entrada.get('serie_destino') or '').strip()[:50]
+            turno=str(entrada.get('turno_destino') or '').strip()
+            terminal=bool(entrada.get('concluir_turma'))
+            if not nome or turno not in TURNOS or (not terminal and (not etapa or not serie)):
+                raise ValueError(f'Confira os dados de destino da turma {turma["nome"]}.')
+            decisao_enviada=entrada.get('decisoes')
+            if not isinstance(decisao_enviada,dict):
+                raise ValueError('As decisões individuais estão ausentes.')
+            alunos=alunos_origem(cursor,destino['escola_id'],origem['id'],turma['id'])
+            if set(decisao_enviada)!={str(a['id']) for a in alunos}:
+                raise ValueError(f'Lista de estudantes mudou para a turma {turma["nome"]}. Atualize a página antes de salvar.')
+            cursor.execute('''INSERT INTO ano_progressao_turmas
+                (ano_destino_id,turma_origem_id,escola_id,nome_destino,etapa_destino,serie_destino,turno_destino,concluir_turma)
+                VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(ano_destino_id,turma_origem_id) DO UPDATE SET
+                nome_destino=excluded.nome_destino, etapa_destino=excluded.etapa_destino,
+                serie_destino=excluded.serie_destino,turno_destino=excluded.turno_destino,
+                concluir_turma=excluded.concluir_turma''',
+                (ano_letivo_id,turma['id'],destino['escola_id'],nome,etapa,serie,turno,int(terminal)))
+            for a in alunos:
+                decisao=decisao_enviada[str(a['id'])]
+                if decisao not in DECISOES:
+                    raise ValueError('Decisão inválida para um dos estudantes.')
+                if terminal and decisao in ('promover','repetir'):
+                    decisao='concluir'
+                cursor.execute('''INSERT INTO ano_progressao_alunos
+                    (ano_destino_id,turma_origem_id,aluno_id,decisao)
+                    VALUES(?,?,?,?) ON CONFLICT(ano_destino_id,aluno_id) DO UPDATE SET
+                    turma_origem_id=excluded.turma_origem_id,decisao=excluded.decisao''',
+                    (ano_letivo_id,turma['id'],a['id'],decisao))
+        cursor.execute('''INSERT INTO ano_letivo_auditoria
+            (escola_id,ano_letivo_id,usuario_id,acao,detalhes)
+            VALUES(?,?,?,'PLANEJAR_PROGRESSAO_RESUMIDA',?)''',
+            (destino['escola_id'],destino['id'],session.get('usuario_id'),
+             f'{len(turmas)} turmas revisadas e salvas em lote, sem movimentação de matrículas.'))
+        banco.commit()
+        flash(f'Planejamento de {len(turmas)} turmas salvo. As matrículas só mudarão ao ativar o novo ano.', 'success')
+    except HTTPException:
+        banco.rollback()
+        raise
+    except (ValueError, TypeError, json.JSONDecodeError) as erro:
+        banco.rollback();flash(f'Não foi possível salvar: {erro}', 'erro')
+    except Exception:
+        banco.rollback();app.logger.exception('Falha na progressão resumida')
+        flash('Não foi possível salvar a progressão. Nenhuma turma foi alterada.', 'erro')
+    finally:
+        banco.close()
+    return redirect(url_for('configurar_progressao_ano',ano_letivo_id=ano_letivo_id))
+
+
 @app.route('/anos-letivos/<int:ano_letivo_id>/finalizar',methods=['POST'])
 def finalizar_planejamento_ano(ano_letivo_id):
     if not cargo_permitido(['Administrador Geral','Administrador da Instituição']):
