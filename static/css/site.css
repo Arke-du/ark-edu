@@ -7,3 +7,15 @@
   .mobile-nav-actions .btn{display:flex;width:100%;text-align:center;font-size:15px}
   .main-nav.open{max-height:calc(100dvh - 95px);overflow-y:auto;overscroll-behavior:contain}
 }
+
+
+/* Formulario de contato — antispam sem interferir nos campos visiveis */
+.contact-honeypot {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}
+.contact-security-note { font-size: .84rem; line-height: 1.5; opacity: .75; margin: 0; }
+.contact-form .cf-turnstile { max-width: 100%; }

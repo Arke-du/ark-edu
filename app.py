@@ -30,6 +30,9 @@ import qrcode
 from PIL import Image, ImageOps, ImageEnhance, ImageFilter
 from flask import Flask, flash, redirect, render_template, request, session, jsonify, url_for, send_file, send_from_directory, abort
 from flask_mail import Mail, Message
+from contato_security import (criar_csrf, conferir_csrf, validar_campos,
+                              consumir_limite, registrar_bloqueio, validar_turnstile)
+from werkzeug.middleware.proxy_fix import ProxyFix
 from itsdangerous import URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -99,6 +102,10 @@ if os.environ.get("RENDER") and not PERSISTENT_DISK_PATH and not os.environ.get(
     )
 
 app = Flask(__name__)
+# Render termina HTTPS em um proxy. Confiar em exatamente um proxy somente
+# quando configurado permite aplicar limite por IP real, sem aceitar XFF arbitrario.
+if os.environ.get("CONTACT_TRUST_PROXY", "true" if os.environ.get("RENDER") else "false").lower() == "true":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 # ARKEDUS MOBILE / PWA — arquivos públicos, sem dados de usuários.
 @app.get('/manifest.webmanifest')
@@ -2858,35 +2865,83 @@ def site_privacidade():
 
 @app.route("/contato", methods=["GET", "POST"])
 def site_contato():
-    if request.method == "POST":
-        nome = request.form.get("nome", "").strip()
-        email = request.form.get("email", "").strip()
-        telefone = request.form.get("telefone", "").strip()
-        assunto = request.form.get("assunto", "Contato pelo site").strip()
-        mensagem = request.form.get("mensagem", "").strip()
+    # O Turnstile e habilitado somente com ambas as chaves, configuradas no Render.
+    turnstile_site_key = os.environ.get("TURNSTILE_SITE_KEY", "").strip()
+    turnstile_secret = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+    turnstile_ativo = bool(turnstile_site_key and turnstile_secret)
+    turno_obrigatorio = os.environ.get("TURNSTILE_REQUIRED", "false").lower() == "true"
 
-        if not nome or not email or not mensagem:
-            flash("Preencha nome, e-mail e mensagem.", "erro")
-            return render_template("site/contato.html")
+    if request.method == "GET":
+        return render_template("site/contato.html", contato_csrf=criar_csrf(session),
+                               turnstile_site_key=turnstile_site_key if turnstile_ativo else "")
 
-        destino = os.environ.get("EMAIL_COMERCIAL") or app.config.get("MAIL_DEFAULT_SENDER")
-        if destino and app.config.get("MAIL_USERNAME") and app.config.get("MAIL_PASSWORD"):
-            try:
-                corpo = (
-                    f"Novo contato pelo site ARK EDUS\n\n"
-                    f"Nome: {nome}\nE-mail: {email}\nTelefone: {telefone or 'Não informado'}\n"
-                    f"Assunto: {assunto}\n\nMensagem:\n{mensagem}"
-                )
-                mail.send(Message(subject=f"ARK EDUS — {assunto}", recipients=[destino], body=corpo, reply_to=email))
-                flash("Mensagem enviada com sucesso. Em breve entraremos em contato.", "success")
-            except Exception:
-                app.logger.exception("Falha ao enviar contato comercial")
-                flash("Recebemos seus dados, mas o envio automático está temporariamente indisponível.", "aviso")
-        else:
-            flash("Contato registrado. Configure EMAIL_COMERCIAL e as variáveis de e-mail no Render para receber as mensagens.", "aviso")
-        return redirect(url_for("site_contato"))
+    # Nao parsear um POST desproporcional: o limite global da plataforma e maior
+    # por causa de uploads das provas, mas contato aceita somente texto curto.
+    if request.content_length is not None and request.content_length > 16 * 1024:
+        return "Formulário muito grande.", 413
 
-    return render_template("site/contato.html")
+    ip = request.remote_addr or "desconhecido"
+    email = (request.form.get("email", "") or "")[:254]
+    segredo_local = app.secret_key
+
+    def bloquear(motivo, mensagem, status=400):
+        try:
+            registrar_bloqueio(DB_PATH, ip, motivo, segredo_local)
+        except sqlite3.Error:
+            app.logger.exception("Falha ao registrar bloqueio no contato")
+        flash(mensagem, "erro")
+        return redirect(url_for("site_contato"), code=303) if status == 400 else (mensagem, status)
+
+    # Limite antes de verificacao remota, inclusive para tentativas com token falso.
+    try:
+        permitido = consumir_limite(DB_PATH, ip, email, segredo_local)
+    except sqlite3.Error:
+        app.logger.exception("Antispam do contato indisponivel: bloqueio preventivo")
+        return "Contato temporariamente indisponível. Tente novamente mais tarde.", 503
+    if not permitido:
+        return bloquear("excesso_tentativas", "Muitas tentativas de contato. Tente novamente mais tarde.", 429)
+
+    if request.form.get("site_empresa", "").strip():
+        return bloquear("honeypot", "Não foi possível processar o contato.")
+
+    if not conferir_csrf(session, request.form.get("contato_csrf", "")):
+        return bloquear("csrf", "Sessão expirada. Atualize a página e tente novamente.")
+
+    dados, erro = validar_campos(request.form)
+    if erro:
+        return bloquear("campos_invalidos", erro)
+
+    if turno_obrigatorio and not turnstile_ativo:
+        app.logger.error("TURNSTILE_REQUIRED=true, mas chaves ausentes no Render")
+        return "Proteção do contato indisponível. Avise o suporte da ARK EDUS.", 503
+
+    if turnstile_ativo:
+        token = request.form.get("cf-turnstile-response", "")
+        if not validar_turnstile(token, turnstile_secret, ip,
+                                os.environ.get("TURNSTILE_ALLOWED_HOSTNAMES", "")):
+            return bloquear("turnstile", "Não foi possível validar a verificação de segurança. Atualize a página e tente novamente.")
+
+    destino = os.environ.get("EMAIL_COMERCIAL") or app.config.get("MAIL_DEFAULT_SENDER")
+    if not (destino and app.config.get("MAIL_USERNAME") and app.config.get("MAIL_PASSWORD")):
+        app.logger.error("E-mail comercial nao configurado; contato nao enviado")
+        flash("O envio de mensagens está temporariamente indisponível.", "erro")
+        return redirect(url_for("site_contato"), code=303)
+
+    try:
+        corpo = (
+            f"Novo contato pelo site ARK EDUS\n\n"
+            f"Nome: {dados['nome']}\nE-mail: {dados['email']}\n"
+            f"Telefone: {dados['telefone'] or 'Não informado'}\n"
+            f"Assunto: {dados['assunto']}\n\nMensagem:\n{dados['mensagem']}"
+        )
+        mail.send(Message(subject=f"ARK EDUS — {dados['assunto']}",
+                          recipients=[destino], body=corpo, reply_to=dados["email"]))
+        session.pop("_arkedus_contato_csrf", None)
+        flash("Mensagem enviada com sucesso. Em breve entraremos em contato.", "success")
+    except Exception:
+        app.logger.exception("Falha ao enviar contato comercial")
+        flash("Não foi possível enviar sua mensagem. Tente novamente mais tarde.", "erro")
+    return redirect(url_for("site_contato"), code=303)
 
 
 # =========================================================
