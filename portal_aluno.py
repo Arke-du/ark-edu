@@ -131,7 +131,7 @@ def salvar_acesso(cursor, aluno_id, login, senha, ativo=True):
 
 def init_portal(app, conectar, cargo_permitido, obter_escola,
                 garantir_aplicacoes, questoes_aplicacao, tipo_discursivo,
-                sincronizar_status):
+                sincronizar_status, caminho_db=None):
     with conectar() as db:
         db.execute('''CREATE TABLE IF NOT EXISTS acessos_alunos(
             aluno_id INTEGER PRIMARY KEY REFERENCES alunos(id) ON DELETE CASCADE,
@@ -283,6 +283,9 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         dado['nota_visivel'] = (dado['resultado_liberado']
              and int(dado.get('tem_nota') or 0) and dado.get('nota_final') is not None)
         dado['aguarda_correcao'] = bool(dado.get('discursiva_pendente'))
+        for campo in ('inicio_em','fim_em','data_aplicacao'):
+            dt=data_local(dado.get(campo))
+            dado[campo+'_br']=dt.strftime('%d/%m/%Y às %H:%M') if dt and campo!='data_aplicacao' else (dt.strftime('%d/%m/%Y') if dt else '')
         return dado
 
     def listar_avaliacoes(db, aluno_id):
@@ -309,6 +312,37 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
     def render_pagina(template, db, aluno, **dados):
         return render_template(template, aluno=aluno, csrf=csrf(), **dados)
 
+    def tarefas_pendentes(avaliacoes, resumo):
+        atividades=[]
+        for a in avaliacoes:
+            situacao=a['situacao']
+            digital=a['tipo_aplicacao']=='digital'
+            if digital:
+                if a.get('enviada_em') or situacao not in ('Disponível','Em andamento','Agendada','Aguardando agendamento'):
+                    continue
+            else:
+                # Uma prova impressa já ocorrida ou em correção não é tarefa a realizar.
+                dia=(a.get('data_aplicacao') or '')[:10]
+                if situacao not in ('Programada', 'Agendada') or not dia or dia<agora().date().isoformat():
+                    continue
+            prazo=data_local(a.get('fim_em') if digital else a.get('data_aplicacao'))
+            nome=(a.get('nome') or a.get('prova_nome') or 'Avaliação').strip()
+            if nome.lower().startswith('aplicação - '): nome=nome[len('Aplicação - '):].strip()
+            atividades.append(dict(tipo='Avaliação',titulo=nome,disciplina=a.get('disciplina') or '',
+                prazo=prazo.strftime('%d/%m/%Y às %H:%M') if prazo else '',
+                ordenar=prazo.isoformat() if prazo else '9999',
+                estado=situacao,
+                url=url_for('aluno_prova',aplicacao_id=a['id']) if digital and situacao in ('Disponível','Em andamento') else url_for('aluno_avaliacoes'),
+                acao='Continuar' if digital and situacao=='Em andamento' else ('Iniciar' if digital and situacao=='Disponível' else 'Ver avaliações')))
+        for m in resumo.get('pendentes',[]):
+            status=m['status']
+            atividades.append(dict(tipo='Missão',titulo=m['titulo'],disciplina=m['disciplina'],
+               prazo=m['prazo'], ordenar='9999',estado='Programada' if status=='agendada' else 'Disponível',
+               url=url_for('ark_play_estudante') if status=='agendada' else url_for('ark_play_missao',missao_id=m['id']),
+               acao='Ver missões' if status=='agendada' else 'Jogar'))
+        atividades.sort(key=lambda x:(x['ordenar'],0 if x['tipo']=='Missão' else 1))
+        return atividades
+
     def abrir_lista(modo):
         garantir_aplicacoes()
         db, aluno = bd_estudante()
@@ -316,8 +350,14 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             return redirect(url_for('login'))
         try:
             avaliacoes = listar_avaliacoes(db, aluno['id'])
+            if modo == 'inicio':
+                from ark_play_pedagogico import consultar_resumo_ark_play
+                resumo = consultar_resumo_ark_play(caminho_db,aluno) if caminho_db else {
+                  'pontos':0,'nivel':1,'pendentes':[],'concluidas':0,'perdidas':0}
+                tarefas=tarefas_pendentes(avaliacoes,resumo)
+                return render_pagina('aluno/inicio.html',db,aluno,resumo=resumo,
+                                    tarefas=tarefas[:8],total_tarefas=len(tarefas))
             if modo == 'resultados':
-                # Também listar impressas e avaliações aguardando divulgação.
                 avaliacoes = [a for a in avaliacoes if a['resultado_liberado']
                     or a['situacao'] in ('Entregue', 'Corrigida', 'Em correção')]
             return render_pagina('aluno/painel.html',db,aluno,

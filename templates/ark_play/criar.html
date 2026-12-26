@@ -1,22 +1,51 @@
 {% extends 'layout/base.html' %}
-{% block titulo %}Criar missão | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=26">{% endblock %}
-{% block conteudo %}<main class="apx apx-v26">
-  <div class="apx-header"><div><a class="apx-back" href="{{ url_for('ark_play_professor') }}">← Voltar para missões</a><div class="eyebrow" style="margin-top:14px">Professor · ARK PLAY</div><h1>Criar missão</h1><p class="muted">Escolha o formato do jogo, a turma e as questões. Publique com poucos passos.</p></div></div>
-  <section class="apx-card apx-section"><h2><span class="apx-step">1</span> Escolha o público e o jogo</h2>
+{% block titulo %}Nova missão | ARK PLAY{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=27">{% endblock %}
+{% block conteudo %}<main class="apx apx-v26 apx-v27">
+  <div class="apx-header"><div><a class="apx-back" href="{{ url_for('ark_play_professor') }}">← Missões</a><h1>Criar missão</h1><p class="muted">Defina a turma, o período de acesso e escolha as questões.</p></div></div>
+  <section class="apx-card apx-section"><h2><span class="apx-step">1</span> Turma e formato</h2>
     <form method="get" action="{{ url_for('ark_play_criar') }}" class="apx-formgrid apx-formgrid-3">
-      <label class="apx-field">Turma<select name="turma_id" onchange="this.form.submit()"><option value="0">Selecione uma turma</option>{% for t in turmas %}<option value="{{ t.id }}" {{ 'selected' if t.id==tid }}>{{ t.nome }}</option>{% endfor %}</select></label>
-      <label class="apx-field">Disciplina<select name="componente_id" onchange="this.form.submit()"><option value="0">Selecione a disciplina</option>{% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if c.id==cid }}>{{ c.nome }}</option>{% endfor %}</select></label>
-      <label class="apx-field">Formato do jogo<select name="tipo_jogo" onchange="this.form.submit()">{% for codigo,nome in modos.items() %}<option value="{{ codigo }}" {{ 'selected' if codigo==modo }}>{{ nome }}</option>{% endfor %}</select></label>
+      <label class="apx-field">Turma<select name="turma_id" onchange="this.form.submit()"><option value="0">Selecione</option>{% for t in turmas %}<option value="{{ t.id }}" {{ 'selected' if t.id==tid }}>{{ t.nome }}</option>{% endfor %}</select></label>
+      <label class="apx-field">Disciplina<select name="componente_id" onchange="this.form.submit()"><option value="0">Selecione</option>{% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if c.id==cid }}>{{ c.nome }}</option>{% endfor %}</select></label>
+      <label class="apx-field">Tipo de jogo<select name="tipo_jogo" onchange="this.form.submit()">{% for codigo,nome in modos.items() %}<option value="{{ codigo }}" {{ 'selected' if codigo==modo }}>{{ nome }}</option>{% endfor %}</select></label>
     </form>
-    <div class="apx-mode-cards"><div class="{{ 'on' if modo=='classica' }}"><strong>01 · Quiz clássico</strong><small>Quatro alternativas, uma correta.</small></div><div class="{{ 'on' if modo=='verdadeiro_falso' }}"><strong>02 · Verdadeiro ou falso</strong><small>Decisões rápidas com explicação.</small></div><div class="{{ 'on' if modo=='associacao' }}"><strong>03 · Associar conceitos</strong><small>Arrastar, tocar ou selecionar pares.</small></div></div>
   </section>
   {% if comp %}<form method="post" action="{{ url_for('ark_play_criar',turma_id=tid,componente_id=cid,tipo_jogo=modo) }}" class="apx-list">
     <input type="hidden" name="portal_csrf" value="{{ csrf }}">
-    <section class="apx-card"><h2><span class="apx-step">2</span> Identifique a missão</h2><div class="apx-formgrid"><label class="apx-field">Nome da missão<input name="titulo" required minlength="4" maxlength="130" placeholder="Ex.: Exploradores da Matemática"></label><label class="apx-field">Orientação aos alunos<textarea name="instrucao" maxlength="700" placeholder="Explique o objetivo com linguagem simples."></textarea></label></div></section>
-    <section class="apx-card"><div class="apx-header"><div><h2><span class="apx-step">3</span> Selecione as questões</h2><p class="muted">Até 12 questões por missão. Questões criadas no ARK PLAY ficam apenas na biblioteca pedagógica.</p></div><a class="apx-btn primary" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo={'classica':'multipla_escolha','verdadeiro_falso':'verdadeiro_falso','associacao':'associacao'}[modo]) }}">+ Criar nova questão</a></div>
-      {% if questoes %}<div id="apx-select-questoes">{% for q in questoes %}<div class="apx-checkrow"><input type="checkbox" name="questoes" value="{{ q.id }}" id="apx-q-{{ q.id }}"><div style="flex:1;min-width:0"><label for="apx-q-{{ q.id }}"><strong>{{ q.assunto or q.habilidade or 'Questão' }}</strong><span class="apx-tag">{{ 'Criada no ARK PLAY' if q.id < 0 else 'Banco de questões' }}</span><p class="muted">{{ q.enunciado|striptags|truncate(230) }}</p></label><details><summary>Explicação após a resposta (opcional)</summary><label class="apx-field">Orientação pedagógica<textarea name="explicacao_{{ q.id }}" maxlength="1200" placeholder="Exemplo de raciocínio correto.">{{ q.explicacao if q.id < 0 else '' }}</textarea></label></details></div></div>{% endfor %}</div>{% else %}<div class="apx-empty"><h3>Crie a primeira questão deste jogo.</h3><p>Nenhuma questão válida encontrada para esta disciplina e formato.</p><a class="apx-btn primary" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo={'classica':'multipla_escolha','verdadeiro_falso':'verdadeiro_falso','associacao':'associacao'}[modo]) }}">Criar questão</a></div>{% endif %}
+    <section class="apx-card"><h2><span class="apx-step">2</span> Informações e prazo</h2>
+      <div class="apx-formgrid"><label class="apx-field">Nome da missão<input name="titulo" required minlength="4" maxlength="130" placeholder="Ex.: Exploradores da Matemática"></label><label class="apx-field">Orientação ao aluno<textarea name="instrucao" maxlength="700" placeholder="Objetivo e orientações breves."></textarea></label></div>
+      <div class="apx-formgrid" style="margin-top:14px"><label class="apx-field">Disponível a partir de<input name="inicio_br" class="apx-data-br" autocomplete="off" inputmode="numeric" maxlength="16" placeholder="DD/MM/AAAA HH:MM" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}"></label><label class="apx-field">Encerramento<input name="fim_br" class="apx-data-br" autocomplete="off" inputmode="numeric" maxlength="16" placeholder="DD/MM/AAAA HH:MM" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}"></label></div>
+      <p class="muted">Horário de Brasília. Informe as duas datas para limitar o acesso ou deixe ambas em branco para não definir prazo. Depois do encerramento, missões incompletas ficam em “Perdidas”.</p>
     </section>
-    <div class="apx-sticky apx-actions" style="justify-content:space-between"><span class="muted">O gabarito não será exibido aos estudantes antes da resposta.</span><button class="apx-btn primary" type="submit" {{ 'disabled' if not questoes }}>Publicar missão →</button></div>
-  </form>{% else %}<div class="apx-empty">Selecione uma turma e uma disciplina para começar.</div>{% endif %}
-</main>{% endblock %}
+    <section class="apx-card">
+      <div class="apx-header"><div><h2><span class="apx-step">3</span> Questões</h2><p class="muted">Selecione até 12 questões. Abra a prévia para ver o enunciado e todas as alternativas.</p></div><a class="apx-btn primary" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo={'classica':'multipla_escolha','verdadeiro_falso':'verdadeiro_falso','associacao':'associacao'}[modo]) }}">+ Nova questão</a></div>
+      {% if banco_visivel %}
+      <div class="apx-qfilters" aria-label="Filtrar banco de questões">
+        <label class="apx-field">Pesquisar<input id="apx-q-search" placeholder="Enunciado, assunto ou habilidade" type="search"></label>
+        <label class="apx-field">Origem<select id="apx-q-source"><option value="">Todas</option><option value="banco">Banco de questões</option><option value="play">Criadas no ARK PLAY</option></select></label>
+        <label class="apx-field">Dificuldade<select id="apx-q-level"><option value="">Todas</option>{% for dif in banco_visivel|map(attribute='dificuldade')|unique|list|sort %}{% if dif %}<option value="{{ dif }}">{{ dif }}</option>{% endif %}{% endfor %}</select></label>
+        <label class="apx-field">Assunto<select id="apx-q-subject"><option value="">Todos</option>{% for assunto in banco_visivel|map(attribute='assunto')|unique|list|sort %}{% if assunto %}<option value="{{ assunto }}">{{ assunto }}</option>{% endif %}{% endfor %}</select></label>
+      </div>
+      <p id="apx-q-contagem" class="muted" aria-live="polite">{{ banco_visivel|length }} questões disponíveis · <span id="apx-q-selecionadas">0</span> selecionadas</p>
+      <div id="apx-select-questoes">
+        {% for item in banco_visivel %}
+        <article class="apx-checkrow apx-qitem" data-origem="{{ item.origem }}" data-dificuldade="{{ item.dificuldade }}" data-assunto="{{ item.assunto }}" data-busca="{{ (item.q.enunciado|striptags ~ ' ' ~ item.assunto ~ ' ' ~ item.habilidade)|lower }}">
+          <input type="checkbox" name="questoes" value="{{ item.id }}" id="apx-q-{{ item.id }}">
+          <div class="apx-qitem-main"><label for="apx-q-{{ item.id }}"><strong>{{ item.assunto or item.habilidade or 'Questão ' ~ loop.index }}</strong><span class="apx-tag">{{ 'ARK PLAY' if item.origem=='play' else 'Banco' }}</span></label>
+            <p class="muted apx-qextract">{{ item.q.enunciado|striptags|truncate(170) }}</p>
+            <details class="apx-preview-question"><summary>Visualizar questão completa</summary>
+              <div class="apx-question-full">{{ item.html|safe }}
+                {% if item.opcoes %}<div class="apx-options-preview">{% for alternativa in item.opcoes %}<div><b>{{ alternativa.letra }}.</b> {{ alternativa.texto }}</div>{% endfor %}</div>{% endif %}
+                {% if item.q.tipo_questao=='associacao' %}<p>Associação de conceitos: os pares são apresentados ao estudante no jogo.</p>{% endif %}
+              </div><p class="apx-q-answer"><strong>Gabarito:</strong> {{ item.correta if item.correta!='ASSOCIACAO' else 'Associação dos pares' }}</p>
+            </details>
+            <details class="apx-q-explain"><summary>Explicação ao aluno</summary><label class="apx-field">Orientação pedagógica<textarea name="explicacao_{{ item.id }}" maxlength="1200" placeholder="Explique a resolução desta questão.">{{ item.q.explicacao if item.origem=='play' else '' }}</textarea></label></details>
+          </div>
+        </article>
+        {% endfor %}
+      </div><div class="apx-empty" id="apx-q-vazio" hidden>Nenhuma questão encontrada com esses filtros.</div>
+      {% else %}<div class="apx-empty"><h3>Nenhuma questão encontrada</h3><p>Cadastre uma questão para este jogo.</p></div>{% endif %}
+    </section>
+    <div class="apx-sticky apx-actions"><span class="muted">O gabarito só aparece ao aluno depois de responder.</span><button class="apx-btn primary" type="submit" {{ 'disabled' if not questoes }}>Publicar missão</button></div>
+  </form>{% else %}<div class="apx-empty">Selecione turma e disciplina para começar.</div>{% endif %}
+</main><script src="{{ url_for('static',filename='js/ark-play-v27.js') }}?v=27" defer></script>{% endblock %}

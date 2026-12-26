@@ -11,7 +11,8 @@ import re
 import secrets
 import sqlite3
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
@@ -19,6 +20,61 @@ from portal_aluno import preparar_enunciado_html_aluno
 
 GESTORES = {'Administrador Geral', 'Administrador da Instituição', 'Secretaria'}
 EQUIPE = GESTORES | {'Coordenador', 'Professor', 'Professor Autônomo'}
+FUSO_PLAY = ZoneInfo('America/Sao_Paulo')
+
+
+def agora_play():
+    # Todas as liberações verificadas no horário de Brasília.
+    return datetime.now(FUSO_PLAY).replace(tzinfo=None)
+
+
+def estado_missao(m, feitas, total, agora=None):
+    # Concluída prevalece sobre prazo.
+    if total and feitas >= total:
+        return 'concluida'
+    agora = agora or agora_play()
+    inicio = m['inicio_em'] if 'inicio_em' in m.keys() else None
+    fim = m['fim_em'] if 'fim_em' in m.keys() else None
+    if fim and agora >= datetime.fromisoformat(fim):
+        return 'perdida'
+    if inicio and agora < datetime.fromisoformat(inicio):
+        return 'agendada'
+    return 'pendente'
+
+
+def data_hora_br(valor):
+    if not valor: return ''
+    try: return datetime.fromisoformat(valor).strftime('%d/%m/%Y às %H:%M')
+    except (ValueError, TypeError): return ''
+
+
+def consultar_resumo_ark_play(caminho_db, aluno):
+    # Resumo somente leitura para o painel.
+    caminho = Path(str(caminho_db) + '.ark-play-pedagogico.sqlite3')
+    resumo = {'pontos':0, 'nivel':1, 'pendentes':[], 'concluidas':0, 'perdidas':0}
+    if not caminho.is_file(): return resumo
+    try:
+        with sqlite3.connect(caminho.as_uri()+'?mode=ro',uri=True) as db:
+            db.row_factory=sqlite3.Row
+            acertos = db.execute('SELECT COUNT(*) FROM respostas WHERE aluno_id=? AND acertou=1',
+                                  (aluno['id'],)).fetchone()[0]
+            resumo['pontos']=10*acertos
+            resumo['nivel']=1+resumo['pontos']//100
+            rows=db.execute('''SELECT m.*,
+                (SELECT COUNT(*) FROM itens i WHERE i.missao_id=m.id) total,
+                (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id AND r.aluno_id=?) feitas
+                FROM missoes m WHERE m.escola_id=? AND m.turma_id=? AND m.publicada=1
+                ORDER BY m.id DESC''',(aluno['id'],aluno['escola_id'],aluno['turma_id']))
+            for row in rows:
+                status=estado_missao(row,row['feitas'],row['total'])
+                if status=='concluida': resumo['concluidas']+=1
+                elif status=='perdida': resumo['perdidas']+=1
+                else:
+                    resumo['pendentes'].append(dict(id=row['id'],titulo=row['titulo'],
+                        disciplina=row['disciplina'],status=status,prazo=data_hora_br(row['fim_em'] if 'fim_em' in row.keys() else None)))
+    except (sqlite3.Error, ValueError):
+        return {'pontos':0,'nivel':1,'pendentes':[], 'concluidas':0, 'perdidas':0}
+    return resumo
 
 
 def init_ark_play_pedagogico(app, conectar, caminho_db):
@@ -42,6 +98,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 titulo TEXT NOT NULL, instrucao TEXT DEFAULT '',
                 criado_por INTEGER NOT NULL, publicada INTEGER NOT NULL DEFAULT 1,
                 modo TEXT NOT NULL DEFAULT 'classica',
+                inicio_em TEXT, fim_em TEXT,
                 criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS itens (
@@ -89,8 +146,14 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             CREATE INDEX IF NOT EXISTS ix_respostas_missao ON respostas(missao_id,aluno_id);
         ''')
         # Migração não destrutiva: versões V25 existentes não possuíam modo.
-        if 'modo' not in [c[1] for c in db.execute('PRAGMA table_info(missoes)')]:
+        colunas={c[1] for c in db.execute('PRAGMA table_info(missoes)')}
+        if 'modo' not in colunas:
             db.execute("ALTER TABLE missoes ADD COLUMN modo TEXT NOT NULL DEFAULT 'classica'")
+        if 'inicio_em' not in colunas:
+            db.execute('ALTER TABLE missoes ADD COLUMN inicio_em TEXT')
+        if 'fim_em' not in colunas:
+            db.execute('ALTER TABLE missoes ADD COLUMN fim_em TEXT')
+        db.commit()
         return db
 
     def csrf():
@@ -170,9 +233,9 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         ('sequencia_3','Três acertos','Acertou três questões seguidas.'),
         ('persistente','Persistência','Concluiu uma missão mesmo enfrentando erros.'),
         ('explorador','Explorador','Concluiu três missões.'),
-        ('revisor','Revisor dedicado','Acertou sua primeira revisão.'),
-        ('superacao','Aprendi com o erro','Acertou na revisão após errar inicialmente.'),
-        ('habilidade','Conhecimento consolidado','Avançou duas etapas de revisão.')
+        ('cinco_acertos','Foco nos estudos','Acertou cinco questões nas missões.'),
+        ('dez_acertos','Conhecimento em ação','Acertou dez questões nas missões.'),
+        ('perfeito','Missão impecável','Concluiu uma missão sem erros.')
     ]
 
     def questao_por_ref(db, gam, ref):
@@ -204,11 +267,9 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         return []
 
     def pontos_aluno(gam, aluno_id):
-        dados=gam.execute('SELECT COUNT(*) n,COALESCE(SUM(acertou),0) a FROM respostas WHERE aluno_id=?',
-                          (aluno_id,)).fetchone()
-        revisao=gam.execute('SELECT COUNT(*) n,COALESCE(SUM(acertou),0) a FROM revisao_respostas WHERE aluno_id=?',
-                            (aluno_id,)).fetchone()
-        return int(2*dados['n'] + 8*dados['a'] + revisao['n'] + 4*revisao['a'])
+        acertos=gam.execute('SELECT COUNT(*) FROM respostas WHERE aluno_id=? AND acertou=1',
+                           (aluno_id,)).fetchone()[0]
+        return 10*int(acertos)
 
     def premiar(gam, aluno_id, escola_id):
         novas=[]
@@ -229,15 +290,11 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         recentes=gam.execute('SELECT acertou FROM respostas WHERE aluno_id=? ORDER BY rowid DESC LIMIT 3',
                             (aluno_id,)).fetchall()
         atribuir('sequencia_3',len(recentes)==3 and all(r['acertou'] for r in recentes))
-        revisadas=gam.execute('SELECT COUNT(*) FROM revisao_respostas WHERE aluno_id=? AND acertou=1',
-                             (aluno_id,)).fetchone()[0]
-        atribuir('revisor',revisadas>0)
-        superacao=gam.execute('''SELECT 1 FROM revisao_respostas rr JOIN respostas r
-            ON r.aluno_id=rr.aluno_id AND r.missao_id=rr.missao_id AND r.questao_id=rr.questao_id
-            WHERE rr.aluno_id=? AND rr.acertou=1 AND r.acertou=0 LIMIT 1''',(aluno_id,)).fetchone()
-        atribuir('superacao',bool(superacao))
-        atribuir('habilidade',bool(gam.execute('SELECT 1 FROM revisoes WHERE aluno_id=? AND etapa>=2 LIMIT 1',
-                                            (aluno_id,)).fetchone()))
+        acertos=gam.execute('SELECT COUNT(*) FROM respostas WHERE aluno_id=? AND acertou=1',
+                            (aluno_id,)).fetchone()[0]
+        atribuir('cinco_acertos',acertos>=5)
+        atribuir('dez_acertos',acertos>=10)
+        atribuir('perfeito',any(m['erros']==0 for m in concluidas))
         return novas
 
     def ler_resposta(q, formulario):
@@ -333,22 +390,22 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
     def ark_play_estudante():
         with closing(escolar()) as db, closing(progresso()) as gam:
             aluno = estudante(db)
-            missoes = [dict(m) for m in gam.execute('''SELECT m.*,(SELECT COUNT(*) FROM itens i WHERE i.missao_id=m.id) total,
+            missoes=[dict(m) for m in gam.execute('''SELECT m.*,(SELECT COUNT(*) FROM itens i WHERE i.missao_id=m.id) total,
                 (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id AND r.aluno_id=?) feitas
                 FROM missoes m WHERE m.escola_id=? AND m.turma_id=? AND m.publicada=1 ORDER BY m.id DESC''',
                 (aluno['id'],aluno['escola_id'],aluno['turma_id']))]
-            hoje = date.today().isoformat()
-            pendentes = gam.execute('''SELECT COUNT(*) FROM revisoes r JOIN missoes m ON m.id=r.missao_id
-                WHERE r.aluno_id=? AND r.proxima_em<=? AND m.escola_id=? AND m.turma_id=? AND m.publicada=1''',
-                (aluno['id'],hoje,aluno['escola_id'],aluno['turma_id'])).fetchone()[0]
-            contagem = gam.execute('''SELECT COUNT(*) FROM revisoes r JOIN missoes m ON m.id=r.missao_id
-                WHERE r.aluno_id=? AND r.etapa>=2 AND m.escola_id=? AND m.turma_id=? AND m.publicada=1''',
-                (aluno['id'],aluno['escola_id'],aluno['turma_id'])).fetchone()[0]
+            counts={'pendente':0,'concluida':0,'perdida':0}
+            for m in missoes:
+                m['estado']=estado_missao(m,m['feitas'],m['total'])
+                counts['pendente' if m['estado']=='agendada' else m['estado']]+=1
+                m['inicio_br']=data_hora_br(m['inicio_em'])
+                m['fim_br']=data_hora_br(m['fim_em'])
             ganhos={r['codigo'] for r in gam.execute('SELECT codigo FROM conquistas WHERE aluno_id=? AND escola_id=?',
                                                      (aluno['id'],aluno['escola_id']))}
+            # Distintivos antigos de revisão permanecem no histórico, mas não são ofertados de novo.
             pts=pontos_aluno(gam,aluno['id'])
             return render_template('ark_play/estudante.html',aluno=aluno,csrf=csrf(),missoes=missoes,
-                                   pendentes=pendentes,consolidadas=contagem,pts=pts,nivel=pts//100+1,
+                                   contagens=counts,pts=pts,nivel=pts//100+1,
                                    conquistas=CONQUISTAS,ganhos=ganhos)
 
     @app.get('/aluno/ark-play/missao/<int:missao_id>')
@@ -357,6 +414,10 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             aluno = estudante(db)
             m = missao_autorizada(db,gam,missao_id,aluno=aluno)
             itens,respostas,proxima,q = detalhes_missao(db,gam,missao_id,aluno['id'])
+            estado=estado_missao(m,len(respostas),len(itens))
+            if estado in ('perdida','agendada'):
+                flash('Esta missão ainda não está disponível.' if estado=='agendada' else 'O prazo desta missão terminou.','aviso')
+                return redirect(url_for('ark_play_estudante'))
             feedback=None
             try:
                 ultima_id = int(request.args.get('resposta','0'))
@@ -383,8 +444,13 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         verificar_csrf()
         with closing(escolar()) as db, closing(progresso()) as gam:
             aluno=estudante(db)
-            missao_autorizada(db,gam,missao_id,aluno=aluno)
+            m=missao_autorizada(db,gam,missao_id,aluno=aluno)
             itens,respostas,proxima,q = detalhes_missao(db,gam,missao_id,aluno['id'])
+            estado=estado_missao(m,len(respostas),len(itens))
+            if estado=='concluida':
+                return redirect(url_for('ark_play_missao',missao_id=missao_id))
+            if estado!='pendente':
+                abort(409)
             if not proxima:
                 return redirect(url_for('ark_play_missao',missao_id=missao_id))
             try:
@@ -397,16 +463,11 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             if not quest or not gabarito(quest):
                 abort(409)
             resp,acertou=ler_resposta(quest,request.form)
-            hoje=date.today()
             insercao=gam.execute('''INSERT OR IGNORE INTO respostas(missao_id,aluno_id,questao_id,resposta,acertou)
                 VALUES(?,?,?,?,?)''',(missao_id,aluno['id'],enviado,resp,acertou))
             if insercao.rowcount == 0:
                 return redirect(url_for('ark_play_missao',missao_id=missao_id,resposta=enviado))
-            gam.execute('''INSERT INTO revisoes(missao_id,aluno_id,questao_id,etapa,proxima_em)
-                VALUES(?,?,?,?,?) ON CONFLICT(missao_id,aluno_id,questao_id)
-                DO UPDATE SET etapa=excluded.etapa,proxima_em=excluded.proxima_em,atualizado_em=CURRENT_TIMESTAMP''',
-                (missao_id,aluno['id'],enviado, 1 if acertou else 0,
-                 (hoje+timedelta(days=3 if acertou else 1)).isoformat()))
+            # A V27 pontua apenas acertos das missões; revisões antigas ficam arquivadas.
             novas=premiar(gam,aluno['id'],aluno['escola_id'])
             gam.commit()
             if novas:
@@ -414,86 +475,13 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 flash('Nova conquista: '+', '.join(nomes)+'!', 'success')
         return redirect(url_for('ark_play_missao',missao_id=missao_id,resposta=enviado))
 
-    def pergunta_da_revisao(db, gam, revisao):
-        """Prefere uma questão equivalente para revisar um erro, se houver na missão."""
-        origem = questao_por_ref(db,gam,revisao['questao_id'])
-        if origem is None:
-            return None
-        if revisao['etapa'] != 0:
-            return origem
-        habilidade = (origem['habilidade'] or origem['assunto'] or '').strip().casefold()
-        if not habilidade:
-            return origem
-        for item in itens_missao(gam, revisao['missao_id']):
-            if item['questao_id'] == origem['id']:
-                continue
-            q = questao_por_ref(db,gam,item['questao_id'])
-            if q and gabarito(q) and (q['habilidade'] or q['assunto'] or '').strip().casefold() == habilidade:
-                return q
-        return origem
-
     @app.get('/aluno/ark-play/revisoes')
     def ark_play_revisoes():
-        with closing(escolar()) as db, closing(progresso()) as gam:
-            aluno=estudante(db)
-            hoje=date.today().isoformat()
-            rows=gam.execute('''SELECT r.*,m.titulo,m.disciplina,m.turma_id,m.escola_id,m.publicada FROM revisoes r
-                JOIN missoes m ON m.id=r.missao_id WHERE r.aluno_id=? ORDER BY r.proxima_em,r.missao_id LIMIT 300''',
-                (aluno['id'],)).fetchall()
-            due=[dict(r) for r in rows if r['proxima_em']<=hoje and r['escola_id']==aluno['escola_id'] and r['turma_id']==aluno['turma_id'] and r['publicada']]
-            futuras=[dict(r) for r in rows if r['proxima_em']>hoje and r['escola_id']==aluno['escola_id'] and r['turma_id']==aluno['turma_id'] and r['publicada']]
-            item=due[0] if due else None
-            pergunta=None
-            if item:
-                q=pergunta_da_revisao(db,gam,item)
-                if q and gabarito(q):
-                    pergunta=questao_publica(q)
-            return render_template('ark_play/revisoes.html',aluno=aluno,csrf=csrf(),atrasadas=due,
-                                   futuras=futuras,atual=item,pergunta=pergunta)
+        return redirect(url_for('ark_play_estudante'),code=302)
 
     @app.post('/aluno/ark-play/revisoes/responder')
     def ark_play_revisao_responder():
-        verificar_csrf()
-        with closing(escolar()) as db, closing(progresso()) as gam:
-            aluno=estudante(db)
-            try:
-                mid=int(request.form.get('missao_id','0'))
-                qid=int(request.form.get('questao_id','0'))
-            except ValueError:
-                abort(400)
-            missao_autorizada(db,gam,mid,aluno=aluno)
-            revisão=gam.execute('''SELECT * FROM revisoes WHERE missao_id=? AND aluno_id=? AND questao_id=?
-                AND proxima_em<=?''',(mid,aluno['id'],qid,date.today().isoformat())).fetchone()
-            if not revisão:
-                abort(409)
-            q=pergunta_da_revisao(db,gam,revisão)
-            if not q or not gabarito(q):
-                abort(409)
-            try:
-                exibida_id=int(request.form.get('questao_exibida_id','0'))
-            except ValueError:
-                abort(400)
-            if q['id'] != exibida_id:
-                abort(409)
-            resp,acertou=ler_resposta(q,request.form)
-            etapa=min(revisão['etapa']+1,4) if acertou else 0
-            dias={0:1,1:3,2:7,3:14,4:30}[etapa]
-            gam.execute('''INSERT INTO revisao_respostas(missao_id,aluno_id,questao_id,resposta,acertou)
-                VALUES(?,?,?,?,?)''',(mid,aluno['id'],qid,resp,acertou))
-            gam.execute('''UPDATE revisoes SET etapa=?,proxima_em=?,atualizado_em=CURRENT_TIMESTAMP
-                WHERE missao_id=? AND aluno_id=? AND questao_id=?''',
-                (etapa,(date.today()+timedelta(days=dias)).isoformat(),mid,aluno['id'],qid))
-            novas=premiar(gam,aluno['id'],aluno['escola_id'])
-            gam.commit()
-            item=gam.execute('SELECT explicacao FROM itens WHERE missao_id=? AND questao_id=?',
-                             (mid,q['id'])).fetchone()
-            explicacao=(item['explicacao'] if item else '') or 'Releia o conteúdo e tente explicar o raciocínio com suas palavras.'
-            mensagem = ('Acertou! Você revisará o conteúdo novamente.' if acertou else
-                        f'Ainda não foi dessa vez. '+ ('Revise as associações. ' if q['tipo_questao']=='associacao' else f'Resposta correta: {gabarito(q)}. ') + explicacao)
-            flash(mensagem,'success' if acertou else 'erro')
-            if novas:
-                flash('Nova conquista: '+', '.join(nome for code,nome,_ in CONQUISTAS if code in novas),'success')
-        return redirect(url_for('ark_play_revisoes'))
+        abort(404)
 
     def turmas_staff(db,pessoa):
         sql='SELECT * FROM turmas t WHERE 1=1'
@@ -523,6 +511,9 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id) respostas_total,
                     (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id AND r.acertou=1) acertos
                     FROM missoes m WHERE m.turma_id IN ({ids_p}) ORDER BY m.id DESC LIMIT 100''',ids)]
+            for m in missoes:
+                m['inicio_br']=data_hora_br(m['inicio_em'])
+                m['fim_br']=data_hora_br(m['fim_em'])
             return render_template('ark_play/professor.html',csrf=csrf(),pessoa=pessoa,missoes=missoes,
                                    turmas=turmas)
 
@@ -569,6 +560,28 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     abort(400)
                 titulo=(request.form.get('titulo') or '').strip()[:130]
                 instrucao=(request.form.get('instrucao') or '').strip()[:700]
+                inicio_br=(request.form.get('inicio_br') or '').strip()
+                fim_br=(request.form.get('fim_br') or '').strip()
+                inicio_iso=fim_iso=None
+                erro_prazo=None
+                if bool(inicio_br) != bool(fim_br):
+                    erro_prazo='Informe a abertura e o encerramento ou deixe ambos em branco.'
+                elif inicio_br:
+                    try:
+                        if not re.fullmatch(r'\d{2}/\d{2}/\d{4} \d{2}:\d{2}',inicio_br) or not re.fullmatch(r'\d{2}/\d{2}/\d{4} \d{2}:\d{2}',fim_br):
+                            raise ValueError('Formato inválido')
+                        abertura=datetime.strptime(inicio_br,'%d/%m/%Y %H:%M')
+                        encerramento=datetime.strptime(fim_br,'%d/%m/%Y %H:%M')
+                        if (encerramento<=abertura or (encerramento-abertura).days>366):
+                            erro_prazo='O encerramento deve ser posterior à abertura (máximo 366 dias).'
+                        else:
+                            inicio_iso=abertura.isoformat(timespec='minutes')
+                            fim_iso=encerramento.isoformat(timespec='minutes')
+                    except ValueError:
+                        erro_prazo='Informe datas válidas no formato DD/MM/AAAA HH:MM.'
+                if erro_prazo:
+                    flash(erro_prazo,'erro')
+                    return redirect(url_for('ark_play_criar',turma_id=tid,componente_id=cid,tipo_jogo=modo))
                 if len(titulo)<4:
                     abort(400)
                 selecionadas=[]
@@ -584,9 +597,9 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 if not 1<=len(selecionadas)<=12:
                     flash('Selecione de 1 a 12 questões válidas para publicar a missão.','erro')
                 else:
-                    cur=gam.execute('''INSERT INTO missoes(escola_id,turma_id,componente_id,disciplina,titulo,instrucao,criado_por,modo)
-                        VALUES(?,?,?,?,?,?,?,?)''',
-                        (turma['escola_id'],tid,cid,comp['nome'],titulo,instrucao,pessoa['id'],modo))
+                    cur=gam.execute('''INSERT INTO missoes(escola_id,turma_id,componente_id,disciplina,titulo,instrucao,criado_por,modo,inicio_em,fim_em)
+                        VALUES(?,?,?,?,?,?,?,?,?,?)''',
+                        (turma['escola_id'],tid,cid,comp['nome'],titulo,instrucao,pessoa['id'],modo,inicio_iso,fim_iso))
                     mid=cur.lastrowid
                     for i,qid in enumerate(selecionadas):
                         explicacao=((request.form.get('explicacao_'+str(qid)) or '').strip() or (validas[qid]['explicacao'] if qid<0 else ''))[:1200]
@@ -594,9 +607,17 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     gam.commit()
                     flash('Missão publicada para a turma.','success')
                     return redirect(url_for('ark_play_professor'))
+            banco_visivel=[]
+            for q in questoes:
+                banco_visivel.append(dict(id=q['id'],q=q,html=(html.escape(q['enunciado'] or '').replace('\n','<br>')
+                    if q['id']<0 else preparar_enunciado_html_aluno(q['enunciado'] or '')),
+                    opcoes=opcoes(q), correta=gabarito(q),
+                    assunto=str(q['assunto'] or ''), habilidade=str(q['habilidade'] or ''),
+                    dificuldade=str(q['dificuldade'] or ''),
+                    origem='play' if q['id']<0 else 'banco'))
             return render_template('ark_play/criar.html',csrf=csrf(),turmas=turmas,
                                    turma=turma,tid=tid,comps=comps,cid=cid,comp=comp,
-                                   questoes=questoes,modo=modo,modos=MODOS)
+                                   questoes=questoes, banco_visivel=banco_visivel,modo=modo,modos=MODOS)
 
     @app.route('/ark-play/pedagogico/questoes/nova',methods=['GET','POST'])
     def ark_play_questao_nova():

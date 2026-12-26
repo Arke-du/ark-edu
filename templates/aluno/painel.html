@@ -27,13 +27,12 @@
     <span class="aluno-etiqueta">{{ avaliacao.disciplina or 'Avaliação' }}</span>
     <span class="aluno-formato {{ 'digital' if avaliacao.tipo_aplicacao=='digital' else 'impressa' }}">{{ 'Digital' if avaliacao.tipo_aplicacao=='digital' else 'Impressa' }}</span>
    </div>
-   <h3><a class="aluno-titulo-link" href="{{ url_for('aluno_prova',aplicacao_id=avaliacao.id) if avaliacao.tipo_aplicacao=='digital' and not avaliacao.enviada_em else url_for('aluno_revisar_prova',aplicacao_id=avaliacao.id) }}">{{ avaliacao.nome or avaliacao.prova_nome }}</a></h3>
-   {% if avaliacao.nome and avaliacao.nome!=avaliacao.prova_nome %}<p>{{ avaliacao.prova_nome }}</p>{% endif %}
+   <h3>{{ (avaliacao.nome or avaliacao.prova_nome)|replace('Aplicação - ','',1) }}</h3>
    <p>{{ avaliacao.questoes }} questões
     {% if avaliacao.tipo_aplicacao=='digital' %} · {{ avaliacao.duracao_minutos }} min{% endif %}<br>
     {% if avaliacao.tipo_aplicacao=='digital' and avaliacao.inicio_em %}
-     Início: {{ avaliacao.inicio_em|replace('T',' ') }} · Término: {{ avaliacao.fim_em|replace('T',' ') }}
-    {% elif avaliacao.data_aplicacao %}Data: {{ avaliacao.data_aplicacao }}{% else %}Data não informada{% endif %}
+     Início: {{ avaliacao.inicio_em_br }} · Término: {{ avaliacao.fim_em_br }}
+    {% elif avaliacao.data_aplicacao %}Data: {{ avaliacao.data_aplicacao_br }}{% else %}Data não informada{% endif %}
    </p>
   </div>
   <div class="aluno-avaliacao-acoes">

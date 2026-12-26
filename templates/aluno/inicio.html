@@ -1,0 +1,22 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}Início | ARK EDUS{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=27">{% endblock %}
+{% block conteudo %}
+<main class="apx apx-v26 apx-v27 aluno-home-v27">
+  <div class="apx-header"><div><div class="eyebrow">Meu espaço ArkEdus</div><h1>Olá, {{ aluno.nome.split(' ')[0]|title }}!</h1><p class="muted">Confira suas pendências e acompanhe seus pontos de aprendizagem.</p></div></div>
+  <section class="apx-hero apx-hero-student"><div><div class="eyebrow">ARK PLAY</div><h2>Seus acertos viram conquistas!</h2><p>Continue aprendendo com as missões da sua turma.</p><div class="apx-hero-pills"><span>Nível {{ resumo.nivel }}</span><span>{{ resumo.concluidas }} missões concluídas</span></div></div><div class="apx-home-score"><strong>✦ {{ resumo.pontos }}</strong><span>pontos de aprendizagem</span><a class="apx-btn apx-hero-cta" href="{{ url_for('ark_play_estudante') }}">Minhas missões</a></div></section>
+  <div class="apx-grid apx-summary" aria-label="Resumo das atividades">
+    <article class="apx-card apx-stat"><span class="muted">Atividades pendentes</span><strong class="apx-kpi">{{ total_tarefas }}</strong><small>Avaliações e missões</small></article>
+    <article class="apx-card apx-stat"><span class="muted">Missões para fazer</span><strong class="apx-kpi">{{ resumo.pendentes|length }}</strong><small>Desafios em aberto</small></article>
+    <article class="apx-card apx-stat"><span class="muted">Missões concluídas</span><strong class="apx-kpi">{{ resumo.concluidas }}</strong><small>Conquistas individuais</small></article>
+  </div>
+  <section class="apx-section"><div class="apx-header"><div><h2>O que preciso fazer?</h2><p class="muted">Próximas atividades da sua turma.</p></div></div>
+    {% if tarefas %}<div class="apx-list">{% for t in tarefas %}<article class="apx-card apx-home-task">
+      <div class="apx-home-task-info"><span class="apx-tag">{{ t.tipo }} · {{ t.disciplina }}</span><h3>{{ t.titulo }}</h3><small class="muted">{{ t.estado }}{% if t.prazo %} · Prazo: {{ t.prazo }}{% endif %}</small></div>
+      <a class="apx-btn primary" href="{{ t.url }}">{{ t.acao }}</a>
+    </article>{% endfor %}</div>
+    {% if total_tarefas > tarefas|length %}<p class="muted">Exibindo as 8 próximas atividades. Consulte os menus Avaliações e ARK PLAY para ver todas.</p>{% endif %}
+    {% else %}<div class="apx-empty"><h3>Tudo em dia!</h3><p>Nenhuma avaliação ou missão pendente neste momento.</p></div>{% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -103,3 +103,33 @@
 @media (max-width:900px){.apx-v26 .apx-formgrid-3,.apx-v26 .apx-mode-cards{grid-template-columns:1fr}}
 @media (max-width:700px){.apx-v26 .apx-mission-grid,.apx-v26 .apx-award-grid{grid-template-columns:1fr}.apx-v26 .apx-answer-grid{grid-template-columns:1fr}.apx-v26 .apx-hero-cta{width:100%}.apx-v26 .apx-play-card{padding:17px}.apx-v26 .apx-pair-row{grid-template-columns:1fr}.apx-v26 .apx-teacher-banner{padding:20px}}
 @media (prefers-reduced-motion:reduce){.apx-v26 .apx-stat{transition:none}}
+/* V27 — somente elementos do ARK PLAY */
+.apx-v27 .apx-hero{padding:25px 28px}
+.apx-v27 .apx-filter-tile{cursor:pointer;text-align:left;width:100%;font:inherit;transition:border-color .15s,box-shadow .15s}
+.apx-v27 .apx-filter-tile.is-current{border-color:#079bab;box-shadow:0 0 0 2px #14adbc55}
+.apx-v27 .apx-filter-tile:focus-visible{outline:3px solid #16b5c2;outline-offset:2px}
+.apx-v27 [hidden]{display:none!important}
+.apx-v27 .apx-qfilters{display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;gap:10px;margin:14px 0 10px}
+.apx-v27 .apx-qitem-main{flex:1;min-width:0}
+.apx-v27 .apx-qitem label[for^="apx-q"]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.apx-v27 .apx-qextract{margin:6px 0}
+.apx-v27 .apx-preview-question{margin:11px 0 7px;border:1px solid #dce8ef;border-radius:11px;padding:10px 12px}
+.apx-v27 .apx-preview-question summary,.apx-v27 .apx-q-explain summary{cursor:pointer;color:#087e8c;font-weight:700;font-size:13px}
+.apx-v27 .apx-question-full{overflow:auto;max-height:460px;padding:16px 4px 8px;line-height:1.6;font-size:14px}
+.apx-v27 .apx-question-full img{max-width:100%;height:auto}
+.apx-v27 .apx-options-preview{display:grid;gap:7px;margin-top:13px}
+.apx-v27 .apx-options-preview>div{border:1px solid #dce9f1;background:#f8fbfd;padding:9px 12px;border-radius:9px}
+.apx-v27 .apx-q-answer{border-radius:8px;background:#e7f7f4;color:#075f56;padding:8px 12px}
+.apx-v27 .apx-q-explain{padding:5px 0}
+.apx-v27 .apx-mission-footer{align-items:center}
+@media(max-width:1050px){.apx-v27 .apx-qfilters{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.apx-v27 .apx-qfilters{grid-template-columns:1fr}.apx-v27 .apx-summary{grid-template-columns:1fr}}
+.aluno-home-v27 .apx-hero h2{color:#fff;margin:4px 0}
+.aluno-home-v27 .apx-home-score{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:200px}
+.aluno-home-v27 .apx-home-score strong{font-size:34px;color:white}
+.aluno-home-v27 .apx-home-score span{color:#d8edf4;font-size:12px}
+.aluno-home-v27 .apx-home-score a{margin-top:8px}
+.aluno-home-v27 .apx-home-task{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 20px}
+.aluno-home-v27 .apx-home-task-info{min-width:0}
+.aluno-home-v27 .apx-home-task h3{font-size:17px;margin:7px 0}
+@media(max-width:650px){.aluno-home-v27 .apx-home-score{align-items:flex-start}.aluno-home-v27 .apx-home-task{flex-direction:column;align-items:stretch}.aluno-home-v27 .apx-home-task .apx-btn{width:100%}}

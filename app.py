@@ -27136,7 +27136,8 @@ init_diario(app, DB_PATH)
 from portal_aluno import init_portal, salvar_acesso
 init_portal(app, conectar_banco, cargo_permitido, obter_escola_usuario,
             _garantir_tabelas_aplicacoes, _questoes_modelo_aplicacao,
-            _tipo_discursivo_aplicacao, _sincronizar_status_aplicacao)
+            _tipo_discursivo_aplicacao, _sincronizar_status_aplicacao,
+            caminho_db=DB_PATH)
 
 from ark_play_pedagogico import init_ark_play_pedagogico
 init_ark_play_pedagogico(app, conectar_banco, DB_PATH)
