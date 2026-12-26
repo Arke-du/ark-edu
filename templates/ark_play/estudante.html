@@ -1,18 +1,31 @@
 {% extends 'aluno/base.html' %}
-{% block titulo %}ARK PLAY | Meu espaço de aprendizagem{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=25">{% endblock %}
+{% block titulo %}ARK PLAY | Aprender, jogar e evoluir{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=26">{% endblock %}
 {% block conteudo %}
-<div class="apx">
- <section class="apx-hero"><div><div class="eyebrow">ARK PLAY · Aprender, jogar e evoluir</div><h1>Seu conhecimento em ação</h1><p>Desafios da sua turma, revisão dos erros e novas oportunidades de aprender.</p></div><a class="apx-btn" href="{{ url_for('ark_play_revisoes') }}">Revisar meus conhecimentos</a></section>
- <div class="apx-grid" style="margin-bottom:24px">
-  <article class="apx-card"><span class="muted">Missões disponíveis</span><div class="apx-kpi">{{ missoes|length }}</div><span class="apx-tag">Da sua turma</span></article>
-  <article class="apx-card"><span class="muted">Revisões para hoje</span><div class="apx-kpi">{{ pendentes }}</div><a href="{{ url_for('ark_play_revisoes') }}" class="apx-badge">Abrir laboratório</a></article>
-  <article class="apx-card"><span class="muted">Revisões consolidadas</span><div class="apx-kpi">{{ consolidadas }}</div><span class="apx-tag">Acertos repetidos ao longo do tempo</span></article>
- </div>
- <div class="apx-header"><div><div class="eyebrow">Minha turma · {{ aluno.turma }}</div><h2>Missões de aprendizagem</h2></div></div>
- {% if missoes %}<div class="apx-list">{% for m in missoes %}
-  <article class="apx-card apx-mission"><div><span class="apx-tag">{{ m.disciplina }}</span><h3>{{ m.titulo }}</h3><p class="muted">{{ m.instrucao or 'Resolva as questões com atenção e aprenda com o retorno de cada resposta.' }}</p><div class="apx-progress"><span style="width:{{ ((m.feitas / m.total * 100)|round)|int if m.total else 0 }}%"></span></div><span class="muted">{{ m.feitas }} de {{ m.total }} questões respondidas</span></div><a class="apx-btn primary" href="{{ url_for('ark_play_missao',missao_id=m.id) }}">{{ 'Rever progresso' if m.feitas==m.total else ('Continuar missão' if m.feitas else 'Começar missão') }}</a></article>
- {% endfor %}</div>{% else %}<div class="apx-empty"><h3>Suas missões aparecerão aqui.</h3><p>Assim que os professores publicarem desafios para sua turma, você poderá começar.</p></div>{% endif %}
- <p class="apx-footer">O ARK PLAY ajuda a praticar e revisar conteúdos. Seus acertos não alteram as notas ou a situação escolar.</p>
-</div>
+<main class="apx apx-v26">
+  <section class="apx-hero apx-hero-student">
+    <div class="apx-hero-main"><div class="eyebrow">ARK PLAY · Aprender, jogar e evoluir</div><h1>Seu próximo desafio começa aqui!</h1><p>Explore missões, aprenda com seus erros e conquiste novos conhecimentos.</p>
+      <div class="apx-hero-pills"><span>Nível {{ nivel }}</span><span>{{ pts }} pontos de aprendizagem</span><span>{{ ganhos|length }} conquistas</span></div>
+    </div><a class="apx-btn apx-hero-cta" href="{{ url_for('ark_play_revisoes') }}">Revisar meus conhecimentos <span aria-hidden="true">→</span></a>
+  </section>
+  <div class="apx-grid apx-summary" aria-label="Resumo do ARK PLAY">
+    <a href="#missoes" class="apx-card apx-stat"><div class="apx-stat-top">Missões da turma <span class="apx-stat-icon">◇</span></div><strong class="apx-kpi">{{ missoes|length }}</strong><span class="apx-stat-action">Ver missões →</span></a>
+    <a href="{{ url_for('ark_play_revisoes') }}" class="apx-card apx-stat"><div class="apx-stat-top">Revisões para hoje <span class="apx-stat-icon">↻</span></div><strong class="apx-kpi">{{ pendentes }}</strong><span class="apx-stat-action">Abrir laboratório →</span></a>
+    <a href="#conquistas" class="apx-card apx-stat"><div class="apx-stat-top">Revisões consolidadas <span class="apx-stat-icon">✓</span></div><strong class="apx-kpi">{{ consolidadas }}</strong><span class="apx-stat-action">Ver minhas conquistas →</span></a>
+  </div>
+  <section id="missoes" class="apx-section">
+    <div class="apx-header"><div><div class="eyebrow">Minha turma · {{ aluno.turma }}</div><h2>Missões de aprendizagem</h2><p class="muted">Escolha uma missão e avance no seu ritmo.</p></div></div>
+    {% if missoes %}<div class="apx-mission-grid">{% for m in missoes %}
+      <article class="apx-card apx-mission-card"><div class="apx-mission-top"><span class="apx-tag">{{ m.disciplina }}</span><span class="apx-mode">{{ {'classica':'Quiz clássico','verdadeiro_falso':'Verdadeiro ou falso','associacao':'Associação de conceitos'}.get(m.modo,'Quiz clássico') }}</span></div>
+        <h3>{{ m.titulo }}</h3><p class="muted">{{ m.instrucao or 'Resolva as etapas com atenção e conheça o raciocínio correto.' }}</p>
+        <div class="apx-progress" role="progressbar" aria-label="Progresso da missão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((m.feitas / m.total * 100)|round)|int if m.total else 0 }}"><span style="width:{{ ((m.feitas / m.total * 100)|round)|int if m.total else 0 }}%"></span></div>
+        <div class="apx-mission-footer"><small>{{ m.feitas }}/{{ m.total }} etapas concluídas</small><a class="apx-btn primary" href="{{ url_for('ark_play_missao',missao_id=m.id) }}">{{ 'Ver conclusão' if m.feitas==m.total else ('Continuar' if m.feitas else 'Começar missão') }} →</a></div>
+      </article>{% endfor %}</div>
+    {% else %}<div class="apx-empty apx-empty-action"><span class="apx-empty-symbol">◇</span><h3>Nenhuma missão publicada ainda</h3><p>Quando seu professor publicar desafios para {{ aluno.turma }}, eles aparecerão aqui. Enquanto isso, veja se há revisões para fazer.</p><a class="apx-btn primary" href="{{ url_for('ark_play_revisoes') }}">Abrir laboratório de revisão</a></div>{% endif %}
+  </section>
+  <section id="conquistas" class="apx-section"><div class="apx-header"><div><div class="eyebrow">Cada passo conta</div><h2>Minhas conquistas</h2><p class="muted">Reconhecimento pelo esforço, evolução e aprendizagem — sem competição pública.</p></div><div class="apx-badge">{{ ganhos|length }} de {{ conquistas|length }} conquistadas</div></div>
+    <div class="apx-award-grid">{% for codigo,nome,descricao in conquistas %}<article class="apx-award {{ 'is-earned' if codigo in ganhos else 'is-locked' }}"><div class="apx-award-mark">{{ '✦' if codigo in ganhos else '◇' }}</div><div><strong>{{ nome }}</strong><p>{{ descricao }}</p></div><span class="apx-award-status">{{ 'Conquistada' if codigo in ganhos else 'A conquistar' }}</span></article>{% endfor %}</div>
+  </section>
+  <p class="apx-footer">Os pontos e as conquistas representam prática e progresso no ARK PLAY. Não alteram suas notas oficiais.</p>
+</main>
 {% endblock %}

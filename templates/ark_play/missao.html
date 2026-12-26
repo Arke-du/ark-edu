@@ -1,19 +1,33 @@
 {% extends 'aluno/base.html' %}
 {% block titulo %}{{ missao.titulo }} | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=25">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=26">{% endblock %}
 {% block conteudo %}
-<div class="apx" style="max-width:940px">
- <div class="apx-header"><div><a href="{{ url_for('ark_play_estudante') }}" class="muted">← Todas as missões</a><div class="eyebrow" style="margin-top:12px">{{ missao.disciplina }} · Missão pedagógica</div><h1>{{ missao.titulo }}</h1><p class="muted">{{ missao.instrucao }}</p></div></div>
- <section class="apx-card">
-  <div class="apx-header" style="margin:0"><strong>Seu progresso</strong><span class="apx-badge">{{ feitas }} de {{ total }} respondidas</span></div><div class="apx-progress"><span style="width:{{ ((feitas / total * 100)|round)|int if total else 0 }}%"></span></div>
-  {% if feedback %}<div class="apx-feedback {{ '' if feedback.acertou else 'retry' }}"><strong>{{ 'Acertou! Continue avançando.' if feedback.acertou else 'Ainda dá para aprender esse conteúdo.' }}</strong><p>{{ feedback.explicacao }}</p><p>Resposta correta: <strong>{{ feedback.correta }}</strong>. {% if not feedback.acertou %}Uma revisão será programada para você praticar novamente.{% endif %}</p></div>{% endif %}
-  {% if pergunta %}<span class="apx-badge">Questão {{ atual }} de {{ total }}</span><p class="muted">Habilidade: {{ pergunta.habilidade }}</p><div class="apx-choice-question">{{ pergunta.html|safe }}</div>
-  <form method="post" action="{{ url_for('ark_play_responder',missao_id=missao.id) }}">
-   <input type="hidden" name="portal_csrf" value="{{ csrf }}"><input type="hidden" name="questao_id" value="{{ pergunta.id }}">
-   <fieldset style="border:0;padding:0;margin:0" aria-label="Alternativas da questão"><div class="apx-list" style="margin-bottom:16px">{% for a in pergunta.alternativas %}<label class="apx-choice"><input type="radio" name="resposta" value="{{ a.letra }}" required><strong>{{ a.letra }}</strong><span>{{ a.texto }}</span></label>{% endfor %}</div></fieldset>
-   <button class="apx-btn primary" type="submit">Conferir minha resposta</button>
-  </form>
-  {% else %}<div class="apx-empty"><h2>Missão concluída!</h2><p>Você terminou as questões. Para consolidar o aprendizado, volte nas datas das revisões.</p><a class="apx-btn primary" href="{{ url_for('ark_play_revisoes') }}">Abrir minhas revisões</a></div>{% endif %}
- </section><p class="apx-footer">Sem cronômetro e sem ranking de velocidade: o foco é a aprendizagem.</p>
-</div>
+<main class="apx apx-v26 apx-play" style="max-width:1000px">
+  <div class="apx-header"><div><a href="{{ url_for('ark_play_estudante') }}" class="apx-back">← Voltar às missões</a><div class="eyebrow" style="margin-top:12px">{{ missao.disciplina }} · {{ {'classica':'Quiz clássico','verdadeiro_falso':'Verdadeiro ou falso','associacao':'Associação de conceitos'}.get(missao.modo,'Quiz clássico') }}</div><h1>{{ missao.titulo }}</h1><p class="muted">{{ missao.instrucao or 'Leia com atenção, responda e aprenda com a explicação.' }}</p></div><div class="apx-score">✦ {{ pontuacao }} pontos</div></div>
+  <section class="apx-card apx-play-card"><div class="apx-progress-head"><strong>{{ 'Missão concluída' if not pergunta else 'Etapa ' ~ atual ~ ' de ' ~ total }}</strong><span class="apx-badge">{{ feitas }} de {{ total }} respondidas</span></div>
+    <div class="apx-progress" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((feitas / total * 100)|round)|int if total else 0 }}"><span style="width:{{ ((feitas / total * 100)|round)|int if total else 0 }}%"></span></div>
+    <div class="apx-step-dots" aria-hidden="true">{% for i in range(total) %}<span class="{{ 'done' if i < feitas else ('current' if i==feitas else '') }}"></span>{% endfor %}</div>
+    {% if feedback %}
+      <div class="apx-result {{ 'correct' if feedback.acertou else 'retry' }}"><div class="apx-result-icon">{{ '✓' if feedback.acertou else '↻' }}</div><div><h2>{{ 'Boa! Você acertou esta etapa.' if feedback.acertou else 'Uma nova oportunidade de aprender!' }}</h2><p>{{ feedback.explicacao }}</p><p class="apx-result-answer">{{ 'A resposta correta foi ' ~ feedback.correta ~ '.' if feedback.correta != 'Associações apresentadas na explicação' else 'Revise as associações na explicação e tente novamente quando retornar.' }}</p>{% if not feedback.acertou %}<p>Esta habilidade voltará em uma revisão para você praticar outra vez.</p>{% endif %}</div></div>
+      {% if pergunta %}<a class="apx-btn primary apx-next" href="{{ url_for('ark_play_missao',missao_id=missao.id) }}">Próxima etapa →</a>{% else %}<a class="apx-btn primary apx-next" href="{{ url_for('ark_play_missao',missao_id=missao.id) }}">Ver minha conclusão →</a>{% endif %}
+    {% elif pergunta %}
+      <div class="apx-question-meta"><span class="apx-badge">Questão {{ atual }}</span><span class="muted">Habilidade: {{ pergunta.habilidade }}</span></div>
+      <div class="apx-choice-question">{{ pergunta.html|safe }}</div>
+      <form id="apx-answer-form" method="post" action="{{ url_for('ark_play_responder',missao_id=missao.id) }}">
+        <input type="hidden" name="portal_csrf" value="{{ csrf }}"><input type="hidden" name="questao_id" value="{{ pergunta.id }}">
+        {% if pergunta.tipo == 'associacao' %}
+          <p class="muted">Associe cada conceito à explicação correta. No computador, você pode arrastar os cartões. No celular, toque em uma resposta ou escolha pelo campo.</p>
+          <div class="apx-pair-options" aria-label="Respostas disponíveis">{% for par in pergunta.pares|reverse %}<div draggable="true" tabindex="0" class="apx-pair-chip" data-pair="{{ (pergunta.pares|length - 1) - loop.index0 }}">{{ par.direita }}</div>{% endfor %}</div>
+          <div class="apx-pair-list">{% for par in pergunta.pares %}<div class="apx-pair-row"><div class="apx-pair-term">{{ loop.index }}. {{ par.esquerda }}</div><div class="apx-pair-drop" data-row="{{ loop.index0 }}"><label for="par-{{ loop.index0 }}">Associe uma resposta</label><select id="par-{{ loop.index0 }}" name="par_{{ loop.index0 }}" required><option value="">Selecione a explicação</option>{% for item in pergunta.pares|reverse %}<option value="{{ (pergunta.pares|length - 1) - loop.index0 }}">{{ item.direita }}</option>{% endfor %}</select></div></div>{% endfor %}</div>
+        {% else %}
+          <fieldset class="apx-choice-fieldset" aria-label="Escolha uma resposta"><legend class="sr-only">Alternativas</legend><div class="apx-answer-grid {{ 'apx-vf-grid' if pergunta.tipo=='verdadeiro_falso' }}">{% for a in pergunta.alternativas %}<label class="apx-choice"><input type="radio" name="resposta" value="{{ a.letra }}" required><strong>{{ a.letra }}</strong><span>{{ a.texto }}</span><span class="apx-radio-mark"></span></label>{% endfor %}</div></fieldset>
+        {% endif %}
+        <div class="apx-answer-actions"><small>Você poderá revisar este conteúdo depois.</small><button class="apx-btn primary" type="submit">Confirmar resposta →</button></div>
+      </form>
+    {% else %}
+      <div class="apx-celebration"><div class="apx-celebration-icon">✦</div><h2>Missão concluída!</h2><p>Você finalizou {{ total }} etapas. As revisões ajudarão a consolidar o que aprendeu.</p><div class="apx-badge">{{ medalhas|length }} conquista(s) no seu histórico</div><div class="apx-actions" style="justify-content:center;margin-top:18px"><a class="apx-btn primary" href="{{ url_for('ark_play_estudante') }}#conquistas">Ver minhas conquistas</a><a class="apx-btn" href="{{ url_for('ark_play_revisoes') }}">Laboratório dos erros</a></div></div>
+    {% endif %}
+  </section><p class="apx-footer">Sem cronômetro e sem ranking de velocidade: o objetivo é aprender de verdade.</p>
+</main>
+<script src="{{ url_for('static',filename='js/ark-play-v26.js') }}?v=26" defer></script>
 {% endblock %}
