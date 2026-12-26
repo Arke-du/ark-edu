@@ -400,12 +400,32 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         if not aluno:
             return redirect(url_for('login'))
         try:
-            turmas = db.execute('''SELECT DISTINCT t.nome,t.turno,t.etapa,t.ano,
+            turmas = db.execute('''SELECT DISTINCT t.id,t.escola_id,t.nome,t.turno,t.etapa,t.ano,
                 am.situacao,ano.ano AS ano_letivo
                 FROM aluno_matriculas am JOIN turmas t ON t.id=am.turma_id
                 LEFT JOIN anos_letivos ano ON ano.id=am.ano_letivo_id
-                WHERE am.aluno_id=? ORDER BY ano.ano DESC,t.nome''',(aluno['id'],)).fetchall()
-            return render_pagina('aluno/turmas.html',db,aluno,turmas=turmas)
+                WHERE am.aluno_id=? AND t.escola_id=? ORDER BY ano.ano DESC,t.nome''',
+                (aluno['id'],aluno['escola_id'])).fetchall()
+            resultado=[]
+            for turma in turmas:
+                professores=db.execute('''SELECT DISTINCT nome,disciplina FROM (
+                    SELECT u.nome AS nome,cc.nome AS disciplina
+                    FROM professor_vinculos pv
+                    JOIN usuarios u ON u.id=pv.professor_id AND u.ativo=1
+                    LEFT JOIN componentes_curriculares cc ON cc.id=pv.componente_id
+                    WHERE pv.turma_id=? AND u.escola_id=?
+                    UNION
+                    SELECT u.nome AS nome,cc.nome AS disciplina
+                    FROM professor_componentes pc
+                    JOIN usuarios u ON u.id=pc.professor_id AND u.ativo=1
+                    LEFT JOIN componentes_curriculares cc ON cc.id=pc.componente_id
+                    WHERE pc.turma_id=? AND pc.escola_id=? AND u.escola_id=?
+                    ) ORDER BY nome,disciplina''',
+                    (turma['id'],turma['escola_id'],turma['id'],turma['escola_id'],turma['escola_id'])).fetchall()
+                info=dict(turma)
+                info['professores']=[dict(x) for x in professores]
+                resultado.append(info)
+            return render_pagina('aluno/turmas.html',db,aluno,turmas=resultado)
         finally:
             db.close()
 

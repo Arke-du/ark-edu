@@ -133,3 +133,56 @@
 .aluno-home-v27 .apx-home-task-info{min-width:0}
 .aluno-home-v27 .apx-home-task h3{font-size:17px;margin:7px 0}
 @media(max-width:650px){.aluno-home-v27 .apx-home-score{align-items:flex-start}.aluno-home-v27 .apx-home-task{flex-direction:column;align-items:stretch}.aluno-home-v27 .apx-home-task .apx-btn{width:100%}}
+/* V28 — identidade visual ArkEdus, filtros responsivos e acessibilidade */
+.apx-v28{--apx-border:#dce8ee;--apx-navy:#103456;--apx-turquoise:#078f9f;color:var(--apx-navy)}
+.apx-v28 .apx-card{border-radius:17px;border-color:var(--apx-border);box-shadow:0 4px 15px rgba(8,45,76,.035)}
+.apx-v28 .apx-header{margin-bottom:18px}
+.apx-v28 .apx-teacher-banner{min-height:unset;padding:20px 25px;border-radius:17px}
+.apx-v28 .apx-teacher-banner h2{font-size:22px}
+.apx-v28 .apx-teacher-mark{font-size:40px}
+.apx-v28 .apx-summary{gap:12px}
+.apx-v28 .apx-stat{padding:18px}
+.apx-v28 .apx-prof-filters{display:grid;grid-template-columns:1.6fr 1fr 1.2fr 1fr auto;gap:12px;align-items:end;margin-bottom:8px}
+.apx-v28 .apx-clear-filters{height:44px}
+.apx-v28 .apx-filter-count{color:#678197;font-size:12px;margin:4px 0 14px}
+.apx-v28 [hidden]{display:none!important}
+.apx-v28 .apx-mission-meta{display:flex;gap:7px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;color:#637c8c;margin:3px 0 8px}
+.apx-v28 .apx-status-pill{font-weight:750;border-radius:99px;padding:5px 9px;background:#e5f6f3;color:#167967}
+.apx-v28 .apx-status-pill.done{background:#ecf0f4;color:#576e81}
+.apx-v28 .apx-status-pill.scheduled{background:#fff3de;color:#8e6524}
+.apx-v28 .apx-section-title{display:flex;align-items:start;gap:10px;margin-bottom:16px}
+.apx-v28 .apx-section-title h2{margin:0 0 3px}
+.apx-v28 .apx-step{flex:0 0 31px}
+.apx-v28 .apx-task-meta{grid-template-columns:1.1fr 1fr;gap:16px}
+.apx-v28 .apx-task-meta textarea{min-height:54px}
+.apx-v28 .apx-deadline-panel{margin-top:17px;padding:17px;border:1px solid #dce9ef;border-radius:14px;background:#f6fafa}
+.apx-v28 .apx-deadline-heading{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.apx-v28 .apx-deadline-heading>span{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:#e3f3f4;color:#098495;font-size:24px}
+.apx-v28 .apx-deadline-heading strong{font-size:15px}
+.apx-v28 .apx-deadline-heading p{margin:2px 0 0;font-size:12px}
+.apx-v28 .apx-deadline-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.apx-v28 .apx-period-card{background:white;border:1px solid #dce8ed;padding:14px;border-radius:12px}
+.apx-v28 .apx-period-card>strong{font-size:13px;display:block;margin-bottom:12px}
+.apx-v28 .apx-period-fields{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:10px}
+.apx-v28 .apx-deadline-help{font-size:12px;color:#5f798d;margin:13px 0 0}
+.apx-v28 .apx-qfilters-v28{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.apx-v28 .apx-qfilters-v28 .apx-field:first-child{grid-column:span 2}
+.apx-v28 .apx-qfilters-v28 .apx-field select{font-size:13px}
+.apx-v28 .apx-qitem{background:#fff;transition:border-color .1s,background .1s}
+.apx-v28 .apx-qitem:has(input[type=checkbox]:checked){border-color:#0e99a1;background:#f1fafa}
+.apx-v28 .apx-question-full img,.apx-v28 .apx-choice-question img{max-width:100%;width:auto;height:auto;object-fit:contain}
+.apx-v28 .apx-figure{display:flex;justify-content:center;align-items:center;border:1px solid #dce8ee;border-radius:12px;padding:10px;margin:12px 0;background:#fff;min-height:60px}
+.apx-v28 .apx-figure img{max-width:100%;max-height:400px;object-fit:contain}
+.apx-v28 .apx-option-image{display:block;max-width:min(100%,380px);max-height:250px;object-fit:contain;border-radius:8px;margin:8px 0}
+.apx-v28 .apx-choice{position:relative;min-width:0}
+/* Somente uma bolinha: o radio nativo permanece acessível, porém visualmente oculto. */
+.apx-v28 .apx-choice input[type=radio]{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden;clip-path:inset(50%);pointer-events:none;margin:0!important}
+.apx-v28 .apx-choice:focus-within{outline:3px solid #15a5b0;outline-offset:2px}
+.apx-v28 .apx-choice .apx-radio-mark{display:block;flex:0 0 17px}
+.apx-v28 .apx-choice span:not(.apx-radio-mark){min-width:0;word-break:break-word}
+@media(max-width:1120px){.apx-v28 .apx-prof-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.apx-v28 .apx-clear-filters{justify-self:start}.apx-v28 .apx-qfilters-v28{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.apx-v28 .apx-prof-filters,.apx-v28 .apx-task-meta,.apx-v28 .apx-deadline-grid,.apx-v28 .apx-qfilters-v28{grid-template-columns:1fr}.apx-v28 .apx-qfilters-v28 .apx-field:first-child{grid-column:auto}.apx-v28 .apx-period-fields{grid-template-columns:minmax(0,1fr) 115px}.apx-v28 .apx-play-card{padding:14px}.apx-v28 .apx-choice{min-height:70px;padding:12px}.apx-v28 .apx-teacher-banner{padding:19px}.apx-v28 .apx-mission-card{min-height:unset}}
+
+.apx-v28 .apx-incompatible{background:#f8fafc;border-style:dashed;opacity:.88}
+.apx-v28 .apx-incompatible-label{display:inline-block;font-size:11px;color:#745a27;background:#fff2d9;border-radius:7px;padding:5px 8px}
+.apx-v28 .apx-incompatible input[type=checkbox]{cursor:not-allowed;accent-color:#8b9ca8}

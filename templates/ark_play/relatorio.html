@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Acompanhamento pedagógico | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=26">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=28">{% endblock %}
 {% block conteudo %}<main class="apx">
  <div class="apx-header"><div><a href="{{ url_for('ark_play_professor') }}" class="muted">← Minhas missões</a><div class="eyebrow" style="margin-top:10px">Acompanhamento pedagógico</div><h1>{{ missao.titulo }}</h1><p class="muted">{{ turma }} · {{ missao.disciplina }}</p></div></div>
  <div class="apx-grid" style="margin-bottom:19px"><div class="apx-card"><div class="muted">Alunos da turma</div><div class="apx-kpi">{{ alunos }}</div></div><div class="apx-card"><div class="muted">Participantes</div><div class="apx-kpi">{{ participantes|length }}</div></div><div class="apx-card"><div class="muted">Questões da missão</div><div class="apx-kpi">{{ total }}</div></div></div>

@@ -311,7 +311,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         return letra, int(letra==gabarito(q))
 
     def opcoes(q):
-        if str(q['tipo_questao']).lower() not in ('multipla_escolha', 'multipla escolha', 'verdadeiro_falso'):
+        if str(q['tipo_questao']).lower() not in ('multipla_escolha', 'múltipla escolha', 'multipla escolha', 'objetiva', 'objetivo', 'multiple_choice', 'verdadeiro_falso'):
             return []
         try:
             bruto = json.loads(q['alternativas_json'] or '[]')
@@ -324,13 +324,16 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 valor = str(a.get('texto') or '').strip()
             else:
                 letra, valor = chr(65+i), str(a).strip()
-            if letra in 'ABCDE' and valor and letra not in [v['letra'] for v in itens]:
-                itens.append({'letra': letra, 'texto': valor})
+            imagem = str(a.get('imagem') or a.get('image') or '') if isinstance(a, dict) else ''
+            if letra in 'ABCDE' and (valor or imagem) and letra not in [v['letra'] for v in itens]:
+                itens.append({'letra': letra, 'texto': valor or 'Imagem da alternativa',
+                              'html': preparar_enunciado_html_aluno(valor or 'Imagem da alternativa'),
+                              'imagem': imagem})
         if not itens:
             for l in 'ABCD':
                 valor = str(q['alternativa_' + l.lower()] or '').strip()
                 if valor:
-                    itens.append({'letra': l, 'texto': valor})
+                    itens.append({'letra': l, 'texto': valor, 'html': preparar_enunciado_html_aluno(valor), 'imagem': ''})
         return itens if 2 <= len(itens) <= 5 else []
 
     def gabarito(q):
@@ -348,19 +351,22 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
 
     def questao_publica(q):
         proprio = (q['id'] < 0)
-        texto = (html.escape(q['enunciado'] or '').replace('\n','<br>') if proprio
-                 else preparar_enunciado_html_aluno(q['enunciado'] or ''))
+        bruto = (q['enunciado_html'] if not proprio and 'enunciado_html' in q.keys() and q['enunciado_html'] else q['enunciado'])
+        texto = (html.escape(bruto or '').replace('\n','<br>') if proprio
+                 else preparar_enunciado_html_aluno(bruto or ''))
         return {'id': q['id'], 'html': texto,
+                'imagem': (q['imagem'] or '') if not proprio and 'imagem' in q.keys() else '',
                 'alternativas':opcoes(q), 'tipo':q['tipo_questao'],
                 'pares': pares(q), 'assunto': q['assunto'] or '',
-                'habilidade': q['habilidade'] or q['assunto'] or 'Conhecimentos da disciplina'}
+                'habilidade': ((q['habilidade_bncc'] if 'habilidade_bncc' in q.keys() else '') or q['habilidade'] or q['assunto'] or 'Conhecimentos da disciplina')}
 
-    def banco_questoes(db, escola_id, disciplina):
-        rows = db.execute('''SELECT * FROM questoes WHERE
-            (escola_id=? OR escola_id IS NULL) AND LOWER(TRIM(disciplina))=LOWER(TRIM(?))
-            AND tipo_questao='multipla_escolha' ORDER BY id DESC LIMIT 500''',
-            (escola_id,disciplina)).fetchall()
-        return [q for q in rows if opcoes(q) and gabarito(q)]
+    def banco_questoes(db, escola_id, disciplina=None):
+        # V28: todo o banco de questões compartilhadas + da instituição, independentemente
+        # da disciplina da missão. Nunca incluir questões privadas de outra instituição.
+        # Não utilizar LIMIT: os filtros permitem encontrar todo o acervo existente.
+        return db.execute('''SELECT * FROM questoes WHERE
+            (escola_id=? OR escola_id IS NULL)
+            ORDER BY id DESC''', (escola_id,)).fetchall()
 
     def missao_autorizada(db, gam, missao_id, aluno=None, pessoa=None):
         m = gam.execute('SELECT * FROM missoes WHERE id=?',(missao_id,)).fetchone()
@@ -510,10 +516,16 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     (SELECT COUNT(DISTINCT aluno_id) FROM respostas r WHERE r.missao_id=m.id) participantes,
                     (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id) respostas_total,
                     (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id AND r.acertou=1) acertos
-                    FROM missoes m WHERE m.turma_id IN ({ids_p}) ORDER BY m.id DESC LIMIT 100''',ids)]
+                    FROM missoes m WHERE m.turma_id IN ({ids_p}) ORDER BY m.id DESC''',ids)]
+            nomes_turmas={t['id']:t['nome'] for t in turmas}
+            instante=agora_play()
             for m in missoes:
                 m['inicio_br']=data_hora_br(m['inicio_em'])
                 m['fim_br']=data_hora_br(m['fim_em'])
+                m['turma_nome']=nomes_turmas.get(m['turma_id'],'Turma')
+                m['situacao']=('Encerrada' if m['fim_em'] and instante >= datetime.fromisoformat(m['fim_em'])
+                              else 'Programada' if m['inicio_em'] and instante < datetime.fromisoformat(m['inicio_em'])
+                              else 'Em andamento')
             return render_template('ark_play/professor.html',csrf=csrf(),pessoa=pessoa,missoes=missoes,
                                    turmas=turmas)
 
@@ -539,7 +551,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 turma=None; comps=[]
             if cid:
                 turma,comp=disciplina_autorizada(db,pessoa,tid,cid)
-                questoes=banco_questoes(db,turma['escola_id'],comp['nome'])
+                questoes=banco_questoes(db,turma['escola_id'])
             else:
                 comp=None; questoes=[]
             modo = (request.values.get('tipo_jogo') or 'classica').strip()
@@ -553,15 +565,22 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     ORDER BY id DESC LIMIT 200''',(turma['escola_id'],cid,tipo_buscado)):
                     q=questao_por_ref(db,gam,-qq['id'])
                     if q and gabarito(q): personalizadas.append(q)
-                questoes=([*questoes,*personalizadas] if modo=='classica' else personalizadas)
+                questoes=[*questoes,*personalizadas]
             if request.method=='POST':
                 verificar_csrf()
                 if not comp:
                     abort(400)
                 titulo=(request.form.get('titulo') or '').strip()[:130]
                 instrucao=(request.form.get('instrucao') or '').strip()[:700]
+                data_ini=(request.form.get('abertura_data') or '').strip()
+                hora_ini=(request.form.get('abertura_hora') or '').strip()
+                data_fim=(request.form.get('encerramento_data') or '').strip()
+                hora_fim=(request.form.get('encerramento_hora') or '').strip()
                 inicio_br=(request.form.get('inicio_br') or '').strip()
                 fim_br=(request.form.get('fim_br') or '').strip()
+                if data_ini or data_fim:
+                    inicio_br=(data_ini + ' ' + hora_ini).strip()
+                    fim_br=(data_fim + ' ' + hora_fim).strip()
                 inicio_iso=fim_iso=None
                 erro_prazo=None
                 if bool(inicio_br) != bool(fim_br):
@@ -585,7 +604,9 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 if len(titulo)<4:
                     abort(400)
                 selecionadas=[]
-                validas={q['id']:q for q in questoes}
+                tipo_necessario={'classica':('multipla_escolha','multipla escolha','múltipla escolha','objetiva','objetivo','multiple_choice'),
+                               'verdadeiro_falso':('verdadeiro_falso',), 'associacao':('associacao',)}[modo]
+                validas={q['id']:q for q in questoes if str(q['tipo_questao']).lower() in tipo_necessario and gabarito(q)}
                 for valor in request.form.getlist('questoes'):
                     try:
                         qid=int(valor)
@@ -609,10 +630,16 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     return redirect(url_for('ark_play_professor'))
             banco_visivel=[]
             for q in questoes:
-                banco_visivel.append(dict(id=q['id'],q=q,html=(html.escape(q['enunciado'] or '').replace('\n','<br>')
-                    if q['id']<0 else preparar_enunciado_html_aluno(q['enunciado'] or '')),
-                    opcoes=opcoes(q), correta=gabarito(q),
-                    assunto=str(q['assunto'] or ''), habilidade=str(q['habilidade'] or ''),
+                publico=questao_publica(q)
+                tipo_necessario={'classica':('multipla_escolha','multipla escolha','múltipla escolha','objetiva','objetivo','multiple_choice'),
+                               'verdadeiro_falso':('verdadeiro_falso',), 'associacao':('associacao',)}[modo]
+                compativel=str(q['tipo_questao']).lower() in tipo_necessario and bool(gabarito(q))
+                banco_visivel.append(dict(id=q['id'],q=q,compativel=compativel,html=publico['html'],
+                    imagem=publico['imagem'],opcoes=opcoes(q), correta=gabarito(q),
+                    assunto=str(q['assunto'] or ''),
+                    habilidade=str((q['habilidade_bncc'] if 'habilidade_bncc' in q.keys() else '') or q['habilidade'] or ''),
+                    descritor=str((q['descritor_saeb'] if 'descritor_saeb' in q.keys() else '') or ''),
+                    disciplina=str(q['disciplina'] or ''),
                     dificuldade=str(q['dificuldade'] or ''),
                     origem='play' if q['id']<0 else 'banco'))
             return render_template('ark_play/criar.html',csrf=csrf(),turmas=turmas,

@@ -1,8 +1,8 @@
 {% extends 'aluno/base.html' %}
 {% block titulo %}{{ missao.titulo }} | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=27">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=28">{% endblock %}
 {% block conteudo %}
-<main class="apx apx-v26 apx-play" style="max-width:1000px">
+<main class="apx apx-v26 apx-v28 apx-play" style="max-width:1000px">
   <div class="apx-header"><div><a href="{{ url_for('ark_play_estudante') }}" class="apx-back">← Voltar às missões</a><div class="eyebrow" style="margin-top:12px">{{ missao.disciplina }} · {{ {'classica':'Quiz clássico','verdadeiro_falso':'Verdadeiro ou falso','associacao':'Associação de conceitos'}.get(missao.modo,'Quiz clássico') }}</div><h1>{{ missao.titulo }}</h1><p class="muted">{{ missao.instrucao or 'Leia com atenção, responda e aprenda com a explicação.' }}</p></div><div class="apx-score">✦ {{ pontuacao }} pontos</div></div>
   <section class="apx-card apx-play-card"><div class="apx-progress-head"><strong>{{ 'Missão concluída' if not pergunta else 'Etapa ' ~ atual ~ ' de ' ~ total }}</strong><span class="apx-badge">{{ feitas }} de {{ total }} respondidas</span></div>
     <div class="apx-progress" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((feitas / total * 100)|round)|int if total else 0 }}"><span style="width:{{ ((feitas / total * 100)|round)|int if total else 0 }}%"></span></div>
@@ -12,7 +12,7 @@
       {% if pergunta %}<a class="apx-btn primary apx-next" href="{{ url_for('ark_play_missao',missao_id=missao.id) }}">Próxima etapa →</a>{% else %}<a class="apx-btn primary apx-next" href="{{ url_for('ark_play_missao',missao_id=missao.id) }}">Ver minha conclusão →</a>{% endif %}
     {% elif pergunta %}
       <div class="apx-question-meta"><span class="apx-badge">Questão {{ atual }}</span><span class="muted">Habilidade: {{ pergunta.habilidade }}</span></div>
-      <div class="apx-choice-question">{{ pergunta.html|safe }}</div>
+      <div class="apx-choice-question">{{ pergunta.html|safe }}{% if pergunta.imagem %}<div class="apx-figure"><img loading="lazy" src="{{ pergunta.imagem|imagem_data_uri }}" alt="Imagem da questão"></div>{% endif %}</div>
       <form id="apx-answer-form" method="post" action="{{ url_for('ark_play_responder',missao_id=missao.id) }}">
         <input type="hidden" name="portal_csrf" value="{{ csrf }}"><input type="hidden" name="questao_id" value="{{ pergunta.id }}">
         {% if pergunta.tipo == 'associacao' %}
@@ -20,7 +20,7 @@
           <div class="apx-pair-options" aria-label="Respostas disponíveis">{% for par in pergunta.pares|reverse %}<div draggable="true" tabindex="0" class="apx-pair-chip" data-pair="{{ (pergunta.pares|length - 1) - loop.index0 }}">{{ par.direita }}</div>{% endfor %}</div>
           <div class="apx-pair-list">{% for par in pergunta.pares %}<div class="apx-pair-row"><div class="apx-pair-term">{{ loop.index }}. {{ par.esquerda }}</div><div class="apx-pair-drop" data-row="{{ loop.index0 }}"><label for="par-{{ loop.index0 }}">Associe uma resposta</label><select id="par-{{ loop.index0 }}" name="par_{{ loop.index0 }}" required><option value="">Selecione a explicação</option>{% for item in pergunta.pares|reverse %}<option value="{{ (pergunta.pares|length - 1) - loop.index0 }}">{{ item.direita }}</option>{% endfor %}</select></div></div>{% endfor %}</div>
         {% else %}
-          <fieldset class="apx-choice-fieldset" aria-label="Escolha uma resposta"><legend class="sr-only">Alternativas</legend><div class="apx-answer-grid {{ 'apx-vf-grid' if pergunta.tipo=='verdadeiro_falso' }}">{% for a in pergunta.alternativas %}<label class="apx-choice"><input type="radio" name="resposta" value="{{ a.letra }}" required><strong>{{ a.letra }}</strong><span>{{ a.texto }}</span><span class="apx-radio-mark"></span></label>{% endfor %}</div></fieldset>
+          <fieldset class="apx-choice-fieldset" aria-label="Escolha uma resposta"><legend class="sr-only">Alternativas</legend><div class="apx-answer-grid {{ 'apx-vf-grid' if pergunta.tipo=='verdadeiro_falso' }}">{% for a in pergunta.alternativas %}<label class="apx-choice"><input type="radio" name="resposta" value="{{ a.letra }}" required><strong>{{ a.letra }}</strong><span>{{ a.html|safe }}{% if a.imagem %}<img class="apx-option-image" loading="lazy" src="{{ a.imagem|imagem_data_uri }}" alt="Imagem da alternativa {{ a.letra }}">{% endif %}</span><span class="apx-radio-mark" aria-hidden="true"></span></label>{% endfor %}</div></fieldset>
         {% endif %}
         <div class="apx-answer-actions"><small>10 pontos por resposta correta.</small><button class="apx-btn primary" type="submit">Confirmar resposta →</button></div>
       </form>

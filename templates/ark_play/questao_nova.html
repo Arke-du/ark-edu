@@ -1,7 +1,7 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Nova questão | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=26">{% endblock %}
-{% block conteudo %}<main class="apx apx-v26" style="max-width:1050px">
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=28">{% endblock %}
+{% block conteudo %}<main class="apx apx-v26 apx-v28" style="max-width:1050px">
  <div class="apx-header"><div><a class="apx-back" href="{{ url_for('ark_play_criar',turma_id=tid,componente_id=cid) }}">← Voltar à missão</a><div class="eyebrow" style="margin-top:12px">Biblioteca pedagógica · {{ turma.nome }} · {{ comp.nome }}</div><h1>Criar nova questão</h1><p class="muted">A questão será reutilizável nas missões da instituição, sem alterar o banco oficial de avaliações.</p></div></div>
  <section class="apx-card apx-section"><h2>Formato da questão</h2><nav class="apx-actions apx-mode-nav"><a class="apx-btn {{ 'primary' if tipo=='multipla_escolha' }}" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo='multipla_escolha') }}">Quiz clássico</a><a class="apx-btn {{ 'primary' if tipo=='verdadeiro_falso' }}" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo='verdadeiro_falso') }}">Verdadeiro ou falso</a><a class="apx-btn {{ 'primary' if tipo=='associacao' }}" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo='associacao') }}">Associação de conceitos</a></nav></section>
  <form method="post" action="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo=tipo) }}" class="apx-list"><input type="hidden" name="portal_csrf" value="{{ csrf }}">

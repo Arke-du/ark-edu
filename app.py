@@ -297,6 +297,10 @@ def _arquivo_upload_data_uri(valor):
 @app.template_filter("imagem_data_uri")
 def imagem_data_uri(valor):
     """Converte o nome/caminho de uma imagem de upload em data URI quando possível."""
+    if isinstance(valor, str) and len(valor) <= 12_000_000 and re.fullmatch(
+        r"data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+", valor, re.I
+    ):
+        return valor
     nome = _nome_upload(valor)
     if not nome:
         return ""

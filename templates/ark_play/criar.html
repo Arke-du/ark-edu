@@ -1,7 +1,7 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Nova missão | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=27">{% endblock %}
-{% block conteudo %}<main class="apx apx-v26 apx-v27">
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=28">{% endblock %}
+{% block conteudo %}<main class="apx apx-v26 apx-v27 apx-v28">
   <div class="apx-header"><div><a class="apx-back" href="{{ url_for('ark_play_professor') }}">← Missões</a><h1>Criar missão</h1><p class="muted">Defina a turma, o período de acesso e escolha as questões.</p></div></div>
   <section class="apx-card apx-section"><h2><span class="apx-step">1</span> Turma e formato</h2>
     <form method="get" action="{{ url_for('ark_play_criar') }}" class="apx-formgrid apx-formgrid-3">
@@ -12,30 +12,39 @@
   </section>
   {% if comp %}<form method="post" action="{{ url_for('ark_play_criar',turma_id=tid,componente_id=cid,tipo_jogo=modo) }}" class="apx-list">
     <input type="hidden" name="portal_csrf" value="{{ csrf }}">
-    <section class="apx-card"><h2><span class="apx-step">2</span> Informações e prazo</h2>
-      <div class="apx-formgrid"><label class="apx-field">Nome da missão<input name="titulo" required minlength="4" maxlength="130" placeholder="Ex.: Exploradores da Matemática"></label><label class="apx-field">Orientação ao aluno<textarea name="instrucao" maxlength="700" placeholder="Objetivo e orientações breves."></textarea></label></div>
-      <div class="apx-formgrid" style="margin-top:14px"><label class="apx-field">Disponível a partir de<input name="inicio_br" class="apx-data-br" autocomplete="off" inputmode="numeric" maxlength="16" placeholder="DD/MM/AAAA HH:MM" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}"></label><label class="apx-field">Encerramento<input name="fim_br" class="apx-data-br" autocomplete="off" inputmode="numeric" maxlength="16" placeholder="DD/MM/AAAA HH:MM" pattern="\d{2}/\d{2}/\d{4} \d{2}:\d{2}"></label></div>
-      <p class="muted">Horário de Brasília. Informe as duas datas para limitar o acesso ou deixe ambas em branco para não definir prazo. Depois do encerramento, missões incompletas ficam em “Perdidas”.</p>
+    <section class="apx-card apx-setup-section"><div class="apx-section-title"><span class="apx-step">2</span><div><h2>Informações e prazo</h2><p class="muted">Defina como o desafio aparecerá para a turma e quando estará disponível.</p></div></div>
+      <div class="apx-formgrid apx-task-meta"><label class="apx-field">Nome da missão<input name="titulo" required minlength="4" maxlength="130" placeholder="Ex.: Exploradores da Matemática"></label><label class="apx-field">Orientações ao estudante<textarea name="instrucao" maxlength="700" rows="2" placeholder="Explique brevemente o objetivo da missão."></textarea></label></div>
+      <div class="apx-deadline-panel"><div class="apx-deadline-heading"><span aria-hidden="true">◷</span><div><strong>Período de disponibilidade</strong><p class="muted">Datas em DD/MM/AAAA · horário de Brasília</p></div></div>
+        <div class="apx-deadline-grid">
+          <div class="apx-period-card"><strong>Início</strong><div class="apx-period-fields"><label class="apx-field">Data<input name="abertura_data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" aria-label="Data de abertura"></label><label class="apx-field">Horário<input name="abertura_hora" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{2}:[0-9]{2}" value="07:00" placeholder="HH:MM" aria-label="Hora da abertura"></label></div></div>
+          <div class="apx-period-card"><strong>Encerramento</strong><div class="apx-period-fields"><label class="apx-field">Data<input name="encerramento_data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" aria-label="Data de encerramento"></label><label class="apx-field">Horário<input name="encerramento_hora" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{2}:[0-9]{2}" value="23:59" placeholder="HH:MM" aria-label="Hora do encerramento"></label></div></div>
+        </div>
+        <p class="apx-deadline-help">Datas opcionais: deixando ambas vazias, a missão ficará sem prazo definido. Após o encerramento, as missões incompletas serão classificadas como perdidas.</p>
+      </div>
     </section>
     <section class="apx-card">
-      <div class="apx-header"><div><h2><span class="apx-step">3</span> Questões</h2><p class="muted">Selecione até 12 questões. Abra a prévia para ver o enunciado e todas as alternativas.</p></div><a class="apx-btn primary" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo={'classica':'multipla_escolha','verdadeiro_falso':'verdadeiro_falso','associacao':'associacao'}[modo]) }}">+ Nova questão</a></div>
+      <div class="apx-header"><div><h2><span class="apx-step">3</span> Questões</h2><p class="muted">Consulte todo o acervo autorizado. Selecione até 12 questões compatíveis com o jogo escolhido; outros formatos ficam disponíveis para visualização.</p></div><a class="apx-btn primary" href="{{ url_for('ark_play_questao_nova',turma_id=tid,componente_id=cid,tipo={'classica':'multipla_escolha','verdadeiro_falso':'verdadeiro_falso','associacao':'associacao'}[modo]) }}">+ Nova questão</a></div>
       {% if banco_visivel %}
-      <div class="apx-qfilters" aria-label="Filtrar banco de questões">
+      <div class="apx-qfilters apx-qfilters-v28" aria-label="Filtrar banco de questões">
         <label class="apx-field">Pesquisar<input id="apx-q-search" placeholder="Enunciado, assunto ou habilidade" type="search"></label>
         <label class="apx-field">Origem<select id="apx-q-source"><option value="">Todas</option><option value="banco">Banco de questões</option><option value="play">Criadas no ARK PLAY</option></select></label>
         <label class="apx-field">Dificuldade<select id="apx-q-level"><option value="">Todas</option>{% for dif in banco_visivel|map(attribute='dificuldade')|unique|list|sort %}{% if dif %}<option value="{{ dif }}">{{ dif }}</option>{% endif %}{% endfor %}</select></label>
+        <label class="apx-field">Disciplina<select id="apx-q-discipline"><option value="">Todas</option>{% for d in banco_visivel|map(attribute='disciplina')|unique|list|sort %}{% if d %}<option value="{{ d }}">{{ d }}</option>{% endif %}{% endfor %}</select></label>
         <label class="apx-field">Assunto<select id="apx-q-subject"><option value="">Todos</option>{% for assunto in banco_visivel|map(attribute='assunto')|unique|list|sort %}{% if assunto %}<option value="{{ assunto }}">{{ assunto }}</option>{% endif %}{% endfor %}</select></label>
+        <label class="apx-field">Habilidade / BNCC<select id="apx-q-skill"><option value="">Todas</option>{% for hab in banco_visivel|map(attribute='habilidade')|unique|list|sort %}{% if hab %}<option value="{{ hab }}">{{ hab|truncate(100) }}</option>{% endif %}{% endfor %}</select></label>
+        <label class="apx-field">Descritor / SAEB<select id="apx-q-descriptor"><option value="">Todos</option>{% for desc in banco_visivel|map(attribute='descritor')|unique|list|sort %}{% if desc %}<option value="{{ desc }}">{{ desc|truncate(100) }}</option>{% endif %}{% endfor %}</select></label>
+        <label class="apx-field">Compatibilidade<select id="apx-q-compatible"><option value="">Todas as questões</option><option value="sim">Disponíveis para este jogo</option><option value="nao">Outros formatos</option></select></label>
       </div>
       <p id="apx-q-contagem" class="muted" aria-live="polite">{{ banco_visivel|length }} questões disponíveis · <span id="apx-q-selecionadas">0</span> selecionadas</p>
       <div id="apx-select-questoes">
         {% for item in banco_visivel %}
-        <article class="apx-checkrow apx-qitem" data-origem="{{ item.origem }}" data-dificuldade="{{ item.dificuldade }}" data-assunto="{{ item.assunto }}" data-busca="{{ (item.q.enunciado|striptags ~ ' ' ~ item.assunto ~ ' ' ~ item.habilidade)|lower }}">
-          <input type="checkbox" name="questoes" value="{{ item.id }}" id="apx-q-{{ item.id }}">
-          <div class="apx-qitem-main"><label for="apx-q-{{ item.id }}"><strong>{{ item.assunto or item.habilidade or 'Questão ' ~ loop.index }}</strong><span class="apx-tag">{{ 'ARK PLAY' if item.origem=='play' else 'Banco' }}</span></label>
+        <article class="apx-checkrow apx-qitem {{ 'apx-incompatible' if not item.compativel }}" data-compativel="{{ 'sim' if item.compativel else 'nao' }}" data-origem="{{ item.origem }}" data-dificuldade="{{ item.dificuldade }}" data-assunto="{{ item.assunto }}" data-disciplina="{{ item.disciplina }}" data-habilidade="{{ item.habilidade }}" data-descritor="{{ item.descritor }}" data-busca="{{ (item.q.enunciado|striptags ~ ' ' ~ item.disciplina ~ ' ' ~ item.assunto ~ ' ' ~ item.habilidade ~ ' ' ~ item.descritor)|lower }}">
+          <input type="checkbox" name="questoes" value="{{ item.id }}" id="apx-q-{{ item.id }}" {{ 'disabled' if not item.compativel }}>
+          <div class="apx-qitem-main"><label for="apx-q-{{ item.id }}"><strong>{{ item.disciplina }} · {{ item.assunto or item.habilidade or 'Questão ' ~ loop.index }}</strong><span class="apx-tag">{{ 'ARK PLAY' if item.origem=='play' else 'Banco' }}</span>{% if not item.compativel %}<span class="apx-incompatible-label">Formato diferente deste jogo</span>{% endif %}</label>
             <p class="muted apx-qextract">{{ item.q.enunciado|striptags|truncate(170) }}</p>
             <details class="apx-preview-question"><summary>Visualizar questão completa</summary>
-              <div class="apx-question-full">{{ item.html|safe }}
-                {% if item.opcoes %}<div class="apx-options-preview">{% for alternativa in item.opcoes %}<div><b>{{ alternativa.letra }}.</b> {{ alternativa.texto }}</div>{% endfor %}</div>{% endif %}
+              <div class="apx-question-full">{{ item.html|safe }}{% if item.imagem %}<div class="apx-figure"><img loading="lazy" src="{{ item.imagem|imagem_data_uri }}" alt="Ilustração da questão"></div>{% endif %}
+                {% if item.opcoes %}<div class="apx-options-preview">{% for alternativa in item.opcoes %}<div><b>{{ alternativa.letra }}.</b> {{ alternativa.html|safe }}{% if alternativa.imagem %}<img class="apx-option-image" loading="lazy" src="{{ alternativa.imagem|imagem_data_uri }}" alt="Imagem da alternativa {{ alternativa.letra }}">{% endif %}</div>{% endfor %}</div>{% endif %}
                 {% if item.q.tipo_questao=='associacao' %}<p>Associação de conceitos: os pares são apresentados ao estudante no jogo.</p>{% endif %}
               </div><p class="apx-q-answer"><strong>Gabarito:</strong> {{ item.correta if item.correta!='ASSOCIACAO' else 'Associação dos pares' }}</p>
             </details>
@@ -48,4 +57,4 @@
     </section>
     <div class="apx-sticky apx-actions"><span class="muted">O gabarito só aparece ao aluno depois de responder.</span><button class="apx-btn primary" type="submit" {{ 'disabled' if not questoes }}>Publicar missão</button></div>
   </form>{% else %}<div class="apx-empty">Selecione turma e disciplina para começar.</div>{% endif %}
-</main><script src="{{ url_for('static',filename='js/ark-play-v27.js') }}?v=27" defer></script>{% endblock %}
+</main><script src="{{ url_for('static',filename='js/ark-play-v28.js') }}?v=28" defer></script>{% endblock %}
