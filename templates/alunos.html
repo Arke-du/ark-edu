@@ -387,12 +387,6 @@
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
-            {% if session.get('usuario_cargo') in ('Administrador Geral','Administrador da Instituição') %}
-            <form method="post" action="{{ url_for('provisionar_acessos_estudantes') }}" style="display:inline" onsubmit="return confirm('Gerar logins provisórios para até 50 estudantes sem acesso? Contas existentes serão preservadas. Será exigida troca de senha no primeiro login.')">
-               <input type="hidden" name="portal_csrf" value="{{ portal_csrf }}">
-               <button type="submit" class="alunos-btn-importar" style="background:#087f91;border-color:#087f91;cursor:pointer">Gerar logins pendentes</button>
-            </form>
-            {% endif %}
             <a href="{{ url_for('importar_alunos_pagina') }}" class="alunos-btn-importar">
                 <span aria-hidden="true">⇩</span> Importar alunos por PDF
             </a>

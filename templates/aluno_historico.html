@@ -125,6 +125,23 @@
     .historico-dados strong {
         color: #263d5f;
     }
+    .historico-dados .historico-login {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+    .historico-login code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 13px;
+        font-weight: 750;
+        color: #0d6278;
+        border: 1px solid #bde7eb;
+        border-radius: 7px;
+        background: #ecfafb;
+        padding: 4px 9px;
+        user-select: text;
+    }
 
     .historico-titulo-secao {
         margin: 0 0 18px;
@@ -276,6 +293,16 @@
                         <span>
                             <strong>Instituição:</strong>
                             {{ aluno['nome_instituicao'] }}
+                        </span>
+                    {% endif %}
+                    {% if pode_ver_login %}
+                        <span class="historico-login">
+                            <strong>Login do estudante:</strong>
+                            {% if acesso_login %}
+                                <code>{{ acesso_login }}</code>
+                            {% else %}
+                                <span>Não cadastrado</span>
+                            {% endif %}
                         </span>
                     {% endif %}
                 </div>

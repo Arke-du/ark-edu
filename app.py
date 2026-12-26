@@ -7088,10 +7088,31 @@ def historico_aluno(aluno_id):
             registro_antigo = cursor.fetchone()
             historico = [registro_antigo] if registro_antigo else []
 
+        # Exibe somente o identificador de acesso (nunca a senha).
+        # Professores que consultam o histórico pedagógico não recebem
+        # credenciais de autenticação no HTML.
+        pode_ver_login = cargo in (
+            "Administrador Geral", "Administrador da Instituição", "Secretaria"
+        )
+        acesso_login = None
+        if pode_ver_login:
+            try:
+                acesso = cursor.execute(
+                    "SELECT login FROM acessos_alunos WHERE aluno_id = ? LIMIT 1",
+                    (aluno_id,)
+                ).fetchone()
+                acesso_login = acesso["login"] if acesso else None
+            except sqlite3.OperationalError as erro:
+                # Instalações anteriores à ativação do portal de estudantes.
+                if "no such table" not in str(erro).lower():
+                    raise
+
         return render_template(
             "aluno_historico.html",
             aluno=aluno,
-            historico=historico
+            historico=historico,
+            acesso_login=acesso_login,
+            pode_ver_login=pode_ver_login
         )
 
     except sqlite3.Error as erro:
