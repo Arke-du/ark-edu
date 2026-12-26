@@ -1,0 +1,18 @@
+{% extends 'aluno/base.html' %}
+{% block titulo %}ARK PLAY | Meu espaço de aprendizagem{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=25">{% endblock %}
+{% block conteudo %}
+<div class="apx">
+ <section class="apx-hero"><div><div class="eyebrow">ARK PLAY · Aprender, jogar e evoluir</div><h1>Seu conhecimento em ação</h1><p>Desafios da sua turma, revisão dos erros e novas oportunidades de aprender.</p></div><a class="apx-btn" href="{{ url_for('ark_play_revisoes') }}">Revisar meus conhecimentos</a></section>
+ <div class="apx-grid" style="margin-bottom:24px">
+  <article class="apx-card"><span class="muted">Missões disponíveis</span><div class="apx-kpi">{{ missoes|length }}</div><span class="apx-tag">Da sua turma</span></article>
+  <article class="apx-card"><span class="muted">Revisões para hoje</span><div class="apx-kpi">{{ pendentes }}</div><a href="{{ url_for('ark_play_revisoes') }}" class="apx-badge">Abrir laboratório</a></article>
+  <article class="apx-card"><span class="muted">Revisões consolidadas</span><div class="apx-kpi">{{ consolidadas }}</div><span class="apx-tag">Acertos repetidos ao longo do tempo</span></article>
+ </div>
+ <div class="apx-header"><div><div class="eyebrow">Minha turma · {{ aluno.turma }}</div><h2>Missões de aprendizagem</h2></div></div>
+ {% if missoes %}<div class="apx-list">{% for m in missoes %}
+  <article class="apx-card apx-mission"><div><span class="apx-tag">{{ m.disciplina }}</span><h3>{{ m.titulo }}</h3><p class="muted">{{ m.instrucao or 'Resolva as questões com atenção e aprenda com o retorno de cada resposta.' }}</p><div class="apx-progress"><span style="width:{{ ((m.feitas / m.total * 100)|round)|int if m.total else 0 }}%"></span></div><span class="muted">{{ m.feitas }} de {{ m.total }} questões respondidas</span></div><a class="apx-btn primary" href="{{ url_for('ark_play_missao',missao_id=m.id) }}">{{ 'Rever progresso' if m.feitas==m.total else ('Continuar missão' if m.feitas else 'Começar missão') }}</a></article>
+ {% endfor %}</div>{% else %}<div class="apx-empty"><h3>Suas missões aparecerão aqui.</h3><p>Assim que os professores publicarem desafios para sua turma, você poderá começar.</p></div>{% endif %}
+ <p class="apx-footer">O ARK PLAY ajuda a praticar e revisar conteúdos. Seus acertos não alteram as notas ou a situação escolar.</p>
+</div>
+{% endblock %}

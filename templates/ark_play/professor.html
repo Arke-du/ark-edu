@@ -1,0 +1,10 @@
+{% extends 'layout/base.html' %}
+{% block titulo %}ARK PLAY Pedagógico | ARK EDUS{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=25">{% endblock %}
+{% block conteudo %}<main class="apx">
+ <div class="apx-header"><div><span class="eyebrow">Gestão pedagógica / ARK PLAY</span><h1>Missões de aprendizagem</h1><p class="muted">Crie desafios por habilidade e acompanhe a evolução da turma.</p></div><a href="{{ url_for('ark_play_criar') }}" class="apx-btn primary">+ Nova missão</a></div>
+ <div class="apx-hero"><div><div class="eyebrow">Aprender · Praticar · Evoluir</div><h2>Acompanhamento além dos pontos</h2><p>Atividades personalizadas, revisão espaçada e relatórios para orientar intervenções pedagógicas.</p></div></div>
+ <div class="apx-grid two" style="margin-bottom:22px"><article class="apx-card"><div class="muted">Turmas vinculadas</div><div class="apx-kpi">{{ turmas|length }}</div></article><article class="apx-card"><div class="muted">Missões disponíveis</div><div class="apx-kpi">{{ missoes|length }}</div></article></div>
+ <h2>Minhas missões</h2>{% if missoes %}<div class="apx-list">{% for m in missoes %}<article class="apx-card apx-mission"><div><span class="apx-tag">{{ m.disciplina }}</span><h3>{{ m.titulo }}</h3><p class="muted">{{ m.participantes }} participantes · {{ m.respostas_total }} respostas · {{ m.acertos }} acertos</p></div><a href="{{ url_for('ark_play_relatorio',missao_id=m.id) }}" class="apx-btn primary">Painel pedagógico</a></article>{% endfor %}</div>{% else %}<div class="apx-empty"><h3>Ainda não há missões publicadas.</h3><p>Crie um desafio usando questões já cadastradas no banco de questões da ArkEdus.</p></div>{% endif %}
+ <p class="apx-footer">Esses dados são exclusivamente pedagógicos e não alteram as avaliações oficiais.</p>
+ </main>{% endblock %}

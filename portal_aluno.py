@@ -194,6 +194,8 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         'portal_aluno', 'aluno_avaliacoes', 'aluno_resultados',
         'aluno_materiais', 'aluno_turmas', 'aluno_prova', 'aluno_salvar_resposta',
         'aluno_iniciar_prova', 'aluno_finalizar_prova', 'aluno_revisar_prova', 'sair_aluno',
+        'ark_play_estudante', 'ark_play_missao', 'ark_play_responder',
+        'ark_play_revisoes', 'ark_play_revisao_responder',
         'static', 'servir_upload', 'login', 'login_aluno',
     }
 
