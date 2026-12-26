@@ -2994,11 +2994,11 @@ def index():
         if usuario_cargo == "Administrador Geral":
             total_relatorios = cursor.execute("SELECT COUNT(*) FROM resultados").fetchone()[0]
             total_analises = cursor.execute("SELECT COUNT(DISTINCT aluno_id) FROM resultados").fetchone()[0]
-            total_jogos_dashboard = cursor.execute("SELECT COUNT(*) FROM jogos_atividades").fetchone()[0]
+            total_jogos_dashboard = 0
         elif escola_id:
             total_relatorios = cursor.execute("SELECT COUNT(*) FROM resultados r JOIN provas p ON p.id=r.prova_id WHERE p.escola_id=?",(escola_id,)).fetchone()[0]
             total_analises = cursor.execute("SELECT COUNT(DISTINCT r.aluno_id) FROM resultados r JOIN provas p ON p.id=r.prova_id WHERE p.escola_id=?",(escola_id,)).fetchone()[0]
-            total_jogos_dashboard = cursor.execute("SELECT COUNT(*) FROM jogos_atividades WHERE escola_id=?",(escola_id,)).fetchone()[0]
+            total_jogos_dashboard = 0
 
         # =====================================================
         # ADMINISTRADOR GERAL
@@ -5427,6 +5427,12 @@ def _codigo_jogo(cur):
             return codigo
     return uuid.uuid4().hex[:8].upper()
 
+
+@app.before_request
+def desativar_jogos_ao_vivo_v30():
+    """Oculta jogos ao vivo sem excluir históricos existentes do banco."""
+    if request.path == '/jogos' or request.path.startswith('/jogos/') or (request.path == '/jogar' or request.path.startswith('/jogar/')):
+        abort(404)
 
 @app.route("/jogos")
 def jogos():
@@ -18490,7 +18496,7 @@ def login():
                     session["aluno_versao"] = aluno["versao"]
                     # Conta provisória ou aviso legal pendente: fluxo obrigatório.
                     from acesso_estudantes_v29 import VERSAO_TERMOS_ESTUDANTES
-                    if aluno['senha_temporaria'] or aluno['termos_estudante_versao']!=VERSAO_TERMOS_ESTUDANTES:
+                    if aluno['termos_estudante_versao']!=VERSAO_TERMOS_ESTUDANTES:
                         return redirect(url_for('aluno_primeiro_acesso'))
                     return redirect(url_for("portal_aluno"))
 

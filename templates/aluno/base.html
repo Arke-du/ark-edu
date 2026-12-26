@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="{{ url_for('static',filename='css/formularios.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/dashboard.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/ark-design-system.css') }}">
-<link rel="stylesheet" href="{{ url_for('static',filename='css/aluno-portal.css') }}?v=mobile3">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/aluno-portal.css') }}?v=30">
 {% block estilos %}{% endblock %}
     <!-- ArkEdus instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
@@ -38,12 +38,24 @@
 </aside>
 <main class="main">
 <header class="topbar"><div class="topbar-conteudo"><div class="topbar-title">Área do estudante</div><small class="aluno-topbar-sub">{{ aluno.nome_instituicao or 'ARK EDUS' }}</small></div>
+{% if aluno.anos_disponiveis %}
+<form class="aluno-ano-form" method="post" action="{{ url_for('aluno_trocar_ano') }}">
+<input type="hidden" name="portal_csrf" value="{{ csrf }}">
+<label for="alunoAnoLetivo">Ano letivo</label>
+<select id="alunoAnoLetivo" name="ano_letivo_id" onchange="this.form.requestSubmit()" aria-label="Selecionar ano letivo">
+{% for mat in aluno.anos_disponiveis %}
+<option value="{{ mat.ano_letivo_id }}" {% if mat.ano_letivo_id==aluno.ano_letivo_id %}selected{% endif %}>{{ mat.ano_letivo }}</option>
+{% endfor %}
+</select>
+<noscript><button type="submit">Aplicar</button></noscript>
+</form>
+{% endif %}
 <div class="aluno-topbar-usuario"><span class="aluno-avatar">{{ aluno.nome[:1]|upper }}</span><div><strong>{{ aluno.nome }}</strong><small>Estudante · {{ aluno.turma or "Turma não informada" }}</small></div></div></header>
 <section class="content aluno-conteudo">
 {% with mensagens=get_flashed_messages(with_categories=true) %}{% for tipo,mensagem in mensagens %}<div class="aluno-alerta" role="alert">{{ mensagem }}</div>{% endfor %}{% endwith %}
 {% block conteudo %}{% endblock %}
 </section>
-<footer class="aluno-rodape">ARK EDUS © 2026 · Plataforma Educacional</footer>
+<footer class="aluno-rodape">ARK EDUS · Ano letivo {{ aluno.ano_letivo or "não identificado" }} · Plataforma Educacional</footer>
 </main>
 </div>
 <script>(function(){

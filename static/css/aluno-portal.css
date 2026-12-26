@@ -331,3 +331,18 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .aluno-prova-coluna .aluno-imagem { max-width: 100%; }
   .aluno-resposta-alternativa img, .aluno-alternativa img { max-height: 180px; }
 }
+
+/* V30: seletor de ano letivo do aluno */
+.aluno-ano-form{display:flex;flex-direction:column;gap:3px;margin-left:auto;padding:5px 9px;border:1px solid #ffffff45;border-radius:12px;color:#fff}
+.aluno-ano-form label{font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#cceaf0}
+.aluno-ano-form select{border:0;background:transparent;color:#fff;font-weight:800;padding:3px 25px 3px 2px;min-width:86px;font-size:16px;cursor:pointer}
+.aluno-ano-form select option{color:#10365b;background:#fff}
+@media(max-width:750px){.aluno-ano-form{margin-left:0}.aluno-ano-form select{min-width:70px;font-size:14px}}
+
+/* V30: seleção de ano ocupa linha própria em telas estreitas, sem esconder o aluno. */
+@media(max-width:900px){
+ .topbar{flex-wrap:wrap!important;align-items:center!important}
+ .aluno-topbar-usuario{order:2;flex:0 1 44%;max-width:44%}
+ .aluno-ano-form{order:3;flex:1 0 100%;margin:2px 0 0;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:6px 11px}
+ .aluno-ano-form select{flex:0 0 auto;min-width:100px;padding:5px;color:#fff}
+}

@@ -1,7 +1,7 @@
 """Provisão idempotente e não destrutiva de logins para estudantes ArkEdus.
 
 A senha inicial fornecida pela escola é provisória, nunca fica em texto puro.
-O primeiro acesso exige matrícula, troca de senha e confirmação dos termos.
+O primeiro acesso exige apenas o aceite dos termos. A senha inicial não é alterada.
 NÃO altera matrículas, notas ou usuários previamente cadastrados.
 """
 import re

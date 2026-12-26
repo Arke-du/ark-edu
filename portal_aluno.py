@@ -14,6 +14,7 @@ from flask import (request, session, redirect, url_for, render_template,
                    flash, abort, jsonify)
 from werkzeug.security import generate_password_hash
 from acesso_estudantes_v29 import garantir_esquema, VERSAO_TERMOS_ESTUDANTES
+from portal_ano_letivo import contexto_ano, anos_matriculados, filtro_ano_aplicacao, args_filtro_ano
 import re
 
 FUSO = ZoneInfo('America/Araguaina')
@@ -180,7 +181,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             LEFT JOIN escolas e ON e.id=a.escola_id
             WHERE x.aluno_id=? AND x.versao=? AND x.ativo=1''',
             (session.get('aluno_id'),session.get('aluno_versao'))).fetchone()
-        return dict(aluno) if aluno else None
+        return contexto_ano(db,dict(aluno),session.get("aluno_ano_letivo_id")) if aluno else None
 
     def bd_estudante():
         db = conectar()
@@ -199,7 +200,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         'ark_play_estudante', 'ark_play_missao', 'ark_play_responder',
         'ark_play_revisoes', 'ark_play_revisao_responder',
         'static', 'servir_upload', 'login', 'login_aluno',
-        'aluno_primeiro_acesso', 'site_termos', 'site_privacidade',
+        'aluno_primeiro_acesso', 'aluno_trocar_ano', 'site_termos', 'site_privacidade',
     }
 
     @app.before_request
@@ -216,7 +217,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             if not row or row[2]!=session.get('aluno_versao') or not row[3]:
                 session.clear()
                 return redirect(url_for('login'))
-            if row[0] or row[1]!=VERSAO_TERMOS_ESTUDANTES:
+            if row[1]!=VERSAO_TERMOS_ESTUDANTES:
                 return redirect(url_for('aluno_primeiro_acesso')) if request.method=='GET' else abort(403)
 
     @app.route('/aluno/login', methods=['GET'])
@@ -231,53 +232,40 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             conta=db.execute('''SELECT senha_temporaria,termos_estudante_versao,senha_hash,
                 primeiro_acesso_falhas,primeiro_acesso_bloqueado_ate
                 FROM acessos_alunos WHERE aluno_id=?''',(aluno['id'],)).fetchone()
-            obrigatorio=conta[0] or conta[1]!=VERSAO_TERMOS_ESTUDANTES
+            obrigatorio=conta[1]!=VERSAO_TERMOS_ESTUDANTES
             if not obrigatorio: return redirect(url_for('portal_aluno'))
             if request.method=='POST':
                 validar_csrf()
-                if conta['primeiro_acesso_bloqueado_ate']:
-                    try:
-                        ate=datetime.fromisoformat(conta['primeiro_acesso_bloqueado_ate'])
-                    except ValueError:
-                        ate=None
-                    if ate and datetime.now(timezone.utc) < ate.replace(tzinfo=timezone.utc):
-                        abort(429)
-                matricula=(request.form.get('matricula') or '').strip()
-                senha=(request.form.get('nova_senha') or '')
-                confirma=(request.form.get('confirmar_senha') or '')
-                marcada=request.form.get('aceite_termos')=='1' and request.form.get('aceite_privacidade')=='1'
-                matricula_real=str(aluno['matricula'] or '').strip()
-                if not matricula_real or not secrets.compare_digest(matricula,matricula_real):
-                    tentativas=int(conta['primeiro_acesso_falhas'] or 0)+1
-                    ate=(datetime.now(timezone.utc)+timedelta(minutes=15)).replace(tzinfo=None).isoformat() if tentativas>=5 else None
-                    db.execute('''UPDATE acessos_alunos SET primeiro_acesso_falhas=?,
-                        primeiro_acesso_bloqueado_ate=? WHERE aluno_id=?''',
-                        (0 if ate else tentativas,ate,aluno['id']))
-                    db.commit()
-                    flash('Confira o número da matrícula com sua escola.', 'erro')
-                elif len(senha)<10 or len(senha)>128 or not re.search('[A-Za-z]',senha) or not re.search(r'\d',senha):
-                    flash('A nova senha deve conter pelo menos 10 caracteres, letras e números.', 'erro')
-                elif senha in ('12345678',) or senha.lower() in (aluno['nome'].lower(),aluno['nome'].split()[0].lower()):
-                    flash('Escolha uma senha diferente da senha provisória e do seu nome.','erro')
-                elif senha!=confirma:
-                    flash('As senhas informadas não coincidem.','erro')
-                elif not marcada:
-                    flash('Leia os avisos e confirme os documentos de uso e privacidade.','erro')
+                marcada=(request.form.get('aceite_termos')=='1')
+                if not marcada:
+                    flash('Leia e aceite os termos e a política de privacidade.', 'erro')
                 else:
-                    versao=secrets.token_hex(24)
-                    db.execute('''UPDATE acessos_alunos SET senha_hash=?,senha_temporaria=0,
-                        termos_estudante_versao=?,termos_estudante_aceitos_em=CURRENT_TIMESTAMP,
-                        primeira_senha_alterada_em=CURRENT_TIMESTAMP,versao=?,
-                        primeiro_acesso_falhas=0,primeiro_acesso_bloqueado_ate=NULL WHERE aluno_id=?''',
-                        (generate_password_hash(senha),VERSAO_TERMOS_ESTUDANTES,versao,aluno['id']))
+                    # A senha inicial continua válida. Nunca a sobrescrever no aceite.
+                    db.execute('''UPDATE acessos_alunos SET
+                        termos_estudante_versao=?, termos_estudante_aceitos_em=CURRENT_TIMESTAMP,
+                        primeiro_acesso_falhas=0, primeiro_acesso_bloqueado_ate=NULL
+                        WHERE aluno_id=?''',(VERSAO_TERMOS_ESTUDANTES,aluno['id']))
                     db.execute('''INSERT INTO auditoria_acesso_estudantes(aluno_id,evento,detalhes)
-                        VALUES(?,?,?)''',(aluno['id'],'PRIMEIRO_ACESSO',VERSAO_TERMOS_ESTUDANTES))
+                        VALUES(?,?,?)''',(aluno['id'],'ACEITE_TERMOS',VERSAO_TERMOS_ESTUDANTES))
                     db.commit()
-                    session['aluno_versao']=versao
-                    flash('Senha atualizada. Seu acesso está protegido.', 'success')
+                    flash('Termos registrados. Bem-vindo à ArkEdus!', 'success')
                     return redirect(url_for('portal_aluno'))
             return render_template('aluno/primeiro_acesso.html',aluno=aluno,csrf=csrf(),
                                    versao=VERSAO_TERMOS_ESTUDANTES)
+        finally:
+            db.close()
+
+    @app.post('/aluno/ano-letivo')
+    def aluno_trocar_ano():
+        validar_csrf()
+        db, aluno = bd_estudante()
+        if not aluno: return redirect(url_for('login'))
+        try:
+            ano=(request.form.get('ano_letivo_id') or '').strip()
+            permitidos={str(m['ano_letivo_id']) for m in anos_matriculados(db,aluno['id'],aluno['escola_id'])}
+            if ano not in permitidos: abort(403)
+            session['aluno_ano_letivo_id']=int(ano)
+            return redirect(url_for('portal_aluno'))
         finally:
             db.close()
 
@@ -361,7 +349,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             dado[campo+'_br']=dt.strftime('%d/%m/%Y às %H:%M') if dt and campo!='data_aplicacao' else (dt.strftime('%d/%m/%Y') if dt else '')
         return dado
 
-    def listar_avaliacoes(db, aluno_id):
+    def listar_avaliacoes(db, aluno):
         # Inclui todas as aplicações vinculadas ao aluno, independentemente
         # do formato. Não criar novos vínculos a partir apenas da turma.
         rows = db.execute('''SELECT ap.id,ap.nome,ap.data_aplicacao,
@@ -377,9 +365,9 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             JOIN provas pr ON pr.id=ap.prova_id
             LEFT JOIN avaliacoes_digitais_tentativas tt
                 ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
-            WHERE aa.aluno_id=?
+            WHERE aa.aluno_id=? AND '''+filtro_ano_aplicacao()+'''
             ORDER BY COALESCE(ap.inicio_em, ap.data_aplicacao, ap.criado_em) DESC,ap.id DESC''',
-            (aluno_id,)).fetchall()
+            (aluno['id'],*args_filtro_ano(aluno))).fetchall()
         return [enriquecer_avaliacao(dict(row)) for row in rows]
 
     def render_pagina(template, db, aluno, **dados):
@@ -422,7 +410,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         if not aluno:
             return redirect(url_for('login'))
         try:
-            avaliacoes = listar_avaliacoes(db, aluno['id'])
+            avaliacoes = listar_avaliacoes(db, aluno)
             if modo == 'inicio':
                 from ark_play_pedagogico import consultar_resumo_ark_play
                 resumo = consultar_resumo_ark_play(caminho_db,aluno) if caminho_db else {
@@ -458,11 +446,11 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         try:
             materiais = db.execute('''SELECT m.titulo,m.descricao,m.link,m.publicado_em,t.nome AS turma
                 FROM materiais_alunos m JOIN turmas t ON t.id=m.turma_id
-                WHERE m.escola_id=? AND EXISTS(
+                WHERE m.escola_id=? AND m.turma_id=? AND EXISTS(
                     SELECT 1 FROM aluno_matriculas am
-                    WHERE am.aluno_id=? AND am.turma_id=m.turma_id
+                    WHERE am.aluno_id=? AND am.turma_id=m.turma_id AND am.ano_letivo_id=?
                 ) ORDER BY m.publicado_em DESC''',
-                (aluno['escola_id'],aluno['id'])).fetchall()
+                (aluno['escola_id'],aluno['turma_id'],aluno['id'],aluno['ano_letivo_id'])).fetchall()
             return render_pagina('aluno/materiais.html',db,aluno,materiais=materiais)
         finally:
             db.close()
@@ -477,8 +465,8 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
                 am.situacao,ano.ano AS ano_letivo
                 FROM aluno_matriculas am JOIN turmas t ON t.id=am.turma_id
                 LEFT JOIN anos_letivos ano ON ano.id=am.ano_letivo_id
-                WHERE am.aluno_id=? AND t.escola_id=? ORDER BY ano.ano DESC,t.nome''',
-                (aluno['id'],aluno['escola_id'])).fetchall()
+                WHERE am.aluno_id=? AND t.escola_id=? AND am.ano_letivo_id=? ORDER BY ano.ano DESC,t.nome''',
+                (aluno['id'],aluno['escola_id'],aluno['ano_letivo_id'])).fetchall()
             resultado=[]
             for turma in turmas:
                 professores=db.execute('''SELECT DISTINCT nome,disciplina FROM (
@@ -515,7 +503,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         session.clear()
         return redirect(url_for('login'))
 
-    def prova_autorizada(db, aluno_id, aplicacao_id):
+    def prova_autorizada(db, aluno, aplicacao_id):
         row = db.execute('''SELECT ap.*,pr.nome AS prova_nome,pr.disciplina,
             pr.tem_nota,aa.modelo,aa.status AS status_aluno,
             aa.nota_final,aa.objetiva_corrigida,aa.discursiva_pendente,
@@ -523,8 +511,8 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             FROM aplicacao_alunos aa JOIN aplicacoes ap ON ap.id=aa.aplicacao_id
             JOIN provas pr ON pr.id=ap.prova_id
             LEFT JOIN avaliacoes_digitais_tentativas tt ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
-            WHERE ap.id=? AND aa.aluno_id=? AND ap.tipo_aplicacao='digital' ''',
-            (aplicacao_id,aluno_id)).fetchone()
+            WHERE ap.id=? AND aa.aluno_id=? AND ap.tipo_aplicacao='digital' AND '''+filtro_ano_aplicacao()+' ',
+            (aplicacao_id,aluno['id'],*args_filtro_ano(aluno))).fetchone()
         if not row:
             abort(404)
         return dict(row)
@@ -629,7 +617,8 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
                 JOIN provas pr ON pr.id=ap.prova_id
                 LEFT JOIN avaliacoes_digitais_tentativas tt
                     ON tt.aplicacao_id=ap.id AND tt.aluno_id=aa.aluno_id
-                WHERE aa.aluno_id=? AND ap.id=?""",(aluno['id'],aplicacao_id)).fetchone()
+                WHERE aa.aluno_id=? AND ap.id=? AND """+filtro_ano_aplicacao(),
+                 (aluno['id'],aplicacao_id,*args_filtro_ano(aluno))).fetchone()
             if not row:
                 abort(404)
             prova=enriquecer_avaliacao(dict(row))
@@ -691,13 +680,13 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
         if not aluno:
             return redirect(url_for('login'))
         try:
-            prova = prova_autorizada(db,aluno['id'],aplicacao_id)
+            prova = prova_autorizada(db,aluno,aplicacao_id)
             inicio,fim = data_local(prova['inicio_em']),data_local(prova['fim_em'])
             if prova['enviada_em']:
                 return redirect(url_for('aluno_revisar_prova',aplicacao_id=aplicacao_id))
             if prova['iniciada_em'] and datetime.now(timezone.utc) >= prazo(prova):
                 finalizar(db,prova,aluno['id'])
-                prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+                prova=prova_autorizada(db,aluno,aplicacao_id)
                 return redirect(url_for('aluno_revisar_prova',aplicacao_id=aplicacao_id))
             if not prova['iniciada_em']:
                 liberada = bool(inicio and fim and inicio <= agora() <= fim)
@@ -722,7 +711,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             return redirect(url_for('login'))
         try:
             db.execute('BEGIN IMMEDIATE')
-            prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+            prova=prova_autorizada(db,aluno,aplicacao_id)
             inicio,fim = data_local(prova['inicio_em']),data_local(prova['fim_em'])
             if (not prova['iniciada_em'] and inicio and fim and inicio<=agora()<=fim
                     and str(prova['status_aluno']).strip().lower() not in ('ausente','faltou')):
@@ -746,7 +735,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             return jsonify(erro='Sessão expirada.'),401
         try:
             db.execute('BEGIN IMMEDIATE')
-            prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+            prova=prova_autorizada(db,aluno,aplicacao_id)
             if not prova['iniciada_em'] or prova['enviada_em']:
                 return jsonify(erro='A avaliação não está em andamento.'),409
             if datetime.now(timezone.utc)>=prazo(prova):
@@ -790,7 +779,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
             return redirect(url_for('login'))
         try:
             db.execute('BEGIN IMMEDIATE')
-            prova=prova_autorizada(db,aluno['id'],aplicacao_id)
+            prova=prova_autorizada(db,aluno,aplicacao_id)
             if prova['iniciada_em'] and not prova['enviada_em']:
                 finalizar(db,prova,aluno['id'])
             else:

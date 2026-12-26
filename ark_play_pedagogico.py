@@ -17,6 +17,7 @@ from pathlib import Path
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
 from portal_aluno import preparar_enunciado_html_aluno
+from portal_ano_letivo import contexto_ano
 
 GESTORES = {'Administrador Geral', 'Administrador da Instituição', 'Secretaria'}
 EQUIPE = GESTORES | {'Coordenador', 'Professor', 'Professor Autônomo'}
@@ -56,8 +57,9 @@ def consultar_resumo_ark_play(caminho_db, aluno):
     try:
         with sqlite3.connect(caminho.as_uri()+'?mode=ro',uri=True) as db:
             db.row_factory=sqlite3.Row
-            acertos = db.execute('SELECT COUNT(*) FROM respostas WHERE aluno_id=? AND acertou=1',
-                                  (aluno['id'],)).fetchone()[0]
+            acertos = db.execute('''SELECT COUNT(*) FROM respostas r JOIN missoes m ON m.id=r.missao_id
+                                  WHERE r.aluno_id=? AND m.turma_id=? AND m.escola_id=? AND r.acertou=1''',
+                                  (aluno['id'],aluno['turma_id'],aluno['escola_id'])).fetchone()[0]
             resumo['pontos']=10*acertos
             resumo['nivel']=1+resumo['pontos']//100
             rows=db.execute('''SELECT m.*,
@@ -179,7 +181,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             (aluno_id, token)).fetchone()
         if not row:
             abort(403)
-        return dict(row)
+        return contexto_ano(db,dict(row),session.get('aluno_ano_letivo_id'))
 
     def staff(db):
         uid = session.get('usuario_id')
@@ -266,9 +268,10 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             pass
         return []
 
-    def pontos_aluno(gam, aluno_id):
-        acertos=gam.execute('SELECT COUNT(*) FROM respostas WHERE aluno_id=? AND acertou=1',
-                           (aluno_id,)).fetchone()[0]
+    def pontos_aluno(gam, aluno_id, turma_id=None):
+        acertos=gam.execute('''SELECT COUNT(*) FROM respostas r JOIN missoes m ON m.id=r.missao_id
+                           WHERE r.aluno_id=? AND m.turma_id=? AND r.acertou=1''',
+                           (aluno_id,turma_id)).fetchone()[0]
         return 10*int(acertos)
 
     def premiar(gam, aluno_id, escola_id):
@@ -408,8 +411,9 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 m['fim_br']=data_hora_br(m['fim_em'])
             ganhos={r['codigo'] for r in gam.execute('SELECT codigo FROM conquistas WHERE aluno_id=? AND escola_id=?',
                                                      (aluno['id'],aluno['escola_id']))}
+            # Medalhas são históricas; pontos, tarefas e missões são da turma/ano selecionado.
             # Distintivos antigos de revisão permanecem no histórico, mas não são ofertados de novo.
-            pts=pontos_aluno(gam,aluno['id'])
+            pts=pontos_aluno(gam,aluno['id'],aluno['turma_id'])
             return render_template('ark_play/estudante.html',aluno=aluno,csrf=csrf(),missoes=missoes,
                                    contagens=counts,pts=pts,nivel=pts//100+1,
                                    conquistas=CONQUISTAS,ganhos=ganhos)
@@ -437,7 +441,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                     feedback={'acertou':bool(resp['acertou']), 'correta':('Associações apresentadas na explicação' if quest['tipo_questao']=='associacao' else gabarito(quest)),
                               'explicacao':(item['explicacao'] if item else '') or 'Revise o conceito e pratique outra questão sobre este assunto.',
                               'habilidade':quest['habilidade'] or quest['assunto'] or ''}
-            pontuacao=pontos_aluno(gam,aluno['id'])
+            pontuacao=pontos_aluno(gam,aluno['id'],aluno['turma_id'])
             medalhas=[dict(codigo=r['codigo'],nome=next((a[1] for a in CONQUISTAS if a[0]==r['codigo']),r['codigo']))
                       for r in gam.execute('SELECT codigo FROM conquistas WHERE aluno_id=? AND escola_id=?',
                                            (aluno['id'],aluno['escola_id']))]

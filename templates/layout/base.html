@@ -570,24 +570,7 @@
             {% if permissao_modulo('Diário de Classe') %}
             <a href="{{ url_for('diario_beta.index') }}" class="{% if request.path.startswith('/diario-experimental') %}ativo-menu{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 3 5v15c4-2 7-1 9 1 2-2 5-3 9-1V5c-4-2-7-1-9 1v15"/></svg><span>Diário de Classe</span></a>
             {% endif %}
-            <!-- ARK PLAY / Jogos -->
-
-            <a
-                href="{{ url_for('jogos') }}"
-                class="{% if request.path.startswith('/jogos') %}ativo-menu{% endif %}"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path d="M6 8H18A4 4 0 0 1 22 12V16A3 3 0 0 1 17 18L15 16H9L7 18A3 3 0 0 1 2 16V12A4 4 0 0 1 6 8Z"></path>
-                    <path d="M7 12H11"></path>
-                    <path d="M9 10V14"></path>
-                    <circle cx="16" cy="11" r="1"></circle>
-                    <circle cx="18" cy="14" r="1"></circle>
-                </svg>
-
-                <span>Jogos ao vivo</span>
-            </a>
-
-
+            <!-- V30: Jogos ao vivo desativados. Missões permanecem. -->
             {% if session.get('usuario_cargo') in ('Administrador Geral','Administrador da Instituição','Secretaria','Coordenador','Professor','Professor Autônomo') %}
             <a href="{{ url_for('ark_play_professor') }}" class="{% if request.path.startswith('/ark-play/pedagogico') %}ativo-menu{% endif %}">
               <svg viewBox="0 0 24 24"><path d="M4 18V6 M4 18H20 M8 15V11 M12 15V8 M16 15V5 M18 7L20 5"/></svg><span>Missões de aprendizagem</span>
