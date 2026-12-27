@@ -80,3 +80,4 @@
 .dc-root .dc-eval-fields{padding:12px 22px 0!important}
 .dc-root .dc-eval-head p{max-width:670px}
 @media(max-width:650px){.dc-root .dc-eval-fields{padding:12px!important}.dc-root .dc-eval-choices{padding:0 12px!important}.dc-v41-eval-stepbar{margin:13px 12px}}
+.dc-root label[hidden]{display:none!important}.dc-v41-rule-group{border-bottom:1px solid #e2e8f0;padding:14px 0}.dc-v41-rule-group summary,.dc-settings>summary{cursor:pointer}.dc-settings>form{margin-top:18px}.dc-eval-fields fieldset{border:0;padding:0}.dc-eval-fields fieldset label{display:inline-flex;align-items:center;gap:4px;margin-right:8px}

@@ -32,8 +32,8 @@
 <div class="dc-safety">{{ icone('shield') }} Calendário e registros experimentais. O módulo não altera o calendário oficial da instituição.</div>
 {% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Configurações salvas. As próximas agendas do Diário seguirão as datas definidas.</div>{% endif %}
 <form class="dc-filter dc-config-filter" id="dc-filter" method="get">
- <label><span>Escola</span><select name="escola" data-cascade><option value="">Selecione a escola</option>{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
- <label><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
+ <label {% if pessoa.cargo != "Administrador Geral" and escolas|length==1 %}hidden{% endif %}><span>Escola</span><select name="escola" data-cascade><option value="">Selecione a escola</option>{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
+ <label {% if pessoa.cargo != "Administrador Geral" and anos|length==1 %}hidden{% endif %}><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
  <button class="dc-btn dc-btn-primary" type="submit">{{ icone('search') }} Consultar</button>
 </form>
 {% if e and a %}

@@ -33,7 +33,7 @@
 {% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Alterações salvas no diário experimental.</div>{% endif %}
 <form method="get" class="dc-filter" id="dc-filter">
  {% for campo,rotulo,lista,valor in [('escola','Escola',escolas,e),('ano','Ano letivo',anos,a),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}
- <label><span>{{ rotulo }}</span><select name="{{ campo }}" data-cascade {% if not lista %}disabled{% endif %}><option value="">{{ 'Selecione a escola' if campo=='escola' else 'Selecione o ano' if campo=='ano' else 'Selecione a turma' if campo=='turma' else 'Selecione a disciplina' }}</option>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}</select></label>
+ <label {% if pessoa.cargo != "Administrador Geral" and lista|length==1 %}hidden{% endif %}><span>{{ rotulo }}</span><select name="{{ campo }}" data-cascade {% if not lista %}disabled{% endif %}><option value="">{{ 'Selecione a escola' if campo=='escola' else 'Selecione o ano' if campo=='ano' else 'Selecione a turma' if campo=='turma' else 'Selecione a disciplina' }}</option>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}</select></label>
  {% endfor %}
  <input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="bimestre" value="{{ bimestre_selecionado }}"><button class="dc-btn dc-btn-primary" type="submit">{{ icone('search') }} Consultar</button>
 </form>
@@ -123,6 +123,8 @@
   </div>
   <div class="dc-content-list-foot"><span>{{ aulas_periodo|length }} aulas nesta janela · registros separados por período.</span><span>Sem botão de salvar: os textos são gravados automaticamente.</span></div>
 </section>
+{% elif tipo=='notas' and regra.quantidade==0 %}
+<div class="dc-editor"><h2>Sem nota</h2><p>Esta disciplina não exige lançamento de notas neste bimestre. Frequência e conteúdos continuam disponíveis.</p></div>
 {% elif tipo=='notas' %}
 <div class="dc-editor dc-full">
  <div class="dc-editor-head"><div><div class="dc-overline">AVALIAÇÃO DO {{ bimestre_selecionado }}º BIMESTRE</div><h2>Notas e médias do bimestre</h2></div><div class="dc-deadline-box">{% if prazo_atual %}<span class="dc-deadline {% if prazo_encerrado %}expired{% endif %}">{{ 'Prazo encerrado' if prazo_encerrado else 'Prazo até' }} {{ prazo_atual[8:10] }}/{{ prazo_atual[5:7] }}/{{ prazo_atual[0:4] }}</span>{% endif %}</div></div>

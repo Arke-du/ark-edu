@@ -595,6 +595,7 @@
                   <svg viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg><span>Notas</span></a>
                 <a href="{{ url_for('diario_beta.index',tipo='conteudo',**diario_query) }}" class="{% if diario_ativo and diario_tipo=='conteudo' and request.endpoint=='diario_beta.index' %}ativo-menu{% endif %}">
                   <svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>Conteúdos</span></a>
+                <a href="{{ url_for('diario_beta.relatorios') }}" class="{% if request.endpoint=='diario_beta.relatorios' %}ativo-menu{% endif %}"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Relatórios</span></a>
                 {% if session.get('usuario_cargo') in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}
                 <a href="{{ url_for('diario_beta.configuracoes',escola=request.args.get('escola'),ano=request.args.get('ano')) }}" class="{% if request.endpoint in ['diario_beta.configuracoes','diario_beta.avaliacoes'] %}ativo-menu{% endif %}">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.3.9a7 7 0 0 0-1.8-1l-.4-2.5h-4l-.4 2.5a7 7 0 0 0-1.8 1L5.9 6l-2 3.4L6 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.3-.9a7 7 0 0 0 1.8 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.8-1l2.3.9 2-3.4L18.9 13a7 7 0 0 0 .1-1Z"/></svg><span>Configurações</span></a>
