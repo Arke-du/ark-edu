@@ -189,3 +189,20 @@
 
 /* V29: Filtros multi-instituição, conquistas e estado de missões */
 .apx-prof-filters:has(#apx-mf-school){grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.apx-summary:has([data-missao-filtro="agendada"]){grid-template-columns:repeat(4,minmax(0,1fr))}.apx-achieve-summary{padding:16px 18px;border:1px solid #d6e8ee;border-radius:14px;background:#f5fbfc;margin-bottom:16px}.apx-achieve-summary .apx-progress{margin-top:10px}.apx-award{display:flex;align-items:flex-start;gap:12px}.apx-award-mark svg{width:27px;height:27px}.apx-award.is-earned{border:1px solid #9ddcde;background:#f0fcfb}.apx-award.is-locked{opacity:.72;filter:none}.apx-award-state{display:block;color:#638095;font-size:12px;margin-top:7px}.apx-award.is-earned .apx-award-status{color:#087e78;font-weight:700}@media(max-width:900px){.apx-summary:has([data-missao-filtro="agendada"]){grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.apx-summary:has([data-missao-filtro="agendada"]){gap:8px}.apx-summary:has([data-missao-filtro="agendada"]) .apx-stat{padding:12px}}
+
+/* V38: ações pedagógicas e confirmação segura */
+.apx-prof-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.apx-prof-actions .apx-btn{flex:1;min-width:90px}
+.apx-btn-danger{color:#a52232!important;border:1px solid #ecc2c8!important;background:#fff5f6!important}
+.apx-btn-danger:hover{background:#ffe6e9!important}
+.apx-modal-exclusao{border:1px solid #d6e6ed;border-radius:18px;box-shadow:0 24px 90px rgba(0,20,55,.26);max-width:480px;width:calc(100% - 32px);padding:25px;color:#163b56}
+.apx-modal-exclusao::backdrop{background:rgba(8,24,45,.63);backdrop-filter:blur(3px)}
+.apx-modal-exclusao h2{color:#11365a;font-size:23px;margin-top:0}
+.apx-modal-exclusao .apx-actions{margin-top:18px}
+.apx-modal-exclusao .apx-btn-danger:disabled{opacity:.5;cursor:not-allowed}
+.apx-edit-questions{max-height:460px;overflow:auto;display:grid;gap:10px}
+.apx-edit-qrow{padding:12px;border:1px solid #d6e6ed;border-radius:11px;display:grid;gap:7px}
+.apx-edit-qrow:has(input[type=checkbox]:checked){background:#effafa;border-color:#0797a5}
+.apx-edit-qrow label{display:flex;gap:8px;align-items:center}
+.apx-edit-qrow details{margin-left:18px}
+.apx-edit-qrow img{max-width:100%;max-height:320px;object-fit:contain}

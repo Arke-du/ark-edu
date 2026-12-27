@@ -1,0 +1,69 @@
+{% extends 'layout/base.html' %}
+{% block titulo %}Editar missão | ARK PLAY{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=38">{% endblock %}
+{% block conteudo %}
+<main class="apx apx-v26 apx-v28">
+ <div class="apx-header">
+  <div><a class="apx-back" href="{{ url_for('ark_play_professor') }}">← Missões</a><h1>Editar missão</h1><p class="muted">Atualize as informações da missão sem perder o histórico dos estudantes.</p></div>
+ </div>
+ <div class="apx-card apx-note" style="margin-bottom:18px">
+ <strong>{{ turma['nome'] }} · {{ comp['nome'] }} · {{ modo_nome }}</strong>
+ {% if total_respostas %}<p>Esta missão possui {{ total_respostas }} resposta(s). O formato, a turma e as questões não podem ser alterados, para preservar as respostas e os resultados anteriores.</p>
+ {% else %}<p>Como ainda não há respostas, você poderá alterar as questões da missão.</p>{% endif %}
+ </div>
+ <form method="post" action="{{ url_for('ark_play_editar',missao_id=missao['id']) }}" class="apx-list" id="apx-editar-missao">
+ <input type="hidden" name="portal_csrf" value="{{ csrf }}">
+ <section class="apx-card apx-setup-section">
+  <div class="apx-section-title"><span class="apx-step">1</span><div><h2>Informações da missão</h2><p class="muted">Título e orientações apresentados ao estudante.</p></div></div>
+  <div class="apx-formgrid apx-task-meta">
+   <label class="apx-field">Nome da missão<input name="titulo" required minlength="4" maxlength="130" value="{{ missao['titulo'] }}"></label>
+   <label class="apx-field">Orientação ao estudante<textarea name="instrucao" maxlength="700" rows="3">{{ missao['instrucao'] or '' }}</textarea></label>
+  </div>
+ </section>
+ <section class="apx-card apx-setup-section">
+  <div class="apx-section-title"><span class="apx-step">2</span><div><h2>Período disponível</h2><p class="muted">Datas no formato brasileiro · horário de Brasília.</p></div></div>
+  <div class="apx-deadline-grid">
+   <div class="apx-period-card"><strong>Abertura</strong><div class="apx-period-fields">
+    <label class="apx-field">Data<input name="abertura_data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" value="{{ inicio_data }}"></label>
+    <label class="apx-field">Horário<input name="abertura_hora" maxlength="5" pattern="[0-9]{2}:[0-9]{2}" value="{{ inicio_hora }}"></label>
+   </div></div>
+   <div class="apx-period-card"><strong>Encerramento</strong><div class="apx-period-fields">
+    <label class="apx-field">Data<input name="encerramento_data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" value="{{ fim_data }}"></label>
+    <label class="apx-field">Horário<input name="encerramento_hora" maxlength="5" pattern="[0-9]{2}:[0-9]{2}" value="{{ fim_hora }}"></label>
+   </div></div>
+  </div>
+  <p class="muted">Para uma missão sem prazo, deixe ambas as datas vazias. Se já houver respostas, não é permitido estabelecer um encerramento anterior ao momento atual.</p>
+ </section>
+ <section class="apx-card apx-setup-section">
+  <div class="apx-section-title"><span class="apx-step">3</span><div><h2>Questões</h2><p class="muted">{% if total_respostas %}Veja as questões que já fazem parte da missão. Elas estão protegidas contra alterações.{% else %}Selecione entre 1 e 12 questões compatíveis com o formato original da missão.{% endif %}</p></div></div>
+  {% if total_respostas %}
+   <div class="apx-list">{% for qid in selecionadas %}<div class="apx-note">Questão {{ loop.index }} · referência {{ qid }}</div>{% endfor %}</div>
+  {% else %}
+   <label class="apx-field" style="margin:12px 0">Buscar questões<input id="apx-edit-buscar" type="search" placeholder="Pesquise pelo enunciado"></label>
+   <p class="muted"><span id="apx-edit-selecionadas">{{ selecionadas|length }}</span> selecionadas · máximo 12</p>
+   <div class="apx-edit-questions">
+    {% for q in banco %}
+     <article class="apx-edit-qrow" data-busca="{{ q.titulo|lower|e }}">
+      <label><input type="checkbox" name="questoes" value="{{ q.id }}" {% if q.selecionada %}checked{% endif %} {% if not q.compativel %}disabled{% endif %}><strong>{{ q.titulo|truncate(150) }}</strong></label>
+      {% if not q.compativel %}<small class="muted">Incompatível com o tipo de jogo</small>{% endif %}
+      <details><summary>Visualizar questão inteira</summary><div class="apx-question-full">{{ q.html|safe }}
+       {% if q.imagem %}<img loading="lazy" src="{{ q.imagem|imagem_data_uri }}" alt="Imagem da questão">{% endif %}
+       {% for alt in q.opcoes %}<p><b>{{ alt.letra }}.</b> {{ alt.html|safe }}{% if alt.imagem %}<img loading="lazy" src="{{ alt.imagem|imagem_data_uri }}" alt="Alternativa {{ alt.letra }}">{% endif %}</p>{% endfor %}
+      <p><b>Gabarito:</b> {{ q.gabarito }}</p></div></details>
+      <label class="apx-field">Explicação ao aluno<textarea name="explicacao_{{ q.id }}" maxlength="1200" rows="2" placeholder="Explicação pedagógica (opcional)">{{ q.explicacao }}</textarea></label>
+     </article>
+    {% endfor %}
+   </div>
+  {% endif %}
+ </section>
+ <div class="apx-sticky apx-actions"><a href="{{ url_for('ark_play_professor') }}" class="apx-btn">Cancelar</a><button class="apx-btn primary" type="submit">Salvar alterações</button></div>
+ </form>
+</main>
+<script>
+(()=>{const list=document.querySelectorAll('#apx-editar-missao input[name=questoes]');const count=document.getElementById('apx-edit-selecionadas');
+const sync=()=>{let n=0;list.forEach(x=>{if(x.checked)n++});if(count)count.textContent=n;list.forEach(x=>{if(!x.checked&&!x.disabled)x.disabled=n>=12})};
+list.forEach(x=>x.addEventListener('change',sync));sync();
+const search=document.getElementById('apx-edit-buscar');if(search)search.addEventListener('input',()=>{
+const v=search.value.toLocaleLowerCase('pt-BR').trim();document.querySelectorAll('.apx-edit-qrow').forEach(r=>r.hidden=!r.dataset.busca.includes(v))})})();
+</script>
+{% endblock %}
