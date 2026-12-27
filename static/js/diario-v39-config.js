@@ -1,8 +1,9 @@
 /* ArkEdus V39 — calendário experimental por escola e ano letivo. */
-(function () {
+window.ArkDiarioConfigInit = function () {
  'use strict';
  const form=document.getElementById('dc-calendar-settings');
- if(!form)return;
+ if(!form || form.dataset.dcInitialized==='yes')return;
+ form.dataset.dcInitialized='yes';
  const hidden=document.getElementById('dc-exceptions-json');
  const list=document.getElementById('dc-exceptions-list');
  const grid=document.getElementById('dc-calendar-grid');
@@ -87,4 +88,6 @@
   if(!form.querySelector('input[name="dias_semana"]:checked')){ev.preventDefault();alert('Selecione pelo menos um dia da semana com aula.');}
  });
  render();
-})();
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", window.ArkDiarioConfigInit);
+else window.ArkDiarioConfigInit();

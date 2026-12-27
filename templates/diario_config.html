@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Configurações do Diário | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v39.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v41.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root dc-config-v39">
@@ -31,9 +31,9 @@
 </header>
 <div class="dc-safety">{{ icone('shield') }} Calendário e registros experimentais. O módulo não altera o calendário oficial da instituição.</div>
 {% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Configurações salvas. As próximas agendas do Diário seguirão as datas definidas.</div>{% endif %}
-<form class="dc-filter dc-config-filter" method="get">
- <label><span>Escola</span><select name="escola" onchange="this.form.querySelector('[name=ano]').disabled=true;this.form.submit()">{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
- <label><span>Ano letivo</span><select name="ano" onchange="this.form.submit()">{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
+<form class="dc-filter dc-config-filter" id="dc-filter" method="get">
+ <label><span>Escola</span><select name="escola" data-cascade><option value="">Selecione a escola</option>{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
+ <label><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
  <button class="dc-btn dc-btn-primary" type="submit">{{ icone('search') }} Consultar</button>
 </form>
 {% if e and a %}
@@ -41,16 +41,14 @@
  <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
  <input type="hidden" name="excecoes_json" id="dc-exceptions-json" value="{{ excecoes|tojson|forceescape }}">
  <section class="dc-panel-v39">
-  <header class="dc-panel-heading"><div><h2>{{ icone('calendar') }} Bimestres e prazos</h2><p>Datas de cada bimestre e prazos independentes para frequência, conteúdos e notas.</p></div></header>
+  <header class="dc-panel-heading"><div><h2>{{ icone('calendar') }} Bimestres e prazos</h2><p>Início, término e um prazo único de lançamento para frequência, notas e conteúdos.</p></div></header>
   <div class="dc-periods-v39">
   {% for n in range(1,5) %}
    <article class="dc-period-v39"><h3><span>{{ '%02d'|format(n) }}</span> {{ n }}º Bimestre</h3>
     <div class="dc-period-fields">
      <label><span>Início</span><input type="date" name="inicio_{{ n }}" value="{{ periodos[n].inicio }}"></label>
      <label><span>Término</span><input type="date" name="fim_{{ n }}" value="{{ periodos[n].fim }}"></label>
-     <label><span>Prazo para notas</span><input type="date" name="prazo_notas_{{ n }}" value="{{ periodos[n].prazo_notas }}"></label>
-     <label><span>Prazo para conteúdos</span><input type="date" name="prazo_conteudo_{{ n }}" value="{{ periodos[n].prazo_conteudo }}"></label>
-     <label><span>Prazo para frequência</span><input type="date" name="prazo_frequencia_{{ n }}" value="{{ periodos[n].prazo_frequencia }}"></label>
+     <label class="dc-common-deadline"><span>Prazo único de lançamento</span><input type="date" name="prazo_geral_{{ n }}" value="{{ periodos[n].prazo_geral }}" title="Vale para notas, conteúdos e frequência"></label>
     </div>
    </article>
   {% endfor %}
@@ -101,5 +99,5 @@
 </form>
 {% else %}<div class="dc-editor dc-empty">Selecione uma escola com ano letivo cadastrado.</div>{% endif %}
 </section>
-<script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v41.js') }}" defer></script>
 {% endblock %}
