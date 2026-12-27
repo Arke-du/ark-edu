@@ -21662,23 +21662,33 @@ def excluir_ano_letivo(ano_letivo_id):
         if ano is None:
             banco.rollback()
             return redirect('/acesso_negado')
-        from ano_letivo_exclusao_segura import apagar_ano_seguro
-        resultado = apagar_ano_seguro(cursor, ano_letivo_id, session.get('usuario_id'))
+        from ano_letivo_exclusao_segura import (apagar_ano_seguro,
+            analisar_ano_para_exclusao, reverter_ano_com_progressao)
+        avaliacao=analisar_ano_para_exclusao(cursor, ano_letivo_id)
+        if avaliacao['pode_excluir']:
+            resultado=apagar_ano_seguro(cursor, ano_letivo_id, session.get('usuario_id'))
+        else:
+            # Reversão SOMENTE de matrículas geradas pelo próprio planejador.
+            # Não remove dados acadêmicos independentes, turmas de outras escolas,
+            # nem o histórico das matrículas do ano anterior.
+            resultado=reverter_ano_com_progressao(cursor, ano_letivo_id, session.get('usuario_id'))
         banco.commit()
-        if (session.get('ano_letivo_id') == ano_letivo_id or
-                session.get('ano_letivo_selecionado_id') == ano_letivo_id or
-                str(session.get('ano_letivo')) == str(resultado['ano'])):
-            session.pop('ano_letivo_id', None)
-            session.pop('ano_letivo_selecionado_id', None)
-            session.pop('ano_letivo_visualizado', None)
-            if resultado['restaurado']:
-                session['ano_letivo'] = resultado['restaurado']
-            else:
-                session.pop('ano_letivo', None)
-        mensagem = (f'Ano {resultado["ano"]} excluído com segurança, junto das turmas sem dados. '
-                    'O histórico acadêmico foi preservado.')
+        # No mesmo acesso, a sessão passa a consultar o período anterior.
+        for chave in ('ano_letivo_id','ano_letivo_selecionado_id','ano_letivo_visualizado'):
+            session.pop(chave,None)
         if resultado['restaurado']:
-            mensagem += f' O ano {resultado["restaurado"]} foi reativado.'
+            session['ano_letivo'] = int(resultado['restaurado'])
+        else:
+            session.pop('ano_letivo',None)
+        if resultado.get('matriculas_revertidas'):
+            mensagem=(f'Ano {resultado["ano"]} excluído após reversão de '
+                      f'{resultado["matriculas_revertidas"]} matrículas criadas automaticamente. '
+                      'Cadastros de estudantes e registros anteriores preservados.')
+        else:
+            mensagem=(f'Ano {resultado["ano"]} excluído com segurança. '
+                      'O histórico acadêmico anterior foi preservado.')
+        if resultado['restaurado']:
+            mensagem += f' O ano {resultado["restaurado"]} voltou a ser o período ativo.'
         flash(mensagem, 'success')
     except ValueError as erro:
         banco.rollback()

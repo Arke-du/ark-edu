@@ -135,3 +135,112 @@ def apagar_ano_seguro(cursor, ano_id, usuario_id=None, ano_atual=None):
                                   f'vínculos de professores removidos: {info["detalhes"]["vinculos_professores"]}; '
                                   f'ano restaurado: {restaurado or "nenhum"}.'))
     return {'ano': ano_numero,'escola_id': escola_id,'restaurado':restaurado,'detalhes':info['detalhes']}
+
+
+# V36 — reversão restrita à progressão produzida automaticamente pelo sistema.
+def analisar_reversao_progressao(cursor, ano_id):
+    """Verifica evidências de progressão, bloqueando qualquer lançamento acadêmico externo.
+
+    A inclusão em aluno_matriculas não basta: a linha deve carregar o marcador
+    preciso criado por aplicar_progressao(), e deve existir matrícula de origem.
+    """
+    info = analisar_ano_para_exclusao(cursor, ano_id)
+    ano, escola_id = info['ano'], info['escola_id']
+    if not int(ano['ativo'] or 0) or int(ano['encerrado'] or 0):
+        raise ValueError('A reversão só pode ser feita sobre o ano ativo da escola.')
+    anterior = cursor.execute('''SELECT * FROM anos_letivos WHERE escola_id=? AND ano<?
+         ORDER BY ano DESC LIMIT 1''', (escola_id, info['ano_numero'])).fetchone()
+    if anterior is None:
+        raise ValueError('Não existe ano letivo anterior a restaurar.')
+    # Exige progressão efetivamente processada; não permite reverter um ano comum.
+    tabelas = set(_tabelas(cursor))
+    if not {'ano_progressao_turmas','ano_progressao_alunos','aluno_matriculas'} <= tabelas:
+        raise ValueError('Histórico da progressão indisponível. Reversão bloqueada.')
+    planos = cursor.execute('SELECT COUNT(*) FROM ano_progressao_turmas WHERE ano_destino_id=?', (ano_id,)).fetchone()[0]
+    if not planos:
+        raise ValueError('O ano não possui plano de progressão verificado.')
+    total = cursor.execute('''SELECT COUNT(*) FROM aluno_matriculas WHERE ano_letivo_id=?''',(ano_id,)).fetchone()[0]
+    if not total:
+        raise ValueError('Não foram encontradas matrículas geradas pela progressão. Use a exclusão normal.')
+    prefixo = f'Progressão {info["ano_numero"]} (turma origem '
+    linhas = cursor.execute('''SELECT am.id,am.aluno_id,am.turma_id,am.situacao,
+            am.observacao,am.data_encerramento,a.escola_id AS estudante_escola,
+            a.ano_letivo_id AS estudante_ano,a.turma_id AS estudante_turma,
+            ant.id AS origem_matricula_id,ant.turma_id AS origem_turma,
+            t.escola_id AS turma_escola,t.ano_letivo_id AS turma_ano
+        FROM aluno_matriculas am
+        JOIN alunos a ON a.id=am.aluno_id
+        JOIN turmas t ON t.id=am.turma_id
+        LEFT JOIN aluno_matriculas ant ON ant.aluno_id=am.aluno_id AND ant.ano_letivo_id=?
+        WHERE am.ano_letivo_id=?''',(anterior['id'],ano_id)).fetchall()
+    if len(linhas)!=total:
+        raise ValueError('Matrícula sem identificação do estudante. Reversão bloqueada.')
+    for a in linhas:
+        # Não eliminar matrícula criada/editada manualmente após a abertura.
+        if (not (a['observacao'] or '').startswith(prefixo) or
+                a['situacao']!='Cursando' or a['data_encerramento'] is not None or
+                int(a['estudante_escola']) != int(escola_id) or
+                int(a['turma_escola']) != int(escola_id) or
+                int(a['turma_ano']) != int(ano_id) or
+                a['estudante_ano'] != ano_id or a['estudante_turma'] != a['turma_id'] or
+                a['origem_matricula_id'] is None or a['origem_turma'] is None):
+            raise ValueError('Há matrícula alterada ou não originada pela progressão. Nenhum dado será excluído.')
+    # Rejeitar outras referências mesmo quando são tabelas novas no banco.
+    # As três referências permitidas são exatamente as que serão restauradas/removidas.
+    permitidos = {'aluno_matriculas.ano_letivo_id', 'aluno_matriculas.turma_id',
+                  'alunos.ano_letivo_id', 'alunos.turma_id'}
+    extras={k:v for k,v in info['bloqueios'].items() if k not in permitidos}
+    if extras:
+        raise ValueError('Há registros de aulas, avaliações ou outros vínculos que impedem a reversão: '+
+                         ', '.join(sorted(extras)) + '.')
+    # Outras tabelas podem apontar diretamente para a chave da matrícula, não da turma.
+    matriculas_ids=[int(r['id']) for r in linhas]
+    for tabela in tabelas:
+        if tabela in ('aluno_matriculas', 'ano_letivo_auditoria'):continue
+        colunas=_colunas(cursor,tabela)
+        for fk in cursor.execute(f'PRAGMA foreign_key_list({_q(tabela)})').fetchall():
+            if fk[2]=='aluno_matriculas' and fk[3] in colunas:
+                marcadores=','.join('?' for _ in matriculas_ids)
+                achados=cursor.execute(f'SELECT COUNT(*) FROM {_q(tabela)} WHERE {_q(fk[3])} IN ({marcadores})',
+                                      matriculas_ids).fetchone()[0]
+                if achados:
+                    raise ValueError(f'Há {achados} registro(s) dependentes das matrículas em {tabela}. Reversão bloqueada.')
+    return {'ano':ano, 'anterior':dict(anterior), 'info':info, 'matriculas':linhas}
+
+
+def reverter_ano_com_progressao(cursor, ano_id, usuario_id=None):
+    """Executar dentro de BEGIN IMMEDIATE. Em caso de erro, rollback pelo chamador."""
+    dados=analisar_reversao_progressao(cursor, ano_id)
+    ano=dados['ano']; anterior=dados['anterior']; escola_id=dados['info']['escola_id']
+    # Primeiro restaura os ponteiros de alunos; nunca remove os cadastros de estudantes.
+    for am in dados['matriculas']:
+        cursor.execute('''UPDATE alunos SET ano_letivo_id=?,turma_id=?
+            WHERE id=? AND escola_id=? AND ano_letivo_id=? AND turma_id=?''',
+            (anterior['id'],am['origem_turma'],am['aluno_id'],escola_id,ano_id,am['turma_id']))
+        if cursor.rowcount!=1:
+            raise ValueError('Aluno modificado durante a reversão. Operação cancelada.')
+        cursor.execute('DELETE FROM aluno_matriculas WHERE id=? AND ano_letivo_id=?',
+                       (am['id'],ano_id))
+        if cursor.rowcount!=1:
+            raise ValueError('Matrícula modificada durante a reversão. Operação cancelada.')
+    # Após retirar as matrículas geradas, o validador original precisa confirmar
+    # que nenhum vínculo acadêmico desconhecido sobreviveu.
+    restante=analisar_ano_para_exclusao(cursor,ano_id)
+    if restante['bloqueios']:
+        raise ValueError('A reversão foi cancelada por registros restantes: '+
+                         ', '.join(sorted(restante['bloqueios'])) + '.')
+    resultado=apagar_ano_seguro(cursor,ano_id,usuario_id=usuario_id)
+    if resultado['restaurado']!=int(anterior['ano']):
+        # Mesmo se houver ano mais antigo ativo, a solicitação é voltar ao ANTERIOR.
+        cursor.execute('UPDATE anos_letivos SET ativo=0 WHERE escola_id=? AND id<>?',(escola_id,anterior['id']))
+        cursor.execute('UPDATE anos_letivos SET ativo=1,encerrado=0 WHERE id=?',(anterior['id'],))
+        cursor.execute('UPDATE escolas SET ano_letivo=? WHERE id=?',(str(anterior['ano']),escola_id))
+        resultado['restaurado']=int(anterior['ano'])
+    cursor.execute('''INSERT INTO ano_letivo_auditoria
+        (escola_id,ano_letivo_id,usuario_id,acao,detalhes)
+        VALUES (?,NULL,?,'REVERTER_PROGRESSAO_ANO',?)''',
+        (escola_id,usuario_id, f'Excluído ano {ano["ano"]} ({ano_id}); restaurado {anterior["ano"]} ({anterior["id"]}); '
+         f'{len(dados["matriculas"])} matrículas de progressão removidas; cadastros e histórico anterior preservados.'))
+    resultado['matriculas_revertidas']=len(dados['matriculas'])
+    resultado['ano_anterior_id']=anterior['id']
+    return resultado

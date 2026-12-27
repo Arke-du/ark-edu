@@ -518,7 +518,7 @@
 .ark-excluir-icone {display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:13px;
   background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);font-size:26px;font-weight:900;}
 .ark-excluir-sobre {display:block;font-size:10px;letter-spacing:.13em;font-weight:800;opacity:.87;}
-.ark-excluir-header h2 {font-size:21px;font-weight:900;color:white;margin:4px 0 0;}
+.ark-excluir-header h2, #arkExcluirTitulo {font-size:21px;font-weight:900;color:#fff !important;margin:4px 0 0;}
 .ark-excluir-fechar {margin-left:auto;align-self:flex-start;background:transparent;border:0;color:#fff;
   font-size:29px;line-height:1;cursor:pointer;min-width:35px;min-height:35px;}
 .ark-excluir-conteudo {padding:23px 24px 25px;}
@@ -987,7 +987,7 @@
                 <button type="button" class="ark-excluir-fechar" id="arkExcluirFechar" aria-label="Fechar">&times;</button>
             </div>
             <div class="ark-excluir-conteudo">
-                <p id="arkExcluirDescricao">Esta ação remove somente turmas sem registros escolares, mantendo o histórico acadêmico protegido.</p>
+                <p id="arkExcluirDescricao">Confirme a exclusão do ano. Caso possua matrículas geradas por progressão automática, o sistema só permitirá a reversão se não houver lançamentos escolares adicionais.</p>
                 <div class="ark-excluir-resumo">
                     <span>Instituição</span><strong id="arkExcluirInstituicao"></strong>
                     <span>Ano letivo</span><strong id="arkExcluirAno"></strong>
@@ -1063,20 +1063,22 @@
      document.getElementById('arkExcluirAlunos').textContent=btn.dataset.alunos||'0';
      document.getElementById('arkExcluirProvas').textContent=btn.dataset.provas||'0';
      const alunos=Number(btn.dataset.alunos||0), provas=Number(btn.dataset.provas||0);
-     podeExcluir=(alunos===0&&provas===0);
-     document.getElementById('arkExcluirTitulo').textContent=podeExcluir?'Excluir ano letivo':'Exclusão protegida';
+     // O servidor decidirá se é uma exclusão vazia ou uma reversão segura da progressão.
+     // Outras matrículas, notas, frequência e avaliações sempre bloqueiam a operação.
+     podeExcluir=(provas===0);
+     document.getElementById('arkExcluirTitulo').textContent='Excluir ano letivo';
      bloqueio.hidden=podeExcluir;
      alertaSegura.hidden=!podeExcluir;
      form.hidden=!podeExcluir;
-     descricao.textContent=podeExcluir
-       ?'A exclusão só é autorizada após verificar que não existem registros acadêmicos vinculados.'
-       :'Este ano contém registros escolares. O sistema não permite apagá-los por exclusão direta.';
+     confirmar.textContent=alunos>0?'Excluir e voltar ao ano anterior':'Confirmar exclusão';
+     descricao.textContent=alunos>0
+       ?`O ano possui ${alunos} alunos vinculados. A exclusão só ocorrerá se forem matrículas criadas exclusivamente pela progressão automática e não houver registros acadêmicos adicionais.`
+       :'O sistema verificará todas as dependências antes de excluir o ano sem registros.';
+     alertaSegura.textContent=alunos>0
+       ?'Atenção: as matrículas geradas pela progressão e as turmas desse ano serão removidas. Os cadastros dos alunos e as matrículas anteriores serão preservados. Faça backup antes de confirmar.'
+       :'Após confirmação, o ano anterior será restaurado quando disponível. Faça backup antes da exclusão.';
      if(!podeExcluir){
-       const motivos=[];
-       if(alunos) motivos.push(`${alunos} aluno(s) vinculado(s)`);
-       if(provas) motivos.push(`${provas} avaliação(ões) vinculada(s)`);
-       bloqueio.textContent='Exclusão bloqueada: '+motivos.join(' e ')+
-         '. Para desfazer uma abertura por engano, é necessária uma reversão controlada após backup, sem apagar o histórico dos estudantes.';
+       bloqueio.textContent=`Exclusão bloqueada: existem ${provas} avaliações vinculadas. A exclusão não pode apagar resultados escolares.`;
      }
      palavra.value=''; confirmar.disabled=true; modal.hidden=false;
      document.body.style.overflow='hidden'; if(podeExcluir) palavra.focus();
