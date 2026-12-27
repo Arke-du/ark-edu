@@ -1,0 +1,20 @@
+{% extends 'layout/base.html' %}
+{% block titulo %}Nova trilha | ARK PLAY{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=37"><link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-jornada.css') }}?v=37">{% endblock %}
+{% block conteudo %}
+<main class="apx jornada">
+  <div class="apx-header"><div><a class="jornada-back" href="{{ url_for('ark_jornada_professor') }}">← Todas as trilhas</a><div class="eyebrow">Passo 1 / 3</div><h1>Criar trilha</h1><p class="muted">Defina a turma e o percurso. Depois, adicione etapas e missões.</p></div></div>
+  <form class="apx-card jornada-form" method="post" action="{{ url_for('ark_jornada_criar',turma_id=tid) }}">
+   <input type="hidden" name="portal_csrf" value="{{ csrf }}">
+   <h2>Turma e disciplina</h2><div class="jornada-fields">
+    <label>Turma<select required name="turma_id" id="jornada-turma" data-select-turma data-destino="{{ url_for('ark_jornada_criar') }}"><option value="">Selecione a turma</option>{% for t in turmas %}<option value="{{ t.id }}" {{ 'selected' if tid==t.id else '' }}>{{ t.nome }} · {{ t.escola_nome }}</option>{% endfor %}</select></label>
+    <label>Disciplina<select required name="componente_id" {{ 'disabled' if not tid else '' }}><option value="">Selecione a disciplina</option>{% for c in comps %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></label>
+   </div><h2>Informações da jornada</h2><div class="jornada-fields">
+    <label>Nome da trilha<input name="titulo" maxlength="120" minlength="4" required placeholder="Ex.: Exploradores da Matemática"></label>
+    <label>Acertos mínimos para concluir cada etapa (%)<input name="minimo_percent" type="number" min="0" max="100" value="70" required></label>
+    <label class="jornada-wide">Objetivo pedagógico<textarea name="descricao" rows="3" maxlength="900" placeholder="O que os estudantes desenvolverão ao concluir a jornada?"></textarea></label>
+   </div>
+   <label class="jornada-toggle"><input type="checkbox" name="sequencial" value="1" checked><span><strong>Desbloqueio sequencial</strong><small>O aluno avança à próxima etapa ao concluir a anterior. Recomendado.</small></span></label>
+   <div class="jornada-actions"><button class="apx-btn primary" type="submit">Salvar e adicionar etapas</button><a class="apx-btn" href="{{ url_for('ark_jornada_professor') }}">Cancelar</a></div>
+  </form>
+</main><script src="{{ url_for('static',filename='js/ark-play-jornada.js') }}?v=37" defer></script>{% endblock %}

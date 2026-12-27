@@ -4,6 +4,7 @@ Visibilidade baseada no cargo real e no vínculo de escola/turma/componente do u
 Nenhum caminho deste módulo grava no banco escolar principal.
 """
 import ast
+import calendar
 import json
 import re
 import os
@@ -58,6 +59,11 @@ def beta():
         componente INTEGER NOT NULL, bimestre INTEGER NOT NULL,
         aluno INTEGER NOT NULL, avaliacao INTEGER NOT NULL, valor REAL NOT NULL,
         PRIMARY KEY(escola,ano,turma,componente,bimestre,aluno,avaliacao))''')
+    c.execute('''CREATE TABLE IF NOT EXISTS dias_letivos_excecoes (
+        escola INTEGER NOT NULL, ano INTEGER NOT NULL, data TEXT NOT NULL,
+        tipo TEXT NOT NULL CHECK(tipo IN ('sem_aula','reposicao')),
+        dia_referencia INTEGER,
+        PRIMARY KEY(escola, ano, data))''')
     cols = {r['name'] for r in c.execute('PRAGMA table_info(periodos)')}
     for col in ('prazo_notas', 'prazo_conteudo', 'prazo_frequencia'):
         if col not in cols:
@@ -173,7 +179,7 @@ def _contexto(pessoa):
 
 
 def _config(b, e, a):
-    defaults = {'nota_maxima': 10, 'permitir_justificada': True, 'restringir_datas': False}
+    defaults = {'nota_maxima': 10, 'permitir_justificada': True, 'restringir_datas': False, 'dias_semana': [1,2,3,4,5]}
     row = b.execute('SELECT dados FROM configuracoes WHERE escola=? AND ano=?', (e, a)).fetchone()
     if row:
         defaults.update(json.loads(row['dados']))
@@ -181,6 +187,31 @@ def _config(b, e, a):
     for r in b.execute('SELECT * FROM periodos WHERE escola=? AND ano=?', (e, a)):
         periodos[r['numero']] = {k: (r[k] or '') for k in ('inicio', 'fim', 'prazo_notas', 'prazo_conteudo', 'prazo_frequencia')}
     return defaults, periodos
+
+
+def _calendario(b, e, a, config):
+    """O calendário do Diário é isolado do calendário oficial da escola."""
+    dias = {int(n) for n in config.get('dias_semana', [1,2,3,4,5]) if str(n).isdigit() and 1 <= int(n) <= 7}
+    excecoes = {r['data']: {'tipo':r['tipo'], 'dia_referencia':r['dia_referencia']}
+                for r in b.execute('SELECT data,tipo,dia_referencia FROM dias_letivos_excecoes WHERE escola=? AND ano=?',(e,a))} if e and a else {}
+    return {'dias': dias, 'excecoes': excecoes}
+
+
+def _dia_referencia(dia, calendario):
+    """Retorna o dia-base da grade (1-7), ou None quando não há aula."""
+    ex = calendario['excecoes'].get(dia.isoformat())
+    if ex:
+        if ex['tipo'] == 'sem_aula':
+            return None
+        if ex['tipo'] == 'reposicao':
+            return ex['dia_referencia']
+    return dia.isoweekday() if dia.isoweekday() in calendario['dias'] else None
+
+
+def _dentro_bimestre(dia, periodos, bi):
+    p = periodos.get(bi, {})
+    return bool(p.get('inicio') and p.get('fim') and
+                date.fromisoformat(p['inicio']) <= dia <= date.fromisoformat(p['fim']))
 
 
 def _validar_data(chave):
@@ -208,8 +239,8 @@ def _intervalo_lancamento(b, e, a, chave, tipo, config, periodos):
         periodo = int(chave)
         p = periodos[periodo]
         if config['restringir_datas'] and (not p['inicio'] or not p['fim'] or
-            not (_validar_data(p['inicio']) <= date.today() <= _validar_data(p['fim']))):
-            abort(400, 'Bimestre fora do período permitido.')
+            date.today() < _validar_data(p['inicio'])):
+            abort(400, 'Bimestre ainda não iniciado ou não configurado.')
     if periodo is not None:
         prazo = periodos[periodo].get('prazo_' + ('notas' if tipo == 'notas' else tipo))
         if prazo and date.today() > _validar_data(prazo):
@@ -269,7 +300,7 @@ def _aulas_do_quadro(c, e, a, t, d, pessoa):
         return []
     query = '''SELECT g.periodo_id,p.dia,p.turno,p.ordem,p.inicio,p.fim,p.tipo,g.professor_id
         FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id AND p.escola_id=g.escola_id
-        WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? AND p.tipo='aula' AND p.dia BETWEEN 1 AND 5'''
+        WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? AND p.tipo='aula' AND p.dia BETWEEN 1 AND 6'''
     args = [e, t, d]
     if pessoa['cargo'] in PROFESSORES:
         query += ' AND g.professor_id=?'
@@ -281,51 +312,49 @@ def _aula_chave(data, periodo_id):
     return f'{data.isoformat()}@{int(periodo_id)}'
 
 
-def _aula_por_chave(chave, quadro, ano_numero):
+def _aula_por_chave(chave, quadro, ano_numero, calendario=None, periodos=None, bimestre=None):
     try:
         dia_texto, pid_texto = chave.split('@', 1)
         dia = date.fromisoformat(dia_texto)
         pid = int(pid_texto)
     except (ValueError, TypeError):
         abort(400, 'Escolha uma aula válida do horário semanal.')
-    if dia.year != ano_numero or not any(p['periodo_id'] == pid and p['dia'] == dia.isoweekday() for p in quadro):
-        abort(403, 'Esta aula não pertence ao horário ou vínculo selecionado.')
+    referencia = _dia_referencia(dia, calendario) if calendario is not None else dia.isoweekday()
+    if dia.year != ano_numero or referencia is None or not any(
+            p['periodo_id'] == pid and p['dia'] == referencia for p in quadro):
+        abort(403, 'Esta aula não pertence ao horário, ao dia letivo ou ao vínculo selecionado.')
+    if periodos is not None and bimestre is not None and not _dentro_bimestre(dia,periodos,bimestre):
+        abort(403, 'Esta aula não pertence ao bimestre selecionado.')
     return dia, pid
 
 
-def _agenda_semana(quadro, inicio, ano_numero, b, e, a, t, d):
-    aulas = []
-    for p in quadro:
-        dia = inicio + timedelta(days=p['dia'] - 1)
-        if dia.year != ano_numero: continue
-        chave = _aula_chave(dia, p['periodo_id'])
-        fr = b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
-                       (e, a, t, d, 'frequencia', chave)).fetchone()
-        ct = b.execute('SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo=? AND chave=?',
-                       (e, a, t, d, 'conteudo', chave)).fetchone()
-        presentes = sum(bool(x) for x in json.loads(fr['dados']).values()) if fr else 0
-        conteudo = bool(json.loads(ct['dados']).get('texto', '').strip()) if ct else False
-        aulas.append(dict(p, data=dia.isoformat(), chave=chave, dia_texto=('Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta')[p['dia']-1],
-                          frequencia=presentes, conteudo=conteudo))
-    return sorted(aulas, key=lambda p:(p['data'],p['inicio'],p['periodo_id']))
+def _agenda_semana(quadro, inicio, ano_numero, b, e, a, t, d, calendario=None, periodos=None, bimestre=None):
+    return _agenda_janela(quadro,inicio,ano_numero,b,e,a,t,d,semanas=1,
+                         calendario=calendario,periodos=periodos,bimestre=bimestre)
 
 
-def _agenda_janela(quadro, inicio, ano_numero, b, e, a, t, d, semanas=3):
-    # Projeta aulas por período sem modificar a grade escolar oficial.
-    inicio = inicio - timedelta(days=inicio.weekday())
+def _agenda_janela(quadro, inicio, ano_numero, b, e, a, t, d, semanas=3,
+                    calendario=None, periodos=None, bimestre=None):
+    # Cada dia é validado contra o calendário e o bimestre antes de gerar a aula.
+    inicio -= timedelta(days=inicio.weekday())
+    calendario = calendario or {'dias': {1,2,3,4,5}, 'excecoes': {}}
     aulas = []
     for semana in range(semanas):
-        base = inicio + timedelta(days=semana * 7)
-        for periodo in quadro:
-            dia = base + timedelta(days=periodo['dia'] - 1)
-            if dia.year != ano_numero:
+        for deslocamento in range(7):
+            dia = inicio + timedelta(days=semana * 7 + deslocamento)
+            if dia.year != ano_numero or (periodos is not None and bimestre is not None
+                                           and not _dentro_bimestre(dia,periodos,bimestre)):
                 continue
-            aulas.append(dict(periodo, data=dia.isoformat(), chave=_aula_chave(dia, periodo['periodo_id']),
-                              dia_texto=('Segunda','Terça','Quarta','Quinta','Sexta')[periodo['dia']-1],
-                              semana=semana))
-    aulas.sort(key=lambda item: (item['data'], item['inicio'], item['periodo_id']))
-    if not aulas:
-        return []
+            referencia = _dia_referencia(dia, calendario)
+            if referencia is None: continue
+            for p in quadro:
+                if p['dia'] != referencia: continue
+                aulas.append(dict(p, data=dia.isoformat(), chave=_aula_chave(dia,p['periodo_id']),
+                                  dia_texto=('Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo')[dia.isoweekday()-1],
+                                  dia_real=dia.isoweekday(), semana=semana,
+                                  reposicao=referencia!=dia.isoweekday()))
+    aulas.sort(key=lambda item:(item['data'],item['inicio'] or '',item['periodo_id']))
+    if not aulas: return []
     chaves = [item['chave'] for item in aulas]
     placeholders = ','.join('?' for _ in chaves)
     linhas = b.execute('''SELECT tipo,chave,dados FROM registros WHERE escola=? AND ano=? AND turma=?
@@ -364,7 +393,7 @@ def _prazo_bloqueado(periodos, config, tipo, chave, hoje=None):
     return bool(prazo and hoje > date.fromisoformat(prazo))
 
 
-def _historico(b, quadro, e, a, t, d, ano_numero, tipo):
+def _historico(b, quadro, e, a, t, d, ano_numero, tipo, periodos=None, bimestre=None):
     if tipo not in ('frequencia', 'conteudo'): return []
     rows = b.execute('''SELECT chave,dados FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=?
        AND tipo=? AND chave LIKE '____-__-__@%' ORDER BY chave DESC LIMIT 200''', (e, a, t, d, tipo)).fetchall()
@@ -374,6 +403,8 @@ def _historico(b, quadro, e, a, t, d, ano_numero, tipo):
             dia, pid = _aula_por_chave(r['chave'], quadro, ano_numero)
         except Exception:
             # Registros antigos com períodos removidos não são apresentados a outros usuários.
+            continue
+        if periodos is not None and bimestre is not None and not _dentro_bimestre(dia,periodos,bimestre):
             continue
         dados = json.loads(r['dados'])
         cont = len([v for v in dados.values() if v]) if tipo=='frequencia' else int(bool(dados.get('texto', '').strip()))
@@ -398,10 +429,19 @@ def index():
     with closing(beta()) as b:
         config, periodos = _config(b,e,a) if e and a else ({'nota_maxima':10, 'permitir_justificada':True, 'restringir_datas':False},
                      {i: {'inicio':'','fim':'','prazo_notas':'','prazo_conteudo':'','prazo_frequencia':''} for i in range(1,5)})
+        calendario = _calendario(b,e,a,config)
+        informado = request.values.get('bimestre')
+        if informado not in (None,'','1','2','3','4'):
+            abort(400,'Bimestre inválido.')
+        bimestre = (int(informado) if informado else
+                    (_bimestre_data(periodos,date.today()) or next((n for n,p in periodos.items() if p['inicio'] and p['fim']),1)))
+        periodo_escolhido = periodos[bimestre]
         regra, notas_mapa, media_mapa, legado = {'quantidade':1,'formula':'N1','personalizada':False}, {}, {}, {}
         if tipo in ('notas','situacao'):
-            chave = request.values.get('chave', '1')
+            chave = request.values.get('chave', str(bimestre))
             if chave not in ('1','2','3','4'): abort(400)
+            bimestre=int(chave)
+            periodo_escolhido=periodos[bimestre]
             if tipo=='notas' and all((e,a,t,d)):
                 regra = _avaliacao_regra(b,e,a,t,d,int(chave))
                 rows=b.execute('''SELECT aluno,avaliacao,valor FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?''',
@@ -419,34 +459,43 @@ def index():
                     try: media_mapa[aid] = _formula(regra['formula'], regra['quantidade'], notas)
                     except (LookupError,ValueError): media_mapa[aid] = None
         else:
-            base = date.today() if date.today().year == ano_numero else date(ano_numero,3,1)
-            sem = request.values.get('semana', base.isoformat())
+            # Frequência e conteúdos exibem APENAS o bimestre escolhido.
+            # Sem datas configuradas não inventamos períodos letivos.
+            inicio_bi = date.fromisoformat(periodo_escolhido['inicio']) if periodo_escolhido['inicio'] else None
+            fim_bi = date.fromisoformat(periodo_escolhido['fim']) if periodo_escolhido['fim'] else None
+            base = date.today() if date.today().year==ano_numero else date(ano_numero,3,1)
+            if inicio_bi and fim_bi:
+                base = min(max(base,inicio_bi),fim_bi)
+            sem = request.values.get('semana',base.isoformat())
             if request.values.get('semana'):
                 base = _validar_data(sem)
-            inicio = _validar_data(sem)
-            if inicio.year != ano_numero: abort(400, 'Selecione uma semana do ano letivo.')
-            inicio -= timedelta(days=inicio.weekday())
-            aulas = _agenda_semana(quadro,inicio,ano_numero,b,e,a,t,d) if all((e,a,t,d)) else []
+            if base.year != ano_numero: abort(400,'Selecione uma data do ano letivo.')
+            if inicio_bi and fim_bi:
+                base = min(max(base,inicio_bi),fim_bi)
+            inicio = base - timedelta(days=base.weekday())
+            aulas = _agenda_semana(quadro,inicio,ano_numero,b,e,a,t,d,
+                                  calendario,periodos,bimestre) if all((e,a,t,d)) else []
             chave = request.values.get('chave')
             if chave:
-                _aula_por_chave(chave,quadro,ano_numero)
-                # Permite abrir um registro salvo diretamente pelo histórico.
+                _aula_por_chave(chave,quadro,ano_numero,calendario,periodos,bimestre)
                 data_chave = _validar_data(chave.split('@')[0])
                 if not (inicio <= data_chave < inicio+timedelta(days=7)):
                     inicio = data_chave - timedelta(days=data_chave.weekday())
-                    aulas = _agenda_semana(quadro,inicio,ano_numero,b,e,a,t,d)
+                    aulas = _agenda_semana(quadro,inicio,ano_numero,b,e,a,t,d,calendario,periodos,bimestre)
             else:
-                chave = (next((p['chave'] for p in aulas if p['data'] >= base.isoformat()), None)
-                        or (aulas[0]['chave'] if aulas else ''))
+                chave = (next((p['chave'] for p in aulas if p['data'] >= base.isoformat()),None)
+                         or (aulas[0]['chave'] if aulas else ''))
             selecionada = next((p for p in aulas if p['chave']==chave),None)
-            historico = _historico(b,quadro,e,a,t,d,ano_numero,tipo) if all((e,a,t,d)) else []
-            aulas_periodo = (_agenda_janela(quadro,inicio,ano_numero,b,e,a,t,d) if all((e,a,t,d)) else [])
+            historico = _historico(b,quadro,e,a,t,d,ano_numero,tipo,periodos,bimestre) if all((e,a,t,d)) else []
+            aulas_periodo = (_agenda_janela(quadro,inicio,ano_numero,b,e,a,t,d,
+                                           calendario=calendario,periodos=periodos,bimestre=bimestre)
+                              if all((e,a,t,d)) else [])
             dias_conteudo = _agrupar_por_dia(aulas_periodo)
             dia_pedido = request.values.get('data','')
             if dia_pedido:
                 _validar_data(dia_pedido)
                 if not any(gr['data']==dia_pedido for gr in dias_conteudo):
-                    abort(400,'A data selecionada não possui aulas vinculadas neste período.')
+                    abort(400,'A data selecionada não possui aulas neste bimestre.')
             elif chave:
                 dia_pedido = chave.split('@',1)[0]
             dia_selecionado = next((gr for gr in dias_conteudo if gr['data']==dia_pedido),
@@ -511,7 +560,7 @@ def index():
                             abort(400,'Marcação de frequência inválida.')
                         novas[aid]=valor
                     if novas == antigas:continue
-                    _aula_por_chave(chave_aula,quadro,ano_numero)
+                    _aula_por_chave(chave_aula,quadro,ano_numero,calendario,periodos,bimestre)
                     _intervalo_lancamento(b,e,a,chave_aula,'frequencia',config,periodos)
                     b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
                               (e,a,t,d,'frequencia',chave_aula,json.dumps(novas,ensure_ascii=False)))
@@ -524,14 +573,14 @@ def index():
                     texto = request.form.get('texto_'+str(aula['periodo_id']),'')
                     if len(texto) > 20000: abort(400,'Conteúdo muito extenso.')
                     if texto == aula['texto']: continue
-                    _aula_por_chave(chave_aula,quadro,ano_numero)
+                    _aula_por_chave(chave_aula,quadro,ano_numero,calendario,periodos,bimestre)
                     _intervalo_lancamento(b,e,a,chave_aula,'conteudo',config,periodos)
                     b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
                               (e,a,t,d,'conteudo',chave_aula,json.dumps({'texto':texto},ensure_ascii=False)))
         elif acao=='salvar':
             if tipo in ('frequencia','conteudo'):
                 if not chave: abort(400, 'Selecione uma aula do quadro de horários.')
-                _aula_por_chave(chave,quadro,ano_numero)
+                _aula_por_chave(chave,quadro,ano_numero,calendario,periodos,bimestre)
             with closing(beta()) as b, b:
                 _intervalo_lancamento(b,e,a,chave,tipo,config,periodos)
                 if tipo == 'notas':
@@ -568,7 +617,7 @@ def index():
                     b.execute('INSERT OR REPLACE INTO registros VALUES (?,?,?,?,?,?,?)',
                               (e,a,t,d,tipo,chave,json.dumps(dados,ensure_ascii=False)))
         else: abort(400)
-        params=dict(escola=e,ano=a,turma=t,componente=d,tipo=tipo,chave=chave,salvo=1)
+        params=dict(escola=e,ano=a,turma=t,componente=d,tipo=tipo,chave=chave,salvo=1,bimestre=bimestre)
         if tipo in ('conteudo','frequencia'):
             params['semana']=inicio.isoformat()
             if tipo=='conteudo' and dia_selecionado:
@@ -596,7 +645,11 @@ def index():
                  dias_conteudo=dias_conteudo if tipo in ('frequencia','conteudo') else [],
                  dia_selecionado=dia_selecionado if tipo in ('frequencia','conteudo') else None,
                  frequencia_bloqueada=frequencia_bloqueada if tipo in ('frequencia','conteudo') else {},
-                 conteudo_bloqueado=conteudo_bloqueado if tipo in ('frequencia','conteudo') else {})
+                 conteudo_bloqueado=conteudo_bloqueado if tipo in ('frequencia','conteudo') else {},
+                 bimestre_selecionado=int(chave) if tipo in ('notas','situacao') else bimestre,
+                 periodo_escolhido=periodo_escolhido,
+                 calendario_configurado=bool(periodo_escolhido['inicio'] and periodo_escolhido['fim']),
+                 calendario=calendario)
     return render_template('diario_beta.html', **ctx, tipo=tipo, chave=chave, dados=dados,
                            config=config, periodos=periodos, progresso=progresso, total=total, pessoa=pessoa,
                            **contexto_extra)
@@ -617,6 +670,10 @@ def configuracoes():
         a = _selecionar(anos, 'ano')
     with closing(beta()) as b:
         cfg, periodos = _config(b, e, a) if e and a else ({}, {})
+        excecoes = [dict(r) for r in b.execute('SELECT data,tipo,dia_referencia FROM dias_letivos_excecoes WHERE escola=? AND ano=? ORDER BY data',(e,a))] if e and a else []
+    with closing(fonte()) as c:
+        row_ano = c.execute('SELECT ano FROM anos_letivos WHERE id=? AND escola_id=?',(a,e)).fetchone() if e and a else None
+        ano_numero = int(row_ano['ano']) if row_ano else None
     if request.method == 'POST':
         if not e or not a:
             abort(400)
@@ -632,7 +689,7 @@ def configuracoes():
                     raise ValueError('Preencha início e fim de cada bimestre.')
                 if inicio:
                     di, df = _validar_data(inicio), _validar_data(fim)
-                    if di > df or (ultimo_fim and di <= ultimo_fim):
+                    if di.year != ano_numero or df.year != ano_numero or di > df or (ultimo_fim and di <= ultimo_fim):
                         raise ValueError('Os bimestres precisam ter datas crescentes e sem sobreposição.')
                     ultimo_fim = df
                 prazos=[]
@@ -644,10 +701,30 @@ def configuracoes():
                             raise ValueError('O prazo não pode ser anterior ao início do bimestre.')
                     prazos.append(valor or None)
                 novos[n] = (inicio or None, fim or None, *prazos)
-        except ValueError as err:
+            dias_semana = {int(d) for d in request.form.getlist('dias_semana')}
+            if not dias_semana or any(d not in range(1,8) for d in dias_semana):
+                raise ValueError('Escolha ao menos um dia da semana.')
+            raw_excecoes = request.form.get('excecoes_json','[]')
+            if len(raw_excecoes)>120000: raise ValueError('Calendário muito extenso.')
+            novas_excecoes=json.loads(raw_excecoes)
+            if not isinstance(novas_excecoes,list) or len(novas_excecoes)>366:
+                raise ValueError('Lista de datas letivas inválida.')
+            validar_excecoes={}
+            for x in novas_excecoes:
+                if not isinstance(x,dict): raise ValueError('Data especial inválida.')
+                dia = _validar_data(x.get('data'))
+                if dia.year!=ano_numero or x.get('tipo') not in ('sem_aula','reposicao'):
+                    raise ValueError('Data especial fora do ano ou com tipo inválido.')
+                ref=int(x.get('dia_referencia') or 0) if x.get('tipo')=='reposicao' else None
+                if x.get('tipo')=='reposicao' and ref not in range(1,7):
+                    raise ValueError('Selecione o dia da grade para a reposição.')
+                if dia.isoformat() in validar_excecoes: raise ValueError('Data especial repetida.')
+                validar_excecoes[dia.isoformat()] = (x['tipo'],ref)
+        except (ValueError,TypeError,KeyError,json.JSONDecodeError) as err:
             abort(400, str(err))
         cfg = {'nota_maxima': nota_maxima, 'permitir_justificada': request.form.get('permitir_justificada') == 'on',
-               'restringir_datas': request.form.get('restringir_datas') == 'on'}
+               'restringir_datas': request.form.get('restringir_datas') == 'on',
+               'dias_semana': sorted(dias_semana)}
         if cfg['restringir_datas'] and not any(v[0] and v[1] for v in novos.values()):
             abort(400, 'Cadastre pelo menos um bimestre antes de restringir as datas.')
         with closing(beta()) as b, b:
@@ -658,9 +735,13 @@ def configuracoes():
                    inicio=excluded.inicio,fim=excluded.fim,prazo_notas=excluded.prazo_notas,
                    prazo_conteudo=excluded.prazo_conteudo,prazo_frequencia=excluded.prazo_frequencia''',
                    (e,a,numero,inicio,fim,pnotas,pconteudo,pfreq))
+            b.execute('DELETE FROM dias_letivos_excecoes WHERE escola=? AND ano=?',(e,a))
+            for dia,(tipo_exc,referencia) in validar_excecoes.items():
+                b.execute('INSERT INTO dias_letivos_excecoes VALUES (?,?,?,?,?)',(e,a,dia,tipo_exc,referencia))
         return redirect(url_for('diario_beta.configuracoes', escola=e, ano=a, salvo=1))
     return render_template('diario_config.html', escolas=escolas, anos=anos, e=e, a=a,
-                           config=cfg, periodos=periodos, pessoa=pessoa)
+                           config=cfg, periodos=periodos, pessoa=pessoa,
+                           excecoes=excecoes, ano_numero=ano_numero)
 
 
 @bp.route('/configuracoes/avaliacoes', methods=['GET','POST'])

@@ -337,6 +337,18 @@
             line-height: 1;
         }
 </style>
+<style>
+.menu .ark-diario-nav{margin:0 0 7px}
+.menu .ark-diario-nav summary{display:flex;align-items:center;gap:14px;min-height:50px;padding:13px 16px;cursor:pointer;list-style:none;border-radius:14px;color:var(--texto);font-weight:700;outline-offset:2px}
+.menu .ark-diario-nav summary::-webkit-details-marker{display:none}
+.menu .ark-diario-nav summary:hover,.menu .ark-diario-nav summary.ativo-menu{background:rgba(16,183,199,.10);color:var(--azul)}
+.menu .ark-diario-nav summary svg{width:21px;min-width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.menu .ark-diario-nav summary .ark-diario-chevron{width:16px;min-width:16px;height:16px;margin-left:auto;transition:transform .15s}
+.menu .ark-diario-nav[open] .ark-diario-chevron{transform:rotate(180deg)}
+.menu .ark-diario-subnav{display:grid;gap:2px;padding:1px 0 5px 20px}
+.menu .ark-diario-subnav>a{min-height:39px!important;padding:8px 11px!important;margin:0 0 2px!important;border-radius:10px!important;font-size:13px!important;font-weight:600!important;gap:10px!important}
+.menu .ark-diario-subnav svg{width:17px;min-width:17px;height:17px}
+</style>
 <style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4ff;color:#174ea6;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
     <!-- ArkEdus instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
@@ -568,7 +580,27 @@
             {% endif %}
 
             {% if permissao_modulo('Diário de Classe') %}
-            <a href="{{ url_for('diario_beta.index') }}" class="{% if request.path.startswith('/diario-experimental') %}ativo-menu{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 3 5v15c4-2 7-1 9 1 2-2 5-3 9-1V5c-4-2-7-1-9 1v15"/></svg><span>Diário de Classe</span></a>
+            {% set diario_ativo = request.path.startswith('/diario-experimental') %}
+            {% set diario_tipo = request.args.get('tipo', 'frequencia') %}
+            {% set diario_query = {'escola':request.args.get('escola'), 'ano':request.args.get('ano'), 'turma':request.args.get('turma'), 'componente':request.args.get('componente'), 'bimestre':request.args.get('bimestre',request.args.get('chave'))} %}
+            <details class="ark-diario-nav" {% if diario_ativo %}open{% endif %}>
+              <summary {% if diario_ativo %}class="ativo-menu"{% endif %}>
+                <svg viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 3 5v15c4-2 7-1 9 1 2-2 5-3 9-1V5c-4-2-7-1-9 1v15"/></svg>
+                <span>Diário de Classe</span><svg class="ark-diario-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+              </summary>
+              <div class="ark-diario-subnav">
+                <a href="{{ url_for('diario_beta.index',tipo='frequencia',**diario_query) }}" class="{% if diario_ativo and diario_tipo=='frequencia' and request.endpoint=='diario_beta.index' %}ativo-menu{% endif %}">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><span>Frequência</span></a>
+                <a href="{{ url_for('diario_beta.index',tipo='notas',**diario_query) }}" class="{% if diario_ativo and diario_tipo=='notas' and request.endpoint=='diario_beta.index' %}ativo-menu{% endif %}">
+                  <svg viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg><span>Notas</span></a>
+                <a href="{{ url_for('diario_beta.index',tipo='conteudo',**diario_query) }}" class="{% if diario_ativo and diario_tipo=='conteudo' and request.endpoint=='diario_beta.index' %}ativo-menu{% endif %}">
+                  <svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>Conteúdos</span></a>
+                {% if session.get('usuario_cargo') in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}
+                <a href="{{ url_for('diario_beta.configuracoes',escola=request.args.get('escola'),ano=request.args.get('ano')) }}" class="{% if request.endpoint in ['diario_beta.configuracoes','diario_beta.avaliacoes'] %}ativo-menu{% endif %}">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.3.9a7 7 0 0 0-1.8-1l-.4-2.5h-4l-.4 2.5a7 7 0 0 0-1.8 1L5.9 6l-2 3.4L6 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.3-.9a7 7 0 0 0 1.8 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.8-1l2.3.9 2-3.4L18.9 13a7 7 0 0 0 .1-1Z"/></svg><span>Configurações</span></a>
+                {% endif %}
+              </div>
+            </details>
             {% endif %}
             <!-- V30: Jogos ao vivo desativados. Missões permanecem. -->
             {% if session.get('usuario_cargo') in ('Administrador Geral','Administrador da Instituição','Secretaria','Coordenador','Professor','Professor Autônomo') %}
