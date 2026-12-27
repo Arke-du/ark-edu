@@ -528,6 +528,8 @@
   font-size:13px;}
 .ark-excluir-resumo span {color:#66788a;}
 .ark-excluir-resumo strong {color:#0e345b;text-align:right;max-width:240px;overflow-wrap:anywhere;}
+.ark-excluir-bloqueado[hidden], #arkExcluirForm[hidden]{display:none !important;}
+.ark-excluir-bloqueado{background:#fff1f2!important;border-color:#fecaca!important;color:#9f1239!important;}
 .ark-excluir-alerta {padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;
   border-radius:11px;color:#9a3412;font-size:12px;line-height:1.6;margin-bottom:18px;}
 #arkExcluirForm label {display:block;font-size:13px;font-weight:700;color:#193a5e;margin-bottom:8px;}
@@ -922,17 +924,18 @@
                                     {% if item['ativo'] == 0 and item['encerrado'] == 0 and not item['publicacao_confirmada'] %}
                                         <a class="anos-btn-consultar" href="{{ url_for('configurar_progressao_ano', ano_letivo_id=item['id']) }}">Organizar turmas e alunos</a>
                                     {% endif %}
-                                    {# A confirmação detalhada e a verificação de vínculos são feitas no servidor. #}
-                                    {% if (item['total_alunos'] or 0) == 0 and (item['total_provas'] or 0) == 0 %}
-                                        <button type="button" class="anos-btn-perigo anos-abrir-exclusao"
-                                            data-ano="{{ item['ano'] }}"
-                                            data-instituicao="{{ item['nome_instituicao']|e }}"
-                                            data-turmas="{{ item['total_turmas'] or 0 }}"
-                                            data-professores="{{ item['total_professores'] or 0 }}"
-                                            data-excluir-url="{{ url_for('excluir_ano_letivo', ano_letivo_id=item['id']) }}">
-                                            Excluir ano
-                                        </button>
-                                    {% endif %}
+                                    {# A ação aparece sempre; anos com dados abrem explicação, não formulário de exclusão. #}
+                                    <button type="button" class="anos-btn-perigo anos-abrir-exclusao"
+                                        data-ano="{{ item['ano'] }}"
+                                        data-instituicao="{{ item['nome_instituicao']|e }}"
+                                        data-turmas="{{ item['total_turmas'] or 0 }}"
+                                        data-professores="{{ item['total_professores'] or 0 }}"
+                                        data-alunos="{{ item['total_alunos'] or 0 }}"
+                                        data-provas="{{ item['total_provas'] or 0 }}"
+                                        data-excluir-url="{{ url_for('excluir_ano_letivo', ano_letivo_id=item['id']) }}"
+                                        aria-label="Ver possibilidade de excluir o ano letivo {{ item['ano'] }}">
+                                        Excluir ano
+                                    </button>
 
                                     {% if item["encerrado"] == 1 %}
                                     <form class="anos-reabrir-form" action="{{ url_for('reabrir_ano_letivo', ano_letivo_id=item['id']) }}" method="POST" onsubmit="return confirm('Deseja realmente reabrir o ano letivo {{ item['ano'] }}?');">
@@ -990,8 +993,11 @@
                     <span>Ano letivo</span><strong id="arkExcluirAno"></strong>
                     <span>Turmas cadastradas</span><strong id="arkExcluirTurmas"></strong>
                     <span>Vínculos docentes</span><strong id="arkExcluirProfessores"></strong>
+                    <span>Alunos vinculados</span><strong id="arkExcluirAlunos"></strong>
+                    <span>Avaliações vinculadas</span><strong id="arkExcluirProvas"></strong>
                 </div>
-                <div class="ark-excluir-alerta" role="note">
+                <div class="ark-excluir-alerta ark-excluir-bloqueado" id="arkExcluirBloqueio" role="alert" hidden></div>
+                <div class="ark-excluir-alerta" id="arkExcluirAlertaSegura" role="note">
                     <strong>Atenção:</strong> a operação é definitiva. Se existir matrícula, prova ou outro registro vinculado,
                     o servidor bloqueará a exclusão. Faça backup antes de continuar.
                 </div>
@@ -1041,6 +1047,10 @@
   const form=document.getElementById('arkExcluirForm');
   const palavra=document.getElementById('arkExcluirPalavra');
   const confirmar=document.getElementById('arkExcluirConfirmar');
+  const bloqueio=document.getElementById('arkExcluirBloqueio');
+  const alertaSegura=document.getElementById('arkExcluirAlertaSegura');
+  const descricao=document.getElementById('arkExcluirDescricao');
+  let podeExcluir=false;
   let botaoAnterior=null;
   const sair=()=>{modal.hidden=true; document.body.style.overflow=''; palavra.value='';
                   confirmar.disabled=true; if(botaoAnterior) botaoAnterior.focus();};
@@ -1050,14 +1060,32 @@
      document.getElementById('arkExcluirAno').textContent=btn.dataset.ano||'—';
      document.getElementById('arkExcluirTurmas').textContent=btn.dataset.turmas||'0';
      document.getElementById('arkExcluirProfessores').textContent=btn.dataset.professores||'0';
+     document.getElementById('arkExcluirAlunos').textContent=btn.dataset.alunos||'0';
+     document.getElementById('arkExcluirProvas').textContent=btn.dataset.provas||'0';
+     const alunos=Number(btn.dataset.alunos||0), provas=Number(btn.dataset.provas||0);
+     podeExcluir=(alunos===0&&provas===0);
+     document.getElementById('arkExcluirTitulo').textContent=podeExcluir?'Excluir ano letivo':'Exclusão protegida';
+     bloqueio.hidden=podeExcluir;
+     alertaSegura.hidden=!podeExcluir;
+     form.hidden=!podeExcluir;
+     descricao.textContent=podeExcluir
+       ?'A exclusão só é autorizada após verificar que não existem registros acadêmicos vinculados.'
+       :'Este ano contém registros escolares. O sistema não permite apagá-los por exclusão direta.';
+     if(!podeExcluir){
+       const motivos=[];
+       if(alunos) motivos.push(`${alunos} aluno(s) vinculado(s)`);
+       if(provas) motivos.push(`${provas} avaliação(ões) vinculada(s)`);
+       bloqueio.textContent='Exclusão bloqueada: '+motivos.join(' e ')+
+         '. Para desfazer uma abertura por engano, é necessária uma reversão controlada após backup, sem apagar o histórico dos estudantes.';
+     }
      palavra.value=''; confirmar.disabled=true; modal.hidden=false;
-     document.body.style.overflow='hidden'; palavra.focus();
+     document.body.style.overflow='hidden'; if(podeExcluir) palavra.focus();
   }));
   palavra.addEventListener('input',()=>{
-     confirmar.disabled=palavra.value.trim().toUpperCase()!=='EXCLUIR';
+     confirmar.disabled=!podeExcluir||palavra.value.trim().toUpperCase()!=='EXCLUIR';
   });
   form.addEventListener('submit',e=>{
-     if(palavra.value.trim().toUpperCase()!=='EXCLUIR'){
+     if(!podeExcluir||palavra.value.trim().toUpperCase()!=='EXCLUIR'){
        e.preventDefault(); confirmar.disabled=true; palavra.focus();
      }
   });
