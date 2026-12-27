@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v39.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v40.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root">
@@ -25,15 +25,14 @@
     <symbol id="diario-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v7M14 11v7"/></symbol>
   </svg>
 
-<header class="dc-header">
-  <div class="dc-heading"><div class="dc-mark">{{ icone('book') }}</div><div><div class="dc-kicker">GESTÃO PEDAGÓGICA / DIÁRIO DE CLASSE</div><h1>Diário de classe</h1><p>Frequência, notas e conteúdos organizados por bimestre.</p></div></div>
-  {% if pessoa.cargo in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}<a class="dc-btn dc-btn-outline" href="{{ url_for('diario_beta.configuracoes',escola=e,ano=a) }}">{{ icone('settings') }} Configurações</a>{% endif %}
+<header class="dc-header dc-header-v40">
+  <div class="dc-heading"><div class="dc-mark">{{ icone('book') }}</div><div><div class="dc-kicker">GESTÃO PEDAGÓGICA</div><h1>{{ 'Frequência' if tipo=='frequencia' else 'Notas' if tipo=='notas' else 'Conteúdos' if tipo=='conteudo' else 'Diário de classe' }}</h1><p>Diário de Classe · Lançamentos organizados por bimestre</p></div></div>
+  <span class="dc-test-tag" title="Lançamentos isolados dos registros oficiais">{{ icone('shield') }} Ambiente de testes</span>
 </header>
-<div class="dc-safety">{{ icone('shield') }} <span>Ambiente de testes · Nenhum lançamento altera notas, matrículas ou situações acadêmicas oficiais.</span></div>
-{% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Lançamentos salvos no ambiente experimental.</div>{% endif %}
+{% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Alterações salvas no diário experimental.</div>{% endif %}
 <form method="get" class="dc-filter" id="dc-filter">
  {% for campo,rotulo,lista,valor in [('escola','Escola',escolas,e),('ano','Ano letivo',anos,a),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}
- <label><span>{{ rotulo }}</span><select name="{{ campo }}" data-cascade {% if not lista %}disabled{% endif %}>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% else %}<option value="">Sem vínculo</option>{% endfor %}</select></label>
+ <label><span>{{ rotulo }}</span><select name="{{ campo }}" data-cascade {% if not lista %}disabled{% endif %}><option value="">{{ 'Selecione a escola' if campo=='escola' else 'Selecione o ano' if campo=='ano' else 'Selecione a turma' if campo=='turma' else 'Selecione a disciplina' }}</option>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}</select></label>
  {% endfor %}
  <input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="bimestre" value="{{ bimestre_selecionado }}"><button class="dc-btn dc-btn-primary" type="submit">{{ icone('search') }} Consultar</button>
 </form>
@@ -49,13 +48,30 @@
  </nav>
  <div class="dc-bi-context">{% if periodo_escolhido.inicio and periodo_escolhido.fim %}{{ periodo_escolhido.inicio[8:10] }}/{{ periodo_escolhido.inicio[5:7] }} a {{ periodo_escolhido.fim[8:10] }}/{{ periodo_escolhido.fim[5:7] }}{% else %}Período sem datas definidas{% endif %}</div>
 </div>
-{% if tipo in ('frequencia','conteudo') and not calendario_configurado %}
-<div class="dc-calendar-notice">{{ icone('info') }} Este bimestre ainda não tem datas configuradas. As aulas só serão projetadas depois que a instituição definir o período em <strong>Configurações → Bimestres e dias letivos.</strong></div>
+{% if resumo %}
+<section class="dc-progress-overview" aria-label="Progresso e pendências do {{ bimestre_selecionado }}º bimestre">
+  <div class="dc-progress-heading">
+    <span class="dc-progress-symbol">{{ icone('chart') if tipo=='notas' else icone('calendar') if tipo=='frequencia' else icone('layers') }}</span>
+    <div><strong>{{ resumo.titulo }} · {{ bimestre_selecionado }}º bimestre</strong><small>
+      {% if not resumo.configurado %}Datas do bimestre ainda não configuradas.
+      {% elif not resumo.total %}Nenhum lançamento previsto neste período.
+      {% else %}{{ resumo.preenchidos }} de {{ resumo.total }} {{ resumo.unidade }} preenchidas{% if resumo.aulas %} · {{ resumo.aulas }} aulas previstas{% endif %}{% endif %}
+    </small></div>
+  </div>
+  <div class="dc-progress-right">
+    {% if not resumo.configurado %}
+    <div class="dc-progress-values"><strong>Calendário pendente</strong><span>Configure os bimestres em Diário de Classe → Configurações.</span></div>
+    {% elif resumo.total %}
+    <div class="dc-progress-values"><strong>{{ resumo.percentual }}% concluído</strong><span class="{% if resumo.pendentes %}dc-pending{% else %}dc-complete{% endif %}">{{ resumo.pendentes }} pendência{{ '' if resumo.pendentes==1 else 's' }}</span></div>
+    <div class="dc-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ resumo.percentual }}" aria-label="Conclusão do bimestre"><span style="width:{{ resumo.percentual }}%"></span></div>
+    {% else %}<div class="dc-progress-values"><strong>Sem pendências previstas</strong><span>Confira a grade e o calendário letivo.</span></div>{% endif %}
+  </div>
+</section>
 {% endif %}
 {% if tipo == 'frequencia' %}
 <section class="dc-attend-pane" aria-label="Frequência por datas">
  <header class="dc-matrix-head">
-  <div><div class="dc-overline">FREQUÊNCIA ESCOLAR · VISUALIZAÇÃO CONTÍNUA</div><h2>Frequência por aula e data</h2><p>Os dias e os períodos são gerados automaticamente a partir da grade da turma. Clique nas células para marcar a frequência.</p></div>
+  <div><div class="dc-overline">FREQUÊNCIA ESCOLAR · VISUALIZAÇÃO CONTÍNUA</div><h2>Frequência por aula e data</h2></div>
   <div class="dc-period-nav"><a class="dc-icon-button" title="3 semanas anteriores" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,bimestre=bimestre_selecionado,semana=periodo_anterior) }}">‹</a><span>{{ inicio.strftime('%d/%m/%Y') }} — {{ fim_periodo }}</span><a class="dc-icon-button" title="Próximas 3 semanas" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,bimestre=bimestre_selecionado,semana=periodo_proximo) }}">›</a></div>
  </header>
  <div class="dc-attend-toolbar">
@@ -88,7 +104,7 @@
 {% elif tipo == 'conteudo' %}
 <div class="dc-content-layout" aria-label="Conteúdo por data">
  <aside class="dc-content-dates">
-  <header><div><div class="dc-overline">AGENDA DE AULAS</div><h2>Selecione uma data</h2><p>Datas geradas automaticamente pelo horário da turma</p></div></header>
+  <header><div><div class="dc-overline">AGENDA DE AULAS</div><h2>Selecione uma data</h2></div></header>
   <div class="dc-period-nav dc-period-nav-rail"><a class="dc-icon-button" aria-label="Período anterior" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,bimestre=bimestre_selecionado,semana=periodo_anterior) }}">‹</a><span>{{ inicio.strftime('%d/%m') }} – {{ fim_periodo }}</span><a class="dc-icon-button" aria-label="Próximo período" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,bimestre=bimestre_selecionado,semana=periodo_proximo) }}">›</a></div>
   <div class="dc-content-date-filter"><button type="button" class="is-active" data-content-filter="all">Todas as aulas</button><button type="button" data-content-filter="pending">Sem conteúdo</button></div>
   <div class="dc-date-list">
@@ -108,7 +124,7 @@
   <form method="post" id="dc-content-form">
   <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="acao" value="salvar_dia">
   {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('semana',inicio.isoformat()),('bimestre',bimestre_selecionado),('data',dia_selecionado.data),('chave',dia_selecionado.aulas[0].chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-  <div class="dc-content-tools"><button type="button" class="dc-btn dc-btn-outline" id="dc-copy-first">{{ icone('layers') }} Copiar primeiro para as demais</button><span>Aulas do mesmo dia · cada período é salvo separadamente</span></div>
+  <div class="dc-content-tools"><button type="button" class="dc-btn dc-btn-outline" id="dc-copy-first">{{ icone('layers') }} Copiar primeiro para as demais</button></div>
   <div class="dc-content-cards">
   {% for aula in dia_selecionado.aulas %}
    <article class="dc-content-card"><div class="dc-content-card-head"><div><span>AULA {{ loop.index }} DE {{ dia_selecionado.total }}</span><h3>{{ (comps|selectattr('id','equalto',d)|first).nome }} <small>· {{ aula.ordem }}º período{% if aula.reposicao %} · reposição{% endif %}</small></h3><p>{{ aula.turno }} · {{ aula.inicio }}–{{ aula.fim }}</p></div><span class="dc-date-status {% if aula.conteudo %}is-done{% endif %}">{{ 'Digitada' if aula.conteudo else 'Pendente' }}</span></div>
@@ -117,24 +133,24 @@
    </article>
   {% endfor %}
   </div>
-  <div class="dc-footer"><span>{{ icone('shield') }} Os lançamentos são experimentais e não alteram registros oficiais.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Salvar alterações</button></div>
+  <div class="dc-footer"><span>{{ icone('shield') }} Registros experimentais.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Salvar alterações</button></div>
   </form>
  {% else %}<div class="dc-empty">{{ icone('calendar') }}<h2>Sem aulas nesse período</h2><p>Consulte outro intervalo ou confira o horário da turma.</p></div>{% endif %}
  </section>
 </div>
 {% elif tipo=='notas' %}
 <div class="dc-editor dc-full">
- <div class="dc-editor-head"><div><div class="dc-overline">AVALIAÇÃO DO {{ bimestre_selecionado }}º BIMESTRE</div><h2>Notas e médias do bimestre</h2><p>Organize os lançamentos conforme a regra de avaliação configurada para a turma.</p></div><div class="dc-deadline-box"><span class="dc-pill">{{ progresso }} de {{ total }} médias calculadas</span>{% if prazo_atual %}<span class="dc-deadline {% if prazo_encerrado %}expired{% endif %}">{{ 'Prazo encerrado' if prazo_encerrado else 'Prazo até' }} {{ prazo_atual[8:10] }}/{{ prazo_atual[5:7] }}/{{ prazo_atual[0:4] }}</span>{% endif %}</div></div>
+ <div class="dc-editor-head"><div><div class="dc-overline">AVALIAÇÃO DO {{ bimestre_selecionado }}º BIMESTRE</div><h2>Notas e médias do bimestre</h2></div><div class="dc-deadline-box">{% if prazo_atual %}<span class="dc-deadline {% if prazo_encerrado %}expired{% endif %}">{{ 'Prazo encerrado' if prazo_encerrado else 'Prazo até' }} {{ prazo_atual[8:10] }}/{{ prazo_atual[5:7] }}/{{ prazo_atual[0:4] }}</span>{% endif %}</div></div>
  <div class="dc-grade-actions">
   <button type="button" class="dc-btn dc-btn-outline" id="dc-bulk-notes">{{ icone('layers') }} Lançamento em lote</button>
   <button type="button" class="dc-btn dc-btn-outline" id="dc-copy-notes">{{ icone('check') }} Copiar avaliação</button>
  </div>
- <div class="dc-rule"><div>{{ icone('chart') }}<span><strong>{{ regra.quantidade }} avaliação(ões) no bimestre</strong><small>Fórmula: <code>{{ regra.formula }}</code></small></span></div>{% if pessoa.cargo in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}<a class="dc-btn dc-btn-outline" href="{{ url_for('diario_beta.avaliacoes',escola=e,ano=a) }}">Configurar avaliações</a>{% endif %}</div>
+ <div class="dc-rule"><div>{{ icone('chart') }}<span><strong>{{ regra.quantidade }} avaliação(ões) no bimestre</strong><small>Fórmula: <code>{{ regra.formula }}</code></small></span></div></div>
  <form method="post" id="dc-grades"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}">{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
- <div class="dc-table-toolbar"><label class="dc-search">{{ icone('search') }}<input type="search" id="dc-search-student" placeholder="Buscar estudante"></label><small>Máximo {{ config.nota_maxima }} pontos por avaliação · médias calculadas ao salvar</small></div>
+ <div class="dc-table-toolbar"><label class="dc-search">{{ icone('search') }}<input type="search" id="dc-search-student" placeholder="Buscar estudante"></label></div>
  <div class="dc-table-wrap"><table class="dc-table dc-grades-table"><thead><tr><th>Nº</th><th>Estudante</th>{% for n in range(1,regra.quantidade+1) %}<th>N{{ n }}</th>{% endfor %}<th>Média</th><th>Situação</th></tr></thead><tbody>
  {% for aluno in alunos %}{% set aid=aluno.id|string %}{% set notas=notas_mapa.get(aid,{}) %}{% set media=media_mapa.get(aid) %}<tr data-student="{{ aluno.nome|lower }}"><td class="dc-num">{{ '%02d'|format(loop.index) }}</td><td class="dc-student">{{ aluno.nome }}</td>{% for n in range(1,regra.quantidade+1) %}<td><input type="text" class="dc-grade-input" name="nota_{{ aluno.id }}_{{ n }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxlength="6" placeholder="—" value="{{ notas.get(n,'')|string|replace('.',',') }}" aria-label="Nota {{ n }} de {{ aluno.nome }}"></td>{% endfor %}<td><strong class="dc-average">{{ ('%.2f'|format(media))|replace('.',',') if media is not none else '—' }}</strong></td><td><span class="dc-row-state {% if media is not none %}ok{% endif %}">{{ 'Calculada' if media is not none else 'A completar' }}</span></td></tr>{% endfor %}
- </tbody></table></div><div class="dc-footer"><span>{{ icone('shield') }} As médias não alteram o boletim oficial.</span><button class="dc-btn dc-btn-primary" type="submit" {% if prazo_encerrado %}disabled title="Prazo de lançamento encerrado"{% endif %}>{{ icone('save') }} Salvar notas</button></div></form>
+ </tbody></table></div><div class="dc-footer"><span>{{ icone('shield') }} Médias experimentais.</span><button class="dc-btn dc-btn-primary" type="submit" {% if prazo_encerrado %}disabled title="Prazo de lançamento encerrado"{% endif %}>{{ icone('save') }} Salvar notas</button></div></form>
 </div>
 {% else %}
 <div class="dc-editor dc-full"><div class="dc-editor-head"><div><div class="dc-overline">SOMENTE TESTES</div><h2>Situação acadêmica simulada</h2><p>Esta simulação jamais altera a matrícula oficial dos estudantes.</p></div></div>
@@ -145,7 +161,7 @@
 {% if pessoa.cargo in ['Administrador Geral','Administrador da Instituição','Secretaria'] %}
 <details class="dc-reset"><summary>Ferramentas administrativas de teste</summary><p><a href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo='situacao') }}">Abrir simulação de situação acadêmica</a></p><p>Para apagar os lançamentos de teste desta escola, digite LIMPAR. Nenhum registro oficial será modificado.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="acao" value="limpar">{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="text" name="confirmar" placeholder="Digite LIMPAR" required><button class="dc-btn dc-btn-outline" type="submit">Apagar dados experimentais</button></form></details>
 {% endif %}
-{% else %}<div class="dc-editor dc-empty"><h2>Sem vínculos disponíveis</h2><p>Cadastre os vínculos de escola, turma e disciplina para acessar o diário.</p></div>{% endif %}
+{% else %}<div class="dc-editor dc-empty dc-start-state">{{ icone('school') }}<h2>{{ 'Selecione a escola para começar' if not e else 'Escolha o ano letivo' if not a else 'Selecione a turma' if not t else 'Selecione a disciplina' }}</h2><p>Os registros aparecerão após escolher escola, ano, turma e disciplina. Cada área começa sem seleção.</p></div>{% endif %}
 </section>
 <script>
 (function(){

@@ -107,7 +107,7 @@ def proteger():
             abort(403)
 
 
-def _selecionar(rows, parametro):
+def _selecionar(rows, parametro, selecionar_primeiro=True):
     ids = [int(r['id']) for r in rows]
     enviado = request.values.get(parametro)
     if enviado not in (None, ''):
@@ -118,7 +118,7 @@ def _selecionar(rows, parametro):
         if v not in ids:
             abort(403)  # Nunca permitir escopo fora dos vínculos.
         return v
-    return ids[0] if ids else None
+    return (ids[0] if ids else None) if selecionar_primeiro else None
 
 
 def _turmas_autorizadas(c, e, a, pessoa):
@@ -160,13 +160,13 @@ def _contexto(pessoa):
         else:
             # Restrição vinda do banco, não de um parâmetro ou escola_id da sessão.
             escolas = c.execute('SELECT id,nome_instituicao AS nome FROM escolas WHERE id=? AND COALESCE(status,1)=1', (pessoa['escola_id'],)).fetchall()
-        e = _selecionar(escolas, 'escola')
+        e = _selecionar(escolas, 'escola', selecionar_primeiro=False)
         anos = c.execute('SELECT id,ano AS nome FROM anos_letivos WHERE escola_id=? ORDER BY ativo DESC,ano DESC', (e,)).fetchall() if e else []
-        a = _selecionar(anos, 'ano')
+        a = _selecionar(anos, 'ano', selecionar_primeiro=False)
         turmas = _turmas_autorizadas(c, e, a, pessoa) if a else []
-        t = _selecionar(turmas, 'turma')
+        t = _selecionar(turmas, 'turma', selecionar_primeiro=False)
         comps = _componentes_autorizados(c, e, t, pessoa) if t else []
-        d = _selecionar(comps, 'componente')
+        d = _selecionar(comps, 'componente', selecionar_primeiro=False)
         alunos = c.execute('''SELECT DISTINCT al.id,al.nome FROM aluno_matriculas m
             JOIN alunos al ON al.id=m.aluno_id AND al.escola_id=m.escola_id
             WHERE m.escola_id=? AND m.ano_letivo_id=? AND m.turma_id=? ORDER BY al.nome''', (e, a, t)).fetchall() if d else []
@@ -414,6 +414,67 @@ def _historico(b, quadro, e, a, t, d, ano_numero, tipo, periodos=None, bimestre=
     return historico[:80]
 
 
+
+
+def _resumo_bimestre(b, e, a, t, d, tipo, bimestre, alunos, quadro, calendario, periodos,
+                      notas_mapa=None, regra=None):
+    '''Resumo do bimestre INTEIRO, não somente da janela visível no navegador.
+
+    Nunca altera registros; ignora datas fora da grade/feriados e estudantes de outras turmas.
+    '''
+    nomes = {'frequencia': 'Frequência', 'conteudo': 'Conteúdos', 'notas': 'Notas'}
+    unidades = {'frequencia': 'marcações', 'conteudo': 'aulas', 'notas': 'notas'}
+    resumo = {'titulo': nomes.get(tipo, 'Diário'), 'unidade': unidades.get(tipo, 'registros'),
+              'total': 0, 'preenchidos': 0, 'pendentes': 0, 'percentual': 0, 'aulas': 0,
+              'aulas_completas': 0, 'configurado': True}
+    if tipo == 'notas':
+        quantidade = int((regra or {}).get('quantidade', 1))
+        resumo['total'] = len(alunos) * quantidade
+        mapa = notas_mapa or {}
+        resumo['preenchidos'] = sum(1 for al in alunos for n in range(1, quantidade+1)
+                                   if mapa.get(str(al['id']), {}).get(n) is not None)
+    elif tipo in ('frequencia', 'conteudo'):
+        periodo = periodos.get(bimestre, {})
+        if not periodo.get('inicio') or not periodo.get('fim'):
+            resumo['configurado'] = False
+            return resumo
+        primeiro = date.fromisoformat(periodo['inicio'])
+        ultimo = date.fromisoformat(periodo['fim'])
+        por_dia = {}
+        for aula in quadro:
+            por_dia.setdefault(int(aula['dia']), []).append(aula['periodo_id'])
+        chaves = set()
+        dia = primeiro
+        while dia <= ultimo:
+            ref = _dia_referencia(dia, calendario)
+            if ref is not None:
+                for periodo_id in por_dia.get(ref, []):
+                    chaves.add(_aula_chave(dia, periodo_id))
+            dia += timedelta(days=1)
+        resumo['aulas'] = len(chaves)
+        if not chaves:
+            return resumo
+        # Busca por intervalo e vínculo, sem executar SELECT para cada dia/estudante.
+        linhas = b.execute('''SELECT chave,dados FROM registros WHERE escola=? AND ano=? AND turma=?
+             AND componente=? AND tipo=? AND substr(chave,1,10) BETWEEN ? AND ?''',
+             (e,a,t,d,tipo,primeiro.isoformat(),ultimo.isoformat())).fetchall()
+        registros = {r['chave']: json.loads(r['dados']) for r in linhas if r['chave'] in chaves}
+        if tipo == 'conteudo':
+            resumo['total'] = len(chaves)
+            resumo['preenchidos'] = sum(bool(registros.get(chave, {}).get('texto', '').strip()) for chave in chaves)
+            resumo['aulas_completas'] = resumo['preenchidos']
+        else:
+            estudantes = {str(al['id']) for al in alunos}
+            resumo['total'] = len(chaves) * len(estudantes)
+            for chave in chaves:
+                valores = registros.get(chave, {})
+                marcados = sum(valores.get(al) in ('P','F','J') for al in estudantes)
+                resumo['preenchidos'] += marcados
+                resumo['aulas_completas'] += int(bool(estudantes) and marcados == len(estudantes))
+    resumo['pendentes'] = max(0, resumo['total'] - resumo['preenchidos'])
+    resumo['percentual'] = round(100 * resumo['preenchidos'] / resumo['total']) if resumo['total'] else 0
+    return resumo
+
 @bp.route('/', methods=['GET', 'POST'])
 def index():
     pessoa = _usuario()
@@ -650,7 +711,12 @@ def index():
                  periodo_escolhido=periodo_escolhido,
                  calendario_configurado=bool(periodo_escolhido['inicio'] and periodo_escolhido['fim']),
                  calendario=calendario)
-    return render_template('diario_beta.html', **ctx, tipo=tipo, chave=chave, dados=dados,
+    resumo = None
+    if all((e,a,t,d)) and tipo in ('frequencia', 'conteudo', 'notas'):
+        with closing(beta()) as b:
+            resumo = _resumo_bimestre(b,e,a,t,d,tipo,bimestre,ctx['alunos'],quadro,calendario,periodos,
+                                       notas_mapa,regra)
+    return render_template('diario_beta.html', **ctx, tipo=tipo, chave=chave, dados=dados, resumo=resumo,
                            config=config, periodos=periodos, progresso=progresso, total=total, pessoa=pessoa,
                            **contexto_extra)
 

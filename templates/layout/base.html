@@ -582,9 +582,9 @@
             {% if permissao_modulo('Diário de Classe') %}
             {% set diario_ativo = request.path.startswith('/diario-experimental') %}
             {% set diario_tipo = request.args.get('tipo', 'frequencia') %}
-            {% set diario_query = {'escola':request.args.get('escola'), 'ano':request.args.get('ano'), 'turma':request.args.get('turma'), 'componente':request.args.get('componente'), 'bimestre':request.args.get('bimestre',request.args.get('chave'))} %}
+            {% set diario_query = {} %}
             <details class="ark-diario-nav" {% if diario_ativo %}open{% endif %}>
-              <summary {% if diario_ativo %}class="ativo-menu"{% endif %}>
+              <summary>
                 <svg viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 3 5v15c4-2 7-1 9 1 2-2 5-3 9-1V5c-4-2-7-1-9 1v15"/></svg>
                 <span>Diário de Classe</span><svg class="ark-diario-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
               </summary>

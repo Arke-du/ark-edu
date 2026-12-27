@@ -10,4 +10,7 @@ plataforma.db
 *.db-journal
 
 # Uploads locais; em produção ficam no Persistent Disk.
+
+
+
 static/uploads/
