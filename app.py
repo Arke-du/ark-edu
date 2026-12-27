@@ -19399,15 +19399,29 @@ _ano_agendamento_ultimo = 0.0
 
 
 def _executar_transicoes_anos():
-    banco=conectar_banco();banco.row_factory=sqlite3.Row
+    # Um ano problemático não pode impedir a transição de outra instituição.
+    # Cada escola é processada e confirmada em sua própria transação.
+    banco=conectar_banco(); banco.row_factory=sqlite3.Row
     try:
-        cursor=banco.cursor();cursor.execute('BEGIN IMMEDIATE')
-        resultado=sincronizar_datas(cursor,agora_sistema().date().isoformat())
-        banco.commit()
-        return resultado
-    except Exception:
-        banco.rollback();app.logger.exception('Falha nas transições dos anos letivos')
-        raise
+        cursor=banco.cursor()
+        escolas=[row['id'] for row in cursor.execute('SELECT id FROM escolas ORDER BY id').fetchall()]
+        hoje=agora_sistema().date().isoformat()
+        total={'encerrados':0,'abertos':0}
+        falhas=[]
+        for escola_id in escolas:
+            try:
+                cursor.execute('BEGIN IMMEDIATE')
+                resultado=sincronizar_datas(cursor, hoje, escola_id=escola_id)
+                banco.commit()
+                for chave in total:
+                    total[chave]+=resultado.get(chave,0)
+            except Exception:
+                banco.rollback()
+                falhas.append(escola_id)
+                app.logger.exception('Falha na sincronização do ano letivo da escola %s', escola_id)
+        if falhas:
+            raise RuntimeError(f'Falha ao sincronizar {len(falhas)} instituição(ões); consulte os logs.')
+        return total
     finally:
         banco.close()
 
@@ -21545,6 +21559,7 @@ def finalizar_planejamento_ano(ano_letivo_id):
     if not session.get('portal_csrf') or not secrets.compare_digest(
             str(session['portal_csrf']),str(request.form.get('csrf_token',''))):
         abort(400)
+    from werkzeug.exceptions import HTTPException
     modo=request.form.get('modo')
     if modo not in ('agendar','agora'):
         abort(400)
@@ -21579,14 +21594,39 @@ def finalizar_planejamento_ano(ano_letivo_id):
         cursor.execute('''INSERT INTO ano_letivo_auditoria(escola_id,ano_letivo_id,usuario_id,acao,detalhes)
                           VALUES(?,?,?,'CONFIRMAR_ANO',?)''',
                        (destino['escola_id'],ano_letivo_id,session.get('usuario_id'),mensagem))
-        sincronizar_datas(cursor,hoje,session.get('usuario_id'))
+        # Uma programação futura não precisa executar transições agora.
+        # Ativação imediata sincroniza somente a instituição em questão,
+        # para que dados de outras escolas nunca impeçam este planejamento.
+        if modo == 'agora':
+            resultado = sincronizar_datas(cursor, hoje, session.get('usuario_id'),
+                                          escola_id=destino['escola_id'])
+            if not resultado['abertos']:
+                raise ValueError('O ano não foi ativado. Confira suas datas e o planejamento das turmas.')
         banco.commit()
-        flash(mensagem+' As turmas e matrículas serão aplicadas somente ao ativar o ano.', 'success')
+        if modo == 'agora':
+            flash(f'Ano {destino["ano"]} ativado. As matrículas planejadas foram processadas.', 'success')
+        else:
+            flash(mensagem + ' As matrículas serão aplicadas automaticamente na data de abertura.', 'success')
+    except HTTPException:
+        banco.rollback()
+        raise
     except ValueError as erro:
         banco.rollback();flash(str(erro),'erro')
+    except sqlite3.OperationalError:
+        banco.rollback()
+        app.logger.exception('Erro SQLite na finalização do ano %s / escola %s', ano_letivo_id,
+                             destino['escola_id'] if 'destino' in locals() and destino else '?')
+        flash('Não foi possível concluir devido a uma falha no banco. '
+              'O planejamento foi preservado. Consulte os logs do Render para identificar a causa.', 'erro')
+    except sqlite3.IntegrityError:
+        banco.rollback()
+        app.logger.exception('Inconsistência de dados na finalização do ano %s', ano_letivo_id)
+        flash('Há uma inconsistência entre turmas e matrículas. Nenhuma alteração foi confirmada. '
+              'Verifique os vínculos e consulte os logs do Render.', 'erro')
     except Exception:
-        banco.rollback();app.logger.exception('Falha ao finalizar planejamento')
-        flash('Não foi possível finalizar o planejamento.', 'erro')
+        banco.rollback();app.logger.exception('Falha ao finalizar planejamento do ano %s', ano_letivo_id)
+        flash('Não foi possível finalizar o planejamento. Nenhuma alteração foi confirmada. '
+              'Consulte os logs do Render.', 'erro')
     finally:
         banco.close()
     return redirect('/anos-letivos')

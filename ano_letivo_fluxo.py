@@ -164,7 +164,7 @@ def aplicar_progressao(cursor, destino):
     return resumo
 
 
-def sincronizar_datas(cursor, hoje, usuario_id=None):
+def sincronizar_datas(cursor, hoje, usuario_id=None, escola_id=None):
     """Executa transições idempotentes e seguras em transação exclusiva.
 
     Data fim é inclusiva; encerramento ocorre no dia seguinte. Faz a transição
@@ -172,23 +172,34 @@ def sincronizar_datas(cursor, hoje, usuario_id=None):
     """
     encerrados = 0
     abertos = 0
-    para_encerrar = cursor.execute('''SELECT * FROM anos_letivos WHERE ativo=1 AND encerrado=0
-                                   AND publicacao_confirmada=1 AND data_fim IS NOT NULL
-                                   AND data_fim < ?''', (hoje,)).fetchall()
+    # No fechamento manual, sincronize apenas a escola solicitada. O agendamento
+    # global continua disponível para o job cron e o acesso à plataforma.
+    filtro_escola = ' AND escola_id=?' if escola_id is not None else ''
+    parametros_escola = (int(escola_id),) if escola_id is not None else ()
+    para_encerrar = cursor.execute('SELECT * FROM anos_letivos WHERE ativo=1 AND encerrado=0 '
+                                   'AND publicacao_confirmada=1 AND data_fim IS NOT NULL '
+                                   'AND data_fim < ?' + filtro_escola,
+                                   (hoje, *parametros_escola)).fetchall()
     for ano in para_encerrar:
         cursor.execute('UPDATE anos_letivos SET ativo=0, encerrado=1 WHERE id=? AND ativo=1', (ano['id'],))
         encerrados += cursor.rowcount
         cursor.execute('''INSERT INTO ano_letivo_auditoria(escola_id,ano_letivo_id,usuario_id,acao,detalhes)
                           VALUES (?,?,?,'ENCERRAMENTO_PROGRAMADO',?)''',
                        (ano['escola_id'], ano['id'], usuario_id, f'Encerrado após {ano["data_fim"]}.'))
-    para_abrir = cursor.execute('''SELECT n.*, (
-                                    SELECT a.id FROM anos_letivos a
-                                    WHERE a.escola_id=n.escola_id AND a.ano<n.ano ORDER BY a.ano DESC LIMIT 1
-                                  ) AS origem_id
-                                  FROM anos_letivos n WHERE n.ativo=0 AND n.encerrado=0
-                                  AND n.publicacao_confirmada=1 AND n.data_inicio IS NOT NULL
-                                  AND n.data_inicio <= ? AND (n.data_fim IS NULL OR n.data_fim >= ?)
-                                  ORDER BY n.ano ASC, n.id ASC''', (hoje, hoje)).fetchall()
+    sql_abrir = """SELECT n.*, (
+                          SELECT a.id FROM anos_letivos a
+                          WHERE a.escola_id=n.escola_id AND a.ano<n.ano
+                          ORDER BY a.ano DESC LIMIT 1
+                      ) AS origem_id
+                      FROM anos_letivos n
+                      WHERE n.ativo=0 AND n.encerrado=0
+                        AND n.publicacao_confirmada=1 AND n.data_inicio IS NOT NULL
+                        AND n.data_inicio <= ?
+                        AND (n.data_fim IS NULL OR n.data_fim >= ?)"""
+    if escola_id is not None:
+        sql_abrir += ' AND n.escola_id=?'
+    sql_abrir += ' ORDER BY n.ano ASC, n.id ASC'
+    para_abrir = cursor.execute(sql_abrir, (hoje, hoje, *parametros_escola)).fetchall()
     for ano in para_abrir:
         # Outra transição no mesmo dia não muda o destino mais recente.
         cursor.execute('''UPDATE anos_letivos SET ativo=0, encerrado=1
