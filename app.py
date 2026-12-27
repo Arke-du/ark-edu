@@ -21,6 +21,15 @@ load_dotenv(override=False)
 
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+
+
+def agora_sistema():
+    """Retorna data/hora no fuso de Brasília para agendas de anos letivos.
+
+    Não use datetime.utcnow(): a transição depende da data civil da escola.
+    """
+    return datetime.now(ZoneInfo("America/Sao_Paulo"))
+
 from io import BytesIO
 from pathlib import Path
 
