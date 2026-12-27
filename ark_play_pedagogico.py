@@ -18,6 +18,8 @@ from flask import abort, flash, redirect, render_template, request, session, url
 
 from portal_aluno import preparar_enunciado_html_aluno
 from portal_ano_letivo import contexto_ano_atualizado
+from ark_play_jornada import (criar_tabelas_jornada, registrar_jornada,
+    atualizar_medalhas_jornada, missao_bloqueada_jornada, nivel_jornada)
 
 GESTORES = {'Administrador Geral', 'Administrador da Instituição', 'Secretaria'}
 EQUIPE = GESTORES | {'Coordenador', 'Professor', 'Professor Autônomo'}
@@ -61,7 +63,7 @@ def consultar_resumo_ark_play(caminho_db, aluno):
                                   WHERE r.aluno_id=? AND m.turma_id=? AND m.escola_id=? AND r.acertou=1''',
                                   (aluno['id'],aluno['turma_id'],aluno['escola_id'])).fetchone()[0]
             resumo['pontos']=10*acertos
-            resumo['nivel']=1+resumo['pontos']//100
+            resumo['nivel']=nivel_jornada(resumo['pontos'])[0]
             rows=db.execute('''SELECT m.*,
                 (SELECT COUNT(*) FROM itens i WHERE i.missao_id=m.id) total,
                 (SELECT COUNT(*) FROM respostas r WHERE r.missao_id=m.id AND r.aluno_id=?) feitas
@@ -155,6 +157,7 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             db.execute('ALTER TABLE missoes ADD COLUMN inicio_em TEXT')
         if 'fim_em' not in colunas:
             db.execute('ALTER TABLE missoes ADD COLUMN fim_em TEXT')
+        criar_tabelas_jornada(db)
         db.commit()
         return db
 
@@ -409,13 +412,14 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 counts[m['estado']]+=1
                 m['inicio_br']=data_hora_br(m['inicio_em'])
                 m['fim_br']=data_hora_br(m['fim_em'])
+                m['bloqueada_jornada']=missao_bloqueada_jornada(gam,m['id'],aluno['id'],aluno['escola_id'],aluno['turma_id'])
             ganhos={r['codigo'] for r in gam.execute('SELECT codigo FROM conquistas WHERE aluno_id=? AND escola_id=?',
                                                      (aluno['id'],aluno['escola_id']))}
             # Medalhas são históricas; pontos, tarefas e missões são da turma/ano selecionado.
             # Distintivos antigos de revisão permanecem no histórico, mas não são ofertados de novo.
             pts=pontos_aluno(gam,aluno['id'],aluno['turma_id'])
             return render_template('ark_play/estudante.html',aluno=aluno,csrf=csrf(),missoes=missoes,
-                                   contagens=counts,pts=pts,nivel=pts//100+1,
+                                   contagens=counts,pts=pts,nivel=nivel_jornada(pts)[0],
                                    conquistas=CONQUISTAS,ganhos=ganhos)
 
     @app.get('/aluno/ark-play/missao/<int:missao_id>')
@@ -423,6 +427,8 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         with closing(escolar()) as db, closing(progresso()) as gam:
             aluno = estudante(db)
             m = missao_autorizada(db,gam,missao_id,aluno=aluno)
+            if missao_bloqueada_jornada(gam,missao_id,aluno['id'],aluno['escola_id'],aluno['turma_id']):
+                abort(403)
             itens,respostas,proxima,q = detalhes_missao(db,gam,missao_id,aluno['id'])
             estado=estado_missao(m,len(respostas),len(itens))
             if estado in ('perdida','agendada'):
@@ -455,6 +461,8 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
         with closing(escolar()) as db, closing(progresso()) as gam:
             aluno=estudante(db)
             m=missao_autorizada(db,gam,missao_id,aluno=aluno)
+            if missao_bloqueada_jornada(gam,missao_id,aluno['id'],aluno['escola_id'],aluno['turma_id']):
+                abort(403)
             itens,respostas,proxima,q = detalhes_missao(db,gam,missao_id,aluno['id'])
             estado=estado_missao(m,len(respostas),len(itens))
             if estado=='concluida':
@@ -479,10 +487,13 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
                 return redirect(url_for('ark_play_missao',missao_id=missao_id,resposta=enviado))
             # A V27 pontua apenas acertos das missões; revisões antigas ficam arquivadas.
             novas=premiar(gam,aluno['id'],aluno['escola_id'])
+            novas_jornada=atualizar_medalhas_jornada(gam,aluno['id'],aluno['escola_id'],aluno['turma_id'])
             gam.commit()
             if novas:
                 nomes=[nome for codigo,nome,_ in CONQUISTAS if codigo in novas]
                 flash('Nova conquista: '+', '.join(nomes)+'!', 'success')
+            if novas_jornada:
+                flash('Você desbloqueou uma conquista da Jornada de Aprendizagem!', 'success')
         return redirect(url_for('ark_play_missao',missao_id=missao_id,resposta=enviado))
 
     @app.get('/aluno/ark-play/revisoes')
@@ -801,3 +812,8 @@ def init_ark_play_pedagogico(app, conectar, caminho_db):
             return render_template('ark_play/relatorio.html',missao=m,turma=turma['nome'],
                                    total=total,alunos=len(al),participantes=participantes,
                                    habilidades=list(habilidades.values()))
+
+    # V37: Trilhas e conquistas reutilizando as mesmas autorizações das missões.
+    registrar_jornada(app,escolar,progresso,csrf,verificar_csrf,estudante,staff,
+                     turma_autorizada,disciplina_autorizada,turmas_staff,
+                     questao_por_ref,questao_publica,ler_resposta)

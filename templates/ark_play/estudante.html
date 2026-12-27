@@ -1,6 +1,6 @@
 {% extends 'aluno/base.html' %}
 {% block titulo %}Missões | ARK PLAY{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=28">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=37"><link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-jornada.css') }}?v=37">{% endblock %}
 {% block conteudo %}
 <main class="apx apx-v26 apx-v27 apx-v28">
   <section class="apx-hero apx-hero-student">
@@ -10,6 +10,7 @@
       <div class="apx-hero-pills"><span>Nível {{ nivel }}</span><span>✦ {{ pts }} pontos</span><span>{{ ganhos|length }} conquistas</span></div>
     </div>
   </section>
+  <nav class="jornada-tabs" aria-label="Explorar o ARK PLAY"><a class="is-active" aria-current="page" href="{{ url_for('ark_play_estudante') }}">Missões</a><a href="{{ url_for('ark_jornada_aluno') }}">Minhas trilhas</a><a href="{{ url_for('ark_jornada_conquistas') }}">Conquistas</a></nav>
   <div class="apx-grid apx-summary" aria-label="Status das missões">
     {% for status,titulo,caminho in [('pendente','Pendentes','M12 6v6l4 2 M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20'),('agendada','Programadas','M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'),('concluida','Concluídas','M20 6 9 17l-5-5'),('perdida','Perdidas','M18 6 6 18 M6 6l12 12')] %}
     <button type="button" class="apx-card apx-stat apx-filter-tile {{ 'is-current' if loop.first else '' }}" data-missao-filtro="{{ status }}"><span class="apx-stat-top">{{ titulo }} <span class="apx-stat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ caminho }}"/></svg></span></span><strong class="apx-kpi">{{ contagens[status] }}</strong></button>
@@ -24,7 +25,8 @@
         <h3>{{ m.titulo }}</h3><p class="muted">{{ m.instrucao or 'Responda com atenção e acompanhe seu progresso.' }}</p>
         <div class="apx-progress" role="progressbar" aria-label="Progresso da missão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((m.feitas/m.total*100)|round)|int if m.total else 0 }}"><span style="width:{{ ((m.feitas/m.total*100)|round)|int if m.total else 0 }}%"></span></div>
         <div class="apx-mission-footer"><small>{{ m.feitas }}/{{ m.total }} questões{% if m.fim_br %} · Até {{ m.fim_br }}{% endif %}</small>
-          {% if m.estado=='pendente' %}<a class="apx-btn primary" href="{{ url_for('ark_play_missao',missao_id=m.id) }}">{{ 'Continuar' if m.feitas else 'Começar' }}</a>
+          {% if m.estado=='pendente' and m.bloqueada_jornada %}<span class="apx-badge soon">Etapa ainda bloqueada</span>
+          {% elif m.estado=='pendente' %}<a class="apx-btn primary" href="{{ url_for('ark_play_missao',missao_id=m.id) }}">{{ 'Continuar' if m.feitas else 'Começar' }}</a>
           {% elif m.estado=='concluida' %}<a class="apx-btn" href="{{ url_for('ark_play_missao',missao_id=m.id) }}">Ver conclusão</a>
           {% elif m.estado=='agendada' %}<span class="apx-badge soon">Abre em {{ m.inicio_br }}</span>
           {% else %}<span class="apx-badge soon">Encerrada</span>{% endif %}
@@ -34,10 +36,7 @@
     </div>
     <div class="apx-empty" id="apx-missoes-vazio" {% if contagens.pendente %}hidden{% endif %}><h3>Nenhuma missão pendente</h3><p>Quando surgirem novos desafios, você os encontrará nesta seção.</p></div>
   </section>
-  <section id="conquistas" class="apx-section apx-achievement-section"><div class="apx-header"><div><h2>Minhas conquistas</h2><p class="muted">Medalhas por esforço e aprendizagem.</p></div><span class="apx-badge">{{ ganhos|length }} conquistadas</span></div>
-    <div class="apx-achieve-summary"><strong>{{ ganhos|length }} de {{ conquistas|length }} conquistas</strong><div class="apx-progress" role="progressbar" aria-valuenow="{{ (100*ganhos|length/conquistas|length)|round|int }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ (100*ganhos|length/conquistas|length)|round|int }}%"></span></div></div>
-    <div class="apx-award-grid">{% for codigo,nome,descricao in conquistas %}<article class="apx-award {{ 'is-earned' if codigo in ganhos else 'is-locked' }}"><div class="apx-award-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9"/></svg></div><div><strong>{{ nome }}</strong><p>{{ descricao }}</p><span class="apx-award-state">{{ 'Medalha desbloqueada' if codigo in ganhos else 'Continue participando para conquistar' }}</span></div><span class="apx-award-status">{{ 'Conquistada' if codigo in ganhos else 'Bloqueada' }}</span></article>{% endfor %}</div>
-  </section>
+  <section class="apx-card jornada-conquistas-link"><div><h2>Minhas conquistas</h2><p class="muted">Medalhas por evolução e etapas da Jornada de Aprendizagem.</p></div><a class="apx-btn primary" href="{{ url_for('ark_jornada_conquistas') }}">Ver medalhas</a></section>
   <p class="apx-footer">Pontuação exclusiva do ARK PLAY. Não altera seu boletim escolar.</p>
 </main>
 <script src="{{ url_for('static',filename='js/ark-play-v28.js') }}?v=28" defer></script>

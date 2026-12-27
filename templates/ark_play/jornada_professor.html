@@ -1,0 +1,18 @@
+{% extends 'layout/base.html' %}
+{% block titulo %}Trilhas de aprendizagem | ARK PLAY{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=37"><link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-jornada.css') }}?v=37">{% endblock %}
+{% block conteudo %}
+<main class="apx jornada">
+  <div class="apx-header jornada-heading"><div><div class="eyebrow">ARK PLAY / Jornada de Aprendizagem</div><h1>Trilhas de aprendizagem</h1><p class="muted">Organize missões em etapas e acompanhe a evolução das suas turmas.</p></div><a class="apx-btn primary" href="{{ url_for('ark_jornada_criar') }}">+ Criar trilha</a></div>
+  <nav class="jornada-tabs" aria-label="Navegação do ARK PLAY"><a href="{{ url_for('ark_play_professor') }}">Missões</a><a class="is-active" aria-current="page" href="{{ url_for('ark_jornada_professor') }}">Trilhas</a></nav>
+  <section class="apx-grid jornada-metrics"><article class="apx-card"><small>Trilhas cadastradas</small><strong>{{ trilhas|length }}</strong></article><article class="apx-card"><small>Trilhas publicadas</small><strong>{{ trilhas|selectattr('publicada')|list|length }}</strong></article><article class="apx-card"><small>Turmas autorizadas</small><strong>{{ turmas|length }}</strong></article></section>
+  <section class="jornada-toolbar apx-card"><label for="jornada-busca">Buscar uma trilha</label><input id="jornada-busca" type="search" placeholder="Nome, disciplina ou turma" autocomplete="off"></section>
+  <div class="jornada-cards" id="jornada-lista">
+  {% for t in trilhas %}<article class="apx-card jornada-trilha-card" data-jornada-busca="{{ (t.titulo ~ ' ' ~ t.disciplina ~ ' ' ~ t.turma_nome ~ ' ' ~ t.escola_nome)|lower }}">
+   <div class="jornada-card-head"><span class="apx-tag">{{ t.disciplina }}</span><span class="jornada-state {{ 'publicada' if t.publicada else 'rascunho' }}">{{ 'Publicada' if t.publicada else 'Rascunho' }}</span></div>
+   <h2>{{ t.titulo }}</h2><p class="muted">{{ t.turma_nome }}{% if pessoa.cargo=='Administrador Geral' %} · {{ t.escola_nome }}{% endif %}</p><p class="muted">{{ t.etapas }} {{ 'etapa' if t.etapas==1 else 'etapas' }} · Mínimo {{ t.minimo_percent }}% de acertos</p>
+   <div class="jornada-actions"><a class="apx-btn primary" href="{{ url_for('ark_jornada_editar',trilha_id=t.id) }}">{{ 'Gerenciar etapas' if t.publicada else 'Continuar edição' }}</a><a class="apx-btn" href="{{ url_for('ark_jornada_relatorio',trilha_id=t.id) }}">Acompanhar alunos</a></div>
+  </article>{% else %}<section class="apx-empty"><h2>Organize sua primeira jornada</h2><p>Crie uma trilha, divida em etapas e vincule missões existentes para que a turma avance gradualmente.</p><a class="apx-btn primary" href="{{ url_for('ark_jornada_criar') }}">Criar primeira trilha</a></section>{% endfor %}
+  </div><p id="jornada-sem-resultados" class="apx-empty" hidden>Nenhuma trilha corresponde à busca.</p>
+  <p class="apx-footer">Os resultados do ARK PLAY não modificam notas, matrículas ou registros escolares oficiais.</p>
+</main><script src="{{ url_for('static',filename='js/ark-play-jornada.js') }}?v=37" defer></script>{% endblock %}
