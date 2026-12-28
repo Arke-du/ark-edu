@@ -203,7 +203,13 @@ def _contexto(pessoa):
         turmas = _turmas_autorizadas(c, e, a, pessoa) if a else []
         t = _selecionar(turmas, 'turma', selecionar_primeiro=False)
         comps = _componentes_autorizados(c, e, t, pessoa) if t else []
-        d = _selecionar(comps, 'componente', selecionar_primeiro=False)
+        # Na chamada consolidada a disciplina não é filtro. Um componente
+        # autorizado pode ser usado internamente pelas rotinas legadas do Diário,
+        # mas nunca limita as aulas de destino nem aparece no formulário.
+        modo_consolidado = (request.values.get('tipo', 'frequencia') == 'frequencia' and
+                            (request.values.get('modo_frequencia') == 'consolidada' or
+                             getattr(request,'path','').startswith('/diario-experimental/api/frequencia-consolidada')))
+        d = (int(comps[0]['id']) if comps else None) if modo_consolidado else _selecionar(comps, 'componente', selecionar_primeiro=False)
         alunos = c.execute('''SELECT DISTINCT al.id,al.nome FROM aluno_matriculas m
             JOIN alunos al ON al.id=m.aluno_id AND al.escola_id=m.escola_id
             WHERE m.escola_id=? AND m.ano_letivo_id=? AND m.turma_id=? ORDER BY al.nome''', (e, a, t)).fetchall() if d else []
@@ -211,8 +217,18 @@ def _contexto(pessoa):
             AND (EXISTS (SELECT 1 FROM professor_vinculos pv WHERE pv.professor_id=u.id AND pv.turma_id=? AND pv.componente_id=?)
               OR EXISTS (SELECT 1 FROM professor_componentes pc WHERE pc.professor_id=u.id AND pc.turma_id=? AND pc.componente_id=? AND pc.escola_id=?))
             ORDER BY u.nome''', (e, t, d, t, d, e)).fetchall() if d else []
+        # Todos os docentes com vínculo à TURMA, não apenas à disciplina selecionada.
+        docentes_consolidados = c.execute('''SELECT DISTINCT u.id,u.nome FROM usuarios u
+            WHERE u.escola_id=? AND u.ativo=1 AND (
+              EXISTS (SELECT 1 FROM professor_vinculos pv WHERE pv.professor_id=u.id AND pv.turma_id=?)
+              OR EXISTS (SELECT 1 FROM professor_componentes pc
+                         WHERE pc.professor_id=u.id AND pc.turma_id=? AND pc.escola_id=?))
+            ORDER BY u.nome''', (e,t,t,e)).fetchall() if t else []
+        if pessoa['cargo'] in PROFESSORES:
+            docentes_consolidados = [doc for doc in docentes_consolidados if int(doc['id'])==pessoa['id']]
     return {'escolas': escolas, 'anos': anos, 'turmas': turmas, 'comps': comps,
-            'alunos': alunos, 'docentes': docentes, 'e': e, 'a': a, 't': t, 'd': d}
+            'alunos': alunos, 'docentes': docentes, 'docentes_consolidados': docentes_consolidados,
+            'e': e, 'a': a, 't': t, 'd': d}
 
 
 def _config(b, e, a):
@@ -625,6 +641,8 @@ def index():
     ctx = _contexto(pessoa)
     e, a, t, d = (ctx[k] for k in ('e', 'a', 't', 'd'))
     tipo = request.values.get('tipo', 'frequencia')
+    modo_frequencia = request.values.get('modo_frequencia','disciplina') if tipo == 'frequencia' else 'disciplina'
+    if modo_frequencia not in ('disciplina','consolidada'): abort(400,'Modo de frequência inválido.')
     if tipo not in TIPOS or (tipo == 'situacao' and pessoa['cargo'] in PROFESSORES):
         abort(403)
     with closing(fonte()) as c:
@@ -950,8 +968,36 @@ def index():
         with closing(beta()) as b:
             resumo = _resumo_bimestre(b,e,a,t,d,tipo,bimestre,ctx['alunos'],quadro,calendario,periodos,
                                        notas_mapa,regra)
+    docentes_consolidados=ctx['docentes_consolidados']
+    if modo_frequencia=='consolidada' and all((e,a,t)):
+        permitidos={int(prof['id']) for prof in docentes_consolidados}
+        enviado=request.values.get('professor_consolidada')
+        if enviado not in (None,''):
+            try: professor_consolidada=int(enviado)
+            except (ValueError,TypeError): abort(400,'Professor inválido.')
+            if professor_consolidada not in permitidos: abort(403,'Professor fora do vínculo.')
+        else:
+            professor_consolidada=(pessoa['id'] if pessoa['cargo'] in PROFESSORES and pessoa['id'] in permitidos
+                                   else int(docentes_consolidados[0]['id']) if len(docentes_consolidados)==1 else None)
+        datas_consolidadas=(_datas_frequencia_consolidada(e,a,t,professor_consolidada,bimestre,
+                            periodos,calendario,ano_numero) if professor_consolidada else [])
+        data_pedida=request.values.get('data_consolidada')
+        datas_validas={row['data'] for row in datas_consolidadas}
+        if data_pedida and data_pedida not in datas_validas:
+            abort(400,'Escolha uma data gerada na grade do professor.')
+        hoje=_hoje_escolar().isoformat()
+        data_consolidada_selecionada=(data_pedida or
+            next((row['data'] for row in reversed(datas_consolidadas) if row['data']<=hoje),None) or
+            (datas_consolidadas[0]['data'] if datas_consolidadas else ''))
+    else:
+        professor_consolidada=None
+        datas_consolidadas=[]
+        data_consolidada_selecionada=''
     return render_template('diario_beta.html', **ctx, tipo=tipo, chave=chave, dados=dados, resumo=resumo,
                            config=config, periodos=periodos, progresso=progresso, total=total, pessoa=pessoa,
+                           modo_frequencia=modo_frequencia,professor_consolidada=professor_consolidada,
+                           datas_consolidadas=datas_consolidadas,
+                           data_consolidada_selecionada=data_consolidada_selecionada,
                            **contexto_extra)
 
 
@@ -1411,22 +1457,52 @@ def relatorios():
     return render_template('diario_relatorios.html',**ctx,pessoa=pessoa,periodo=periodo,modo=modo,blocos=blocos,config_relatorio=cfg,logo_relatorio=logo_relatorio)
 
 
+def _datas_frequencia_consolidada(e,a,t,professor_id,bi,periodos,calendario,ano_numero):
+    """Datas geradas pela grade real e exceções letivas; sem disciplinas de terceiros."""
+    periodo=periodos.get(bi,{})
+    if not (periodo.get('inicio') and periodo.get('fim')):
+        return []
+    primeira=date.fromisoformat(periodo['inicio'])
+    ultima=date.fromisoformat(periodo['fim'])
+    if primeira>ultima or (ultima-primeira).days>370:
+        return []
+    semanas=(ultima-(primeira-timedelta(days=primeira.weekday()))).days//7+1
+    agrupadas={}
+    docente={'id':professor_id,'cargo':'Professor'}
+    with closing(fonte()) as c, closing(beta()) as b:
+        for comp in _componentes_autorizados(c,e,t,docente):
+            comp_id=int(comp['id'])
+            quadro=_aulas_do_quadro(c,e,a,t,comp_id,docente)
+            for aula in _agenda_janela(quadro,primeira,ano_numero,b,e,a,t,comp_id,
+                                      semanas=semanas,calendario=calendario,periodos=periodos,bimestre=bi):
+                dia=aula['data']
+                grupo=agrupadas.setdefault(dia,{'data':dia,'aulas':0,'componentes':set()})
+                grupo['aulas']+=1
+                grupo['componentes'].add(comp['nome'])
+    nomes=('Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro')
+    dias=('Seg','Ter','Qua','Qui','Sex','Sáb','Dom')
+    return [dict(data=dia,mes=dia[:7],mes_nome=f'{nomes[int(dia[5:7])-1]} {dia[:4]}',
+                 dia_semana=dias[date.fromisoformat(dia).weekday()],
+                 aulas=item['aulas'],disciplinas=len(item['componentes']))
+            for dia,item in sorted(agrupadas.items())]
+
+
 @bp.route('/api/frequencia-consolidada/previa', methods=['GET'])
 def previa_frequencia_consolidada():
     """Confere as aulas e os vínculos sem gravar dados de frequência."""
     pessoa = _usuario()
     ctx = _contexto(pessoa)
     e,a,t,d = (ctx[k] for k in ('e','a','t','d'))
-    if not all((e,a,t,d)):
-        return jsonify(ok=False, erro='Selecione escola, turma e disciplina.'),400
+    if not all((e,a,t)):
+        return jsonify(ok=False, erro='Selecione escola e turma.'),400
     try:
         dia = _validar_data(request.args.get('data_consolidada'))
         professor = int(request.args.get('professor_consolidada') or pessoa['id'])
     except (ValueError,TypeError):
         return jsonify(ok=False, erro='Informe data e professor válidos.'),400
-    docentes={int(row['id']) for row in ctx['docentes']}
+    docentes={int(row['id']) for row in ctx['docentes_consolidados']}
     if (pessoa['cargo'] in PROFESSORES and professor!=pessoa['id']) or professor not in docentes:
-        return jsonify(ok=False, erro='Professor não vinculado à disciplina escolhida.'),403
+        return jsonify(ok=False, erro='Professor não vinculado a esta turma.'),403
     with closing(beta()) as b:
         cfg,periodos=_config(b,e,a)
         cal=_calendario(b,e,a,cfg)
@@ -1442,17 +1518,15 @@ def previa_frequencia_consolidada():
             docente={'id':professor,'cargo':'Professor'}
             disciplinas=_componentes_autorizados(c,e,t,docente)
             aulas=[]
-            origem=False
             for disciplina in disciplinas:
                 quadro=_aulas_do_quadro(c,e,a,t,int(disciplina['id']),docente)
                 agenda=_agenda_semana(quadro,dia,int(numero['ano']),b,e,a,t,int(disciplina['id']),cal,periodos,bi)
                 for aula in agenda:
                     if aula['data']==dia.isoformat():
-                        if int(disciplina['id'])==d:origem=True
                         aulas.append(dict(disciplina=disciplina['nome'],periodo=aula['ordem'],
                                           inicio=aula.get('inicio',''),fim=aula.get('fim','')))
-            if not aulas or not origem:
-                return jsonify(ok=False,erro='Este professor não tem aula da disciplina selecionada nessa data.'),400
+            if not aulas:
+                return jsonify(ok=False,erro='Este professor não possui aulas geradas nessa data para a turma.'),400
     return jsonify(ok=True,aulas=sorted(aulas,key=lambda r:(r['periodo'],r['disciplina'])),
                    disciplinas=len({r['disciplina'] for r in aulas}))
 
@@ -1466,19 +1540,19 @@ def salvar_frequencia_consolidada():
     pessoa = _usuario()
     ctx = _contexto(pessoa)
     e,a,t,d = (ctx[k] for k in ('e','a','t','d'))
-    if not all((e,a,t,d)):
-        abort(400, 'Selecione escola, turma e disciplina.')
+    if not all((e,a,t)):
+        abort(400, 'Selecione escola e turma.')
     dia = _validar_data(request.form.get('data_consolidada'))
     if len(request.form.get('valores_json','')) > 120000: abort(413)
     try:
         valores = json.loads(request.form.get('valores_json','{}'))
         professor_id = int(request.form.get('professor_consolidada') or pessoa['id'])
     except (ValueError,TypeError,json.JSONDecodeError): abort(400, 'Dados inválidos.')
-    docentes = {int(row['id']) for row in ctx['docentes']}
+    docentes = {int(row['id']) for row in ctx['docentes_consolidados']}
     if pessoa['cargo'] in PROFESSORES:
         if professor_id != pessoa['id']: abort(403)
     elif professor_id not in docentes:
-        abort(403, 'Professor não vinculado à turma e disciplina selecionadas.')
+        abort(403, 'Professor não vinculado à turma selecionada.')
     alunos = {str(row['id']) for row in ctx['alunos']}
     if not alunos:
         abort(400, 'Esta turma não possui estudantes matriculados.')
@@ -1501,7 +1575,6 @@ def salvar_frequencia_consolidada():
             docente = {'id':professor_id,'cargo':'Professor'}
             componentes = _componentes_autorizados(c,e,t,docente)
             aulas_destino = []
-            encontrou_origem = False
             for comp in componentes:
                 quadro = _aulas_do_quadro(c,e,a,t,int(comp['id']),docente)
                 # Um dia específico, sem gerar nem lançar aulas que não estejam previstas.
@@ -1509,10 +1582,9 @@ def salvar_frequencia_consolidada():
                                         calendario,periodos,bi)
                 for aula in agenda:
                     if aula['data']==dia.isoformat():
-                        if int(comp['id']) == d: encontrou_origem = True
                         aulas_destino.append((int(comp['id']),aula['chave']))
-        if not encontrou_origem or not aulas_destino:
-            abort(400, 'Este professor não tem aula da disciplina selecionada nessa data.')
+        if not aulas_destino:
+            abort(400, 'Este professor não possui aulas geradas nessa data para a turma.')
         with b:
             # Valida o conjunto COMPLETO antes de escrever qualquer disciplina.
             mapas_finais = {}
@@ -1532,5 +1604,7 @@ def salvar_frequencia_consolidada():
                 b.execute('''INSERT OR REPLACE INTO registros(escola,ano,turma,componente,tipo,chave,dados)
                               VALUES (?,?,?,?,?,?,?)''',
                           (e,a,t,comp,'frequencia',chave,json.dumps(mapas_finais[(comp,chave)],ensure_ascii=False)))
-    return redirect(url_for('diario_beta.index',escola=e,turma=t,componente=d,tipo='frequencia',
-                            bimestre=bi,semana=dia.isoformat(),salvo=1,consolidada=len(aulas_destino)))
+    return redirect(url_for('diario_beta.index',escola=e,turma=t,tipo='frequencia',
+                            modo_frequencia='consolidada',professor_consolidada=professor_id,
+                            data_consolidada=dia.isoformat(),bimestre=bi,salvo=1,
+                            consolidada=len(aulas_destino)))
