@@ -1486,16 +1486,28 @@ def _datas_frequencia_consolidada(e,a,t,professor_id,bi,periodos,calendario,ano_
     dias=('Seg','Ter','Qua','Qui','Sex','Sáb','Dom')
     resultado=[]
     for dia,item in sorted(agrupadas.items()):
-        # Uma célula representa TODAS as aulas daquele docente na data.
-        # Quando um aluno tem marcações divergentes entre disciplinas/períodos,
-        # exibe 'M' em vez de ocultar a divergência ou escolher uma nota ao acaso.
-        estados={aid: (valores[0] if valores and len(set(valores))==1 else 'M')
-                 for aid,valores in item['estados'].items()}
+        # V48: 'sem registro' NÃO é um estado contrário a Presente/Falta.
+        # Divergência verdadeira exige dois estados efetivos diferentes.
+        # Registros parciais permanecem visíveis e podem ser completados
+        # voluntariamente, sem apagar as frequências já lançadas.
+        estados={}
+        parciais={}
+        detalhes={}
+        for aid,valores in item['estados'].items():
+            preenchidos=[v for v in valores if v not in (None,'')]
+            tipos=set(preenchidos)
+            estado=('M' if len(tipos)>1 or any(v not in ('P','F','J') for v in preenchidos)
+                    else (preenchidos[0] if preenchidos else ''))
+            estados[aid]=estado
+            parciais[aid]=bool(preenchidos) and len(preenchidos)<len(valores) and estado!='M'
+            detalhes[aid]=dict(registradas=len(preenchidos),total=len(valores))
         resultado.append(dict(data=dia,mes=dia[:7],mes_nome=f'{nomes[int(dia[5:7])-1]} {dia[:4]}',
                      dia_semana=dias[date.fromisoformat(dia).weekday()],
                      aulas=item['aulas'],disciplinas=len(item['componentes']),estados=estados,
+                     parciais=parciais,detalhes=detalhes,
                      registrados=sum(v in ('P','F','J') for v in estados.values()),
-                     divergentes=sum(v=='M' for v in estados.values())))
+                     divergentes=sum(v=='M' for v in estados.values()),
+                     incompletos=sum(parciais.values())))
     return resultado
 
 
