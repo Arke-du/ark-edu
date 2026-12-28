@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Configurações do Diário | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v41.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v43.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root dc-config-v39">
@@ -33,7 +33,7 @@
 {% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Configurações salvas. As próximas agendas do Diário seguirão as datas definidas.</div>{% endif %}
 <form class="dc-filter dc-config-filter" id="dc-filter" method="get">
  <label {% if pessoa.cargo != "Administrador Geral" and escolas|length==1 %}hidden{% endif %}><span>Escola</span><select name="escola" data-cascade><option value="">Selecione a escola</option>{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
- <label {% if pessoa.cargo != "Administrador Geral" and anos|length==1 %}hidden{% endif %}><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
+ <label hidden><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
  <button class="dc-btn dc-btn-primary" type="submit">{{ icone('search') }} Consultar</button>
 </form>
 {% if e and a %}
@@ -88,6 +88,8 @@
     <label class="dc-switch-row"><span>Permitir falta justificada</span><input type="checkbox" name="permitir_justificada" {% if config.permitir_justificada %}checked{% endif %}></label>
     <label class="dc-switch-row"><span>Bloquear aulas fora dos bimestres</span><input type="checkbox" name="restringir_datas" {% if config.restringir_datas %}checked{% endif %}></label>
     <label class="dc-inline-number">Nota máxima por avaliação<input type="text" name="nota_maxima" value="{{ config.nota_maxima }}" inputmode="decimal" required pattern="[0-9]+([.,][0-9]{1,2})?"></label>
+    <label class="dc-inline-number">Média mínima para aprovação no bimestre<input type="text" name="media_aprovacao" value="{{ config.media_aprovacao|string|replace('.',',') }}" inputmode="decimal" required pattern="[0-9]+([.,][0-9]{1,2})?" aria-label="Média de aprovação bimestral"></label>
+    <p class="dc-help">Essa média define Aprovado/Reprovado na tela de notas, sem alterar o boletim oficial.</p>
     <p class="dc-help">Depois do prazo, os registros permanecem disponíveis para leitura, sem novos lançamentos.</p>
    </section>
    <section class="dc-panel-v39"><header class="dc-panel-heading"><div><h2>{{ icone('chart') }} Fórmulas e avaliações</h2><p>Quantidade e fórmula das notas por turma, disciplina e bimestre.</p></div></header>
@@ -99,5 +101,5 @@
 </form>
 {% else %}<div class="dc-editor dc-empty">Selecione uma escola com ano letivo cadastrado.</div>{% endif %}
 </section>
-<script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v41.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v43.js') }}" defer></script>
 {% endblock %}

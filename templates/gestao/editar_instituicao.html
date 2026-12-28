@@ -28,6 +28,20 @@
     id="form-instituicao"
 >
 
+    <!-- Acesso por instituição (o Admin Geral define os módulos permitidos). -->
+    <section class="card form-card" style="border:1px solid #d4e5ed;border-radius:14px;padding:20px;margin:18px 0;background:#f7fcfc">
+      <h2 style="color:#163b57;margin:0 0 8px">Módulos habilitados nesta instituição</h2>
+      <p style="font-size:13px;color:#587388;margin-bottom:14px">Desmarcar um módulo oculta o acesso dos usuários vinculados e bloqueia suas páginas principais. Novas instituições começam com todos habilitados.</p>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+       {% for codigo,nome in [('horarios','Horários'),('diario','Diário de Classe'),('avaliacoes','Avaliações / Provas')] %}
+        <label style="display:flex;gap:9px;align-items:center;border:1px solid #d2e2e8;background:white;border-radius:10px;padding:12px 15px;font-weight:700;color:#234960">
+         <input type="checkbox" name="modulos_instituicao" value="{{ codigo }}" {% if codigo in modulos_habilitados %}checked{% endif %}>
+         {{ nome }}
+        </label>
+       {% endfor %}
+      </div>
+    </section>
+
     <!-- ==========================
          INFORMAÇÕES GERAIS
     =========================== -->

@@ -109,8 +109,18 @@
       const aid = field.dataset.aluno;
       const avg = root()?.querySelector(`.dc-average[data-aluno="${aid}"]`);
       const state = root()?.querySelector(`.dc-row-state[data-aluno="${aid}"]`);
-      if (avg) {avg.textContent = formatNumber(result.media ?? result.parcial);avg.classList.toggle('is-partial', result.media===null && result.parcial!==null);}
-      if (state) {state.textContent = result.completa ? 'Calculada' : result.parcial!==null ? 'Parcial' : 'A completar'; state.classList.toggle('ok', result.completa);state.classList.toggle('partial', !result.completa && result.parcial!==null);}
+      if (avg) {
+        avg.textContent = result.media===null && result.previa!==null ? formatNumber(result.previa) + '*' : formatNumber(result.media);
+        avg.title = result.substituida ? `Recuperação substituiu N${result.substituida}; nota original preservada.` :
+                    (result.completa ? 'Resultado da fórmula cadastrada' : result.previa!==null ? 'Prévia pela fórmula com lacunas iguais a 0; não é média final' : 'Aguardando as notas exigidas pela fórmula');
+        avg.classList.toggle('is-partial',result.media===null && result.previa!==null);
+      }
+      if (state) {
+        state.textContent = result.situacao;
+        state.classList.toggle('ok', result.situacao==='Aprovado');
+        state.classList.toggle('dc-failed', result.situacao==='Reprovado');
+        state.classList.toggle('partial', result.situacao==='Pendente');
+      }
       applyProgress(result.resumo);
       hadError = false;
     } catch (error) {
@@ -184,6 +194,14 @@
     });
   }
   function initLinks() {
+    root()?.querySelector('[data-dc-month]')?.addEventListener('change',ev=>{
+      const target=new URL(location.href);
+      target.searchParams.set('mes',ev.target.value);
+      target.searchParams.delete('semana');
+      target.searchParams.delete('chave');
+      target.searchParams.delete('data');
+      load(target.pathname+target.search);
+    });
     root()?.querySelectorAll('a[data-dc-ajax]').forEach(link => {
       link.addEventListener('click', ev => {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
@@ -206,8 +224,8 @@
       Object.entries(result.medias).forEach(([id,average]) => {
         const a=root()?.querySelector(`.dc-average[data-aluno="${id}"]`);
         const state=root()?.querySelector(`.dc-row-state[data-aluno="${id}"]`);
-        if(a){a.textContent=formatNumber(average??result.parciais[id]);a.classList.toggle('is-partial',average===null && result.parciais[id]!==null);}
-        if(state){state.textContent=average!==null?'Calculada':result.parciais[id]!==null?'Parcial':'A completar';state.classList.toggle('ok',average!==null);state.classList.toggle('partial',average===null&&result.parciais[id]!==null);}
+        if(a){a.textContent=average===null && result.previas[id]!==null?formatNumber(result.previas[id])+'*':formatNumber(average);a.classList.toggle('is-partial',average===null && result.previas[id]!==null);a.title=result.substituidas[id]?`Recuperação substituiu N${result.substituidas[id]}; nota original preservada.`:(average===null?'Prévia pela fórmula, lacunas consideradas 0; não é média final':'Resultado da fórmula cadastrada');}
+        if(state){state.textContent=result.situacoes[id];state.classList.toggle('ok',result.situacoes[id]==='Aprovado');state.classList.toggle('dc-failed',result.situacoes[id]==='Reprovado');state.classList.toggle('partial',result.situacoes[id]==='Pendente');}
       });
       applyProgress(result.resumo);
       hadError=false;status(`✓ ${result.atualizadas} nota(s) salvas automaticamente`, 'saved');

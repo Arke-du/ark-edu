@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v41.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v43.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root">
@@ -30,7 +30,7 @@
 {% if request.args.get('salvo') %}<div class="dc-notice">Regras aplicadas às turmas e disciplinas selecionadas.</div>{% endif %}
 <form class="dc-filter dc-config-filter" id="dc-filter" method="get">
 <label {% if pessoa.cargo != "Administrador Geral" and escolas|length==1 %}hidden{% endif %}><span>Escola</span><select name="escola" data-cascade><option value="">Selecione a escola</option>{% for i in escolas %}<option value="{{ i.id }}" {% if i.id==e %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
-<label {% if pessoa.cargo != "Administrador Geral" and anos|length==1 %}hidden{% endif %}><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
+<label hidden><span>Ano letivo</span><select name="ano" data-cascade {% if not e %}disabled{% endif %}><option value="">Selecione o ano</option>{% for i in anos %}<option value="{{ i.id }}" {% if i.id==a %}selected{% endif %}>{{ i.nome }}</option>{% endfor %}</select></label>
 <button class="dc-btn dc-btn-primary" type="submit">Consultar</button></form>
 {% if e and a %}
 <details class="dc-editor dc-settings"><summary class="dc-btn dc-btn-outline">+ Nova regra / alterar regra</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="escola" value="{{ e }}"><input type="hidden" name="ano" value="{{ a }}">
@@ -41,4 +41,4 @@
 <div class="dc-footer"><span>A regra será aplicada somente às combinações de turma e disciplina que existirem na escola.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Aplicar regra</button></div></form></details>
 <div class="dc-editor dc-existing"><h2>Regras configuradas <span class="dc-count">{{ grupos|length }}</span></h2>{% for k, itens in grupos.items() %}<details class="dc-v41-rule-group"><summary><strong>{{ 'Sem nota' if k[0]==0 else (k[0]|string ~ ' nota(s) · ' ~ k[1]) }}</strong> — {{ itens|length }} vínculos</summary><table class="dc-table"><thead><tr><th>Turma</th><th>Disciplina</th><th>Bimestre</th></tr></thead><tbody>{% for r in itens %}<tr><td>{{ r.turma_nome }}</td><td>{{ r.componente_nome }}</td><td>{{ r.bimestre }}º</td></tr>{% endfor %}</tbody></table></details>{% else %}<p>Nenhuma regra personalizada. Padrão: N1.</p>{% endfor %}</div>
 {% endif %}
-</section><script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v41.js') }}" defer></script>{% endblock %}
+</section><script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v43.js') }}" defer></script>{% endblock %}

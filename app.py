@@ -16566,6 +16566,8 @@ def nova_instituicao():
             ))
 
             escola_id = cursor.lastrowid
+            salvar_modulos_instituicao_v43(cursor, escola_id,
+                request.form.getlist('modulos_instituicao'))
 
             # -------------------------------------------------
             # Cria e ativa o primeiro ano letivo oficial
@@ -18700,6 +18702,37 @@ def permissao_modulo(modulo):
     usuario_id = session.get("usuario_id")
     cargo = session.get("usuario_cargo", "").strip()
 
+    # A instituição delimita o máximo de acesso; a permissão do usuário
+    # apenas restringe mais, nunca libera um módulo desabilitado na escola.
+    if cargo != 'Administrador Geral':
+        codigo = {'Diário de Classe':'diario','Horários':'horarios',
+                  'Provas':'avaliacoes','Avaliações':'avaliacoes',
+                  'Aplicações':'avaliacoes'}.get(modulo)
+        if codigo:
+            con_modulos = conectar_banco()
+            try:
+                registro = con_modulos.execute('SELECT escola_id FROM usuarios WHERE id=?', (usuario_id,)).fetchone()
+                escola_modulo = registro[0] if registro else None
+                if not escola_modulo:
+                    if cargo != 'Professor Autônomo':
+                        return False
+                elif codigo not in modulos_habilitados_instituicao_v43(con_modulos.cursor(), escola_modulo):
+                    return False
+            finally:
+                con_modulos.close()
+
+    if modulo == 'Horários':
+        if cargo not in {'Administrador Geral','Administrador da Instituição','Coordenador',
+                         'Professor Autônomo','Professor'}:
+            return False
+        con_horario = conectar_banco()
+        try:
+            regra = con_horario.execute('''SELECT pode_acessar FROM usuario_permissoes
+                WHERE usuario_id=? AND modulo='Horários' LIMIT 1''', (usuario_id,)).fetchone()
+            return bool(regra[0]) if regra else True
+        finally:
+            con_horario.close()
+
     # Diário de Classe: visível aos perfis escolares elegíveis, com opção
     # de negativa individual explícita, mesmo quando outros módulos são personalizados.
     if modulo == "Diário de Classe":
@@ -18803,6 +18836,24 @@ def permissao_modulo(modulo):
 
     finally:
         banco.close()
+
+@app.before_request
+def aplicar_modulos_instituicao_v43():
+    if not session.get('usuario_id') or session.get('usuario_cargo') == 'Administrador Geral':
+        return None
+    rota = request.path
+    modulo = None
+    if request.blueprint == 'horarios_novo' or rota.startswith('/horarios'):
+        modulo = 'Horários'
+    elif (rota.startswith(('/provas','/prova/','/aplicacoes/','/avaliacoes',
+                           '/gerador-avaliacoes','/gerar_prova','/editar_prova',
+                           '/atualizar_prova','/corrigir_cartoes','/importar_cartoes',
+                           '/cartao_resposta'))):
+        modulo = 'Provas'
+    if modulo and not permissao_modulo(modulo):
+        abort(403, 'Módulo não habilitado para esta instituição ou usuário.')
+    return None
+
 
 @app.context_processor
 def inject_permissoes():
@@ -19528,6 +19579,56 @@ def garantir_schema_persistente_critico():
         banco.close()
 
 garantir_schema_persistente_critico()
+
+def garantir_modulos_instituicao_v43():
+    """Migração aditiva: escolas antigas permanecem com módulos liberados."""
+    conexao = conectar_banco()
+    try:
+        with conexao:
+            conexao.execute('''CREATE TABLE IF NOT EXISTS instituicao_modulos (
+                escola_id INTEGER NOT NULL, modulo TEXT NOT NULL,
+                habilitado INTEGER NOT NULL DEFAULT 1 CHECK(habilitado IN (0,1)),
+                PRIMARY KEY(escola_id,modulo),
+                FOREIGN KEY (escola_id) REFERENCES escolas(id) ON DELETE CASCADE
+            )''')
+    finally:
+        conexao.close()
+
+
+def salvar_modulos_instituicao_v43(cursor, escola_id, selecionados):
+    """Chamado somente após verificação do administrador geral."""
+    permitidos = {'horarios', 'diario', 'avaliacoes'}
+    if any(nome not in permitidos for nome in selecionados):
+        raise ValueError('Módulo institucional inválido.')
+    for nome in sorted(permitidos):
+        cursor.execute('''INSERT INTO instituicao_modulos(escola_id,modulo,habilitado)
+            VALUES(?,?,?) ON CONFLICT(escola_id,modulo)
+            DO UPDATE SET habilitado=excluded.habilitado''',
+            (escola_id, nome, int(nome in selecionados)))
+
+
+def modulos_habilitados_instituicao_v43(cursor, escola_id):
+    modulos = {'horarios', 'diario', 'avaliacoes'}
+    if not escola_id:
+        return set(modulos)
+    for row in cursor.execute('''SELECT modulo,habilitado FROM instituicao_modulos
+        WHERE escola_id=?''', (escola_id,)):
+        if row[0] in modulos and not row[1]:
+            modulos.discard(row[0])
+    return modulos
+
+
+def instituicao_pode_modulo_v43(escola_id, codigo):
+    if not escola_id:
+        return False
+    conexao = conectar_banco()
+    try:
+        return codigo in modulos_habilitados_instituicao_v43(conexao.cursor(), escola_id)
+    finally:
+        conexao.close()
+
+
+garantir_modulos_instituicao_v43()
 garantir_estrutura_lgpd()
 sincronizar_anos_letivos_legados()
 corrigir_ano_corrente_inconsistente()
@@ -19840,6 +19941,8 @@ def editar_instituicao(id):
                     admin_cpf
                 ))
 
+            salvar_modulos_instituicao_v43(cursor, id,
+                request.form.getlist('modulos_instituicao'))
             banco.commit()
 
             flash(
@@ -19871,7 +19974,8 @@ def editar_instituicao(id):
             modalidades_marcadas=modalidades_marcadas,
             etapas_marcadas=etapas_marcadas,
             componentes_salvos=componentes_salvos,
-            turmas_curriculo=turmas_curriculo
+            turmas_curriculo=turmas_curriculo,
+            modulos_habilitados=modulos_habilitados_instituicao_v43(cursor,id)
         )
 
     except sqlite3.IntegrityError as erro:
