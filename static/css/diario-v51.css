@@ -1,0 +1,125 @@
+/* ArkEdus V51 — grade mensal totalmente expandida (sem rolagem interna). */
+@import url('diario-v50.css');
+
+/* O mês inteiro precisa caber na largura do painel, com todas as linhas disponíveis
+   diretamente na página. Não criar scroll horizontal/vertical dentro da frequência. */
+.dc-root .dc-consolidated-horizontal-control { display:none!important; }
+.dc-root .dc-consolidated-scroll-hint { color:#668191;font-weight:650; }
+.dc-root .dc-consolidated-matrix-panel { overflow:visible!important; min-width:0; }
+.dc-root .dc-consolidated-scroll {
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow:visible!important;
+  overflow-x:visible!important;
+  overflow-y:visible!important;
+  overscroll-behavior:auto!important;
+  scrollbar-width:none!important;
+  scrollbar-gutter:auto!important;
+  touch-action:auto!important;
+}
+/* Número de datas visíveis vem do seletor mensal. A tabela não ultrapassa o cartão. */
+.dc-root .dc-consolidated-attend-matrix {
+  --dc-num-width:39px;
+  --dc-student-width:264px;
+  --dc-visible-dates:24;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  table-layout:fixed!important;
+  border-collapse:separate;
+  border-spacing:0;
+}
+.dc-root .dc-consolidated-attend-matrix th.dc-a-num,
+.dc-root .dc-consolidated-attend-matrix td.dc-a-num {
+  width:var(--dc-num-width)!important;
+  min-width:var(--dc-num-width)!important;
+  max-width:var(--dc-num-width)!important;
+  left:0!important;
+  padding:4px 2px!important;
+}
+.dc-root .dc-consolidated-attend-matrix th.dc-a-student,
+.dc-root .dc-consolidated-attend-matrix td.dc-a-student {
+  width:var(--dc-student-width)!important;
+  min-width:var(--dc-student-width)!important;
+  max-width:var(--dc-student-width)!important;
+  left:var(--dc-num-width)!important;
+  padding:5px 7px!important;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:10.5px!important;
+}
+.dc-root .dc-consolidated-attend-matrix th.dc-consolidated-date-col,
+.dc-root .dc-consolidated-attend-matrix td.dc-consolidated-date-col {
+  width:calc((100% - var(--dc-num-width) - var(--dc-student-width)) / var(--dc-visible-dates))!important;
+  min-width:0!important;
+  max-width:none!important;
+  padding:4px 1px!important;
+  overflow:hidden;
+}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-date-head {
+  width:100%!important;
+  min-width:0!important;
+  padding:2px 0!important;
+  gap:2px!important;
+  overflow:hidden;
+}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-date-head span {
+  font-size:8px!important;
+  line-height:1.1;
+  letter-spacing:0;
+}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-date-head strong {
+  font-size:12px!important;
+  line-height:1.15;
+  margin:1px 0;
+}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-date-head small {
+  font-size:8px!important;
+  line-height:1.1;
+  white-space:nowrap;
+}
+.content .dc-root .dc-consolidated-attend-matrix th {height:61px!important;}
+.content .dc-root .dc-consolidated-attend-matrix td {height:39px!important;}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell {
+  box-sizing:border-box;
+  width:min(26px,100%)!important;
+  min-width:0!important;
+  height:26px!important;
+  border-radius:6px;
+  padding:0!important;
+  font-size:12px!important;
+  margin:0 auto!important;
+}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell[data-state='J'] {font-size:9px!important;}
+.dc-root .dc-consolidated-attend-matrix th.dc-a-num,
+.dc-root .dc-consolidated-attend-matrix th.dc-a-student {z-index:2;}
+/* Sem contêiner rolável: cabeçalhos acompanham a página; não travam a rolagem do mouse. */
+.dc-root .dc-consolidated-attend-matrix thead th {position:static!important;}
+.dc-root .dc-consolidated-attend-matrix th.dc-a-num,
+.dc-root .dc-consolidated-attend-matrix td.dc-a-num,
+.dc-root .dc-consolidated-attend-matrix th.dc-a-student,
+.dc-root .dc-consolidated-attend-matrix td.dc-a-student {position:static!important;}
+@media (min-width:1600px) {
+  .dc-root .dc-consolidated-attend-matrix {--dc-student-width:284px;}
+}
+@media (max-width:1200px) {
+  .dc-root .dc-consolidated-attend-matrix {--dc-student-width:218px;--dc-num-width:33px;}
+  .dc-root .dc-consolidated-attend-matrix td.dc-a-student {font-size:9.5px!important;}
+}
+@media (max-width:800px) {
+  /* Tablets: reduzir a largura reservada para o nome antes de reduzir as datas. */
+  .dc-root .dc-consolidated-attend-matrix {--dc-student-width:145px;--dc-num-width:27px;}
+  .dc-root .dc-consolidated-attend-matrix td.dc-a-student {font-size:8px!important;}
+  .dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell {width:min(19px,100%)!important;height:22px!important;font-size:10px!important;}
+  .dc-root .dc-consolidated-attend-matrix .dc-consolidated-date-head strong {font-size:9px!important;}
+  .dc-root .dc-consolidated-attend-matrix .dc-consolidated-date-head small {display:none!important;}
+}
+@media print {
+  .dc-root .dc-consolidated-matrix-panel {overflow:visible!important;}
+  .dc-root .dc-consolidated-scroll {overflow:visible!important;max-height:none!important;}
+  .dc-root .dc-consolidated-attend-matrix {width:100%!important;max-width:100%!important;}
+}
