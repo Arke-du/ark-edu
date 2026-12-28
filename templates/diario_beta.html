@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v49.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v50.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root" data-bimestre="{{ bimestre_selecionado }}" data-nota-maxima="{{ config.nota_maxima }}" data-media-aprovacao="{{ config.media_aprovacao }}" data-quantidade-notas="{{ regra.quantidade }}" data-justificada="{{ 'true' if config.permitir_justificada else 'false' }}">
@@ -105,7 +105,12 @@
 <section class="dc-attend-pane dc-consolidated-matrix-panel" id="dc-consolidated-panel" aria-label="Frequência consolidada por datas">
  <header class="dc-matrix-head dc-consolidated-header">
    <div><div class="dc-overline">CHAMADA CONSOLIDADA · {{ bimestre_selecionado }}º BIMESTRE</div><h2>Frequência por data</h2><p>Datas das aulas geradas na grade: uma marcação por estudante e data, aplicada às disciplinas do professor naquela turma.</p></div>
-   <span class="dc-consolidated-mode-note">{{ icone('users') }} {{ datas_consolidadas|length }} datas com aulas</span>
+   <div class="dc-consolidated-month-nav" aria-label="Navegação por mês da chamada consolidada">
+     <button type="button" class="dc-icon-button" id="dc-consolidated-month-prev" aria-label="Mês anterior" title="Mês anterior">‹</button>
+     <label class="dc-consolidated-month-label dc-consolidated-month-header"><span>Mês de referência</span><select id="dc-consolidated-month" aria-label="Escolha o mês da chamada">{% for data in datas_consolidadas %}{% if loop.first or data.mes!=datas_consolidadas[loop.index0-1].mes %}<option value="{{ data.mes }}" {% if data.mes==data_consolidada_selecionada[:7] %}selected{% endif %}>{{ data.mes_nome }}</option>{% endif %}{% endfor %}</select></label>
+     <button type="button" class="dc-icon-button" id="dc-consolidated-month-next" aria-label="Próximo mês" title="Próximo mês">›</button>
+     <span class="dc-consolidated-header-count" id="dc-consolidated-month-count" aria-live="polite"></span>
+   </div>
  </header>
  {% if not professor_consolidada %}
  <div class="dc-consolidated-empty">{{ icone('users') }} Escolha o professor no filtro superior para visualizar as datas e os estudantes.</div>
@@ -117,14 +122,17 @@
    {% for k,v in [('escola',e),('ano',a),('turma',t),('bimestre',bimestre_selecionado),('modo_frequencia','consolidada'),('professor_consolidada',professor_consolidada)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
    <div class="dc-consolidated-toolbar">
      <label class="dc-search">{{ icone('search') }}<input type="search" id="dc-search-student" placeholder="Pesquisar estudante" autocomplete="off"></label>
-     <label class="dc-consolidated-month-label"><span>Mês</span><select id="dc-consolidated-month">{% for data in datas_consolidadas %}{% if loop.first or data.mes!=datas_consolidadas[loop.index0-1].mes %}<option value="{{ data.mes }}" {% if data.mes==data_consolidada_selecionada[:7] %}selected{% endif %}>{{ data.mes_nome }}</option>{% endif %}{% endfor %}</select></label>
-     <span class="dc-consolidated-all-month" id="dc-consolidated-month-count" aria-live="polite">Todas as datas do mês · deslize horizontalmente para navegar</span>
+     <span class="dc-consolidated-scroll-hint">Mês completo na mesma grade · use a barra horizontal para navegar pelas datas.</span>
    </div>
    <div class="dc-attend-toolbar dc-consolidated-legend-row">
      <div class="dc-attend-legend"><span><b class="dc-mini dc-pres">✓</b> Presente</span><span><b class="dc-mini dc-miss">F</b> Falta</span>{% if config.permitir_justificada %}<span><b class="dc-mini dc-exc">FJ</b> Justificada</span>{% endif %}<span><b class="dc-mini dc-blank">·</b> Sem registro</span></div>
      <button type="button" class="dc-btn dc-btn-outline" id="dc-consolidated-fill">{{ icone('check') }} Preencher vazios</button>
    </div>
-   <div class="dc-matrix-scroll dc-consolidated-scroll" tabindex="0" aria-label="Grade de frequência consolidada dos alunos por data">
+   <div class="dc-consolidated-horizontal-control">
+     <span>Datas do mês <span aria-hidden="true">↔</span></span>
+     <input type="range" class="dc-consolidated-hslider" id="dc-consolidated-hslider" min="0" max="100" value="0" step="1" aria-label="Deslizar horizontalmente pelas datas do mês" title="Arraste para navegar pelas datas do mês">
+   </div>
+   <div class="dc-matrix-scroll dc-consolidated-scroll" tabindex="0" aria-label="Grade de frequência do mês: role verticalmente para os estudantes e horizontalmente para as datas">
      <table class="dc-attend-matrix dc-consolidated-attend-matrix"><thead><tr><th class="dc-a-num">Nº</th><th class="dc-a-student">Estudante</th>
        {% for data in datas_consolidadas %}<th class="dc-a-day dc-consolidated-date-col" data-dc-date="{{ data.data }}" data-dc-month="{{ data.mes }}" {% if data.mes!=data_consolidada_selecionada[:7] %}hidden{% endif %}><button class="dc-consolidated-date-head" type="button" data-preview-date="{{ data.data }}" title="Ver aulas desta data" aria-label="Consultar {{ data.aulas }} aulas de {{ data.data[8:10] }}/{{ data.data[5:7] }}"><span>{{ data.dia_semana|upper }}</span><strong>{{ data.data[8:10] }}/{{ data.data[5:7] }}</strong><small>{{ data.aulas }} aula{{ 's' if data.aulas!=1 else '' }}</small></button></th>{% endfor %}
      </tr></thead><tbody>{% for aluno in alunos %}<tr data-student="{{ aluno.nome|lower }}"><td class="dc-a-num">{{ '%02d'|format(loop.index) }}</td><td class="dc-a-student" title="{{ aluno.nome }}">{{ aluno.nome }}</td>
@@ -234,5 +242,5 @@
 {% else %}<div class="dc-editor dc-empty dc-start-state">{{ icone('school') }}<h2>{{ 'Selecione a escola para começar' if not e else 'Escolha o ano letivo' if not a else 'Selecione a turma' if not t else 'Selecione a disciplina' }}</h2><p>Os registros aparecerão após escolher escola, ano, turma e disciplina. Cada área começa sem seleção.</p></div>{% endif %}
 </section>
 <script src="{{ url_for('static', filename='js/diario-v39-config.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/diario-v49.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/diario-v50.js') }}" defer></script>
 {% endblock %}
