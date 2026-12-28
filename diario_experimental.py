@@ -980,7 +980,7 @@ def index():
             professor_consolidada=(pessoa['id'] if pessoa['cargo'] in PROFESSORES and pessoa['id'] in permitidos
                                    else int(docentes_consolidados[0]['id']) if len(docentes_consolidados)==1 else None)
         datas_consolidadas=(_datas_frequencia_consolidada(e,a,t,professor_consolidada,bimestre,
-                            periodos,calendario,ano_numero) if professor_consolidada else [])
+                            periodos,calendario,ano_numero,ctx['alunos']) if professor_consolidada else [])
         data_pedida=request.values.get('data_consolidada')
         datas_validas={row['data'] for row in datas_consolidadas}
         if data_pedida and data_pedida not in datas_validas:
@@ -1457,7 +1457,7 @@ def relatorios():
     return render_template('diario_relatorios.html',**ctx,pessoa=pessoa,periodo=periodo,modo=modo,blocos=blocos,config_relatorio=cfg,logo_relatorio=logo_relatorio)
 
 
-def _datas_frequencia_consolidada(e,a,t,professor_id,bi,periodos,calendario,ano_numero):
+def _datas_frequencia_consolidada(e,a,t,professor_id,bi,periodos,calendario,ano_numero,alunos=()):
     """Datas geradas pela grade real e exceções letivas; sem disciplinas de terceiros."""
     periodo=periodos.get(bi,{})
     if not (periodo.get('inicio') and periodo.get('fim')):
@@ -1476,15 +1476,151 @@ def _datas_frequencia_consolidada(e,a,t,professor_id,bi,periodos,calendario,ano_
             for aula in _agenda_janela(quadro,primeira,ano_numero,b,e,a,t,comp_id,
                                       semanas=semanas,calendario=calendario,periodos=periodos,bimestre=bi):
                 dia=aula['data']
-                grupo=agrupadas.setdefault(dia,{'data':dia,'aulas':0,'componentes':set()})
+                grupo=agrupadas.setdefault(dia,{'data':dia,'aulas':0,'componentes':set(),'estados':{}})
                 grupo['aulas']+=1
                 grupo['componentes'].add(comp['nome'])
+                for aluno in alunos:
+                    aid=str(aluno['id'])
+                    grupo['estados'].setdefault(aid,[]).append(aula['frequencias'].get(aid,''))
     nomes=('Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro')
     dias=('Seg','Ter','Qua','Qui','Sex','Sáb','Dom')
-    return [dict(data=dia,mes=dia[:7],mes_nome=f'{nomes[int(dia[5:7])-1]} {dia[:4]}',
-                 dia_semana=dias[date.fromisoformat(dia).weekday()],
-                 aulas=item['aulas'],disciplinas=len(item['componentes']))
-            for dia,item in sorted(agrupadas.items())]
+    resultado=[]
+    for dia,item in sorted(agrupadas.items()):
+        # Uma célula representa TODAS as aulas daquele docente na data.
+        # Quando um aluno tem marcações divergentes entre disciplinas/períodos,
+        # exibe 'M' em vez de ocultar a divergência ou escolher uma nota ao acaso.
+        estados={aid: (valores[0] if valores and len(set(valores))==1 else 'M')
+                 for aid,valores in item['estados'].items()}
+        resultado.append(dict(data=dia,mes=dia[:7],mes_nome=f'{nomes[int(dia[5:7])-1]} {dia[:4]}',
+                     dia_semana=dias[date.fromisoformat(dia).weekday()],
+                     aulas=item['aulas'],disciplinas=len(item['componentes']),estados=estados,
+                     registrados=sum(v in ('P','F','J') for v in estados.values()),
+                     divergentes=sum(v=='M' for v in estados.values())))
+    return resultado
+
+
+@bp.route('/api/frequencia-consolidada/grade', methods=['POST'])
+def salvar_grade_frequencia_consolidada():
+    '''V47: salva APENAS células modificadas da grade por datas.
+
+    Aplica cada célula às disciplinas/períodos do próprio professor na data.
+    Confere todos os vínculos e prazos antes de efetuar qualquer gravação.
+    '''
+    pessoa=_usuario()
+    ctx=_contexto(pessoa)
+    e,a,t=(ctx[k] for k in ('e','a','t'))
+    if not all((e,a,t)):
+        return jsonify(ok=False,erro='Selecione escola e turma.'),400
+    if (not session.get('portal_csrf') or
+            request.form.get('csrf_token') != session.get('portal_csrf')):
+        return jsonify(ok=False,erro='Sessão expirada. Atualize a página.'),403
+    try:
+        professor=int(request.form.get('professor_consolidada') or pessoa['id'])
+        bi=int(request.form.get('bimestre','0'))
+    except (TypeError,ValueError):
+        return jsonify(ok=False,erro='Professor ou bimestre inválido.'),400
+    permitidos={int(row['id']) for row in ctx['docentes_consolidados']}
+    if (pessoa['cargo'] in PROFESSORES and professor!=pessoa['id']) or professor not in permitidos:
+        return jsonify(ok=False,erro='Professor sem vínculo com a turma.'),403
+    if bi not in range(1,5):
+        return jsonify(ok=False,erro='Bimestre inválido.'),400
+    bruto=request.form.get('alteracoes_json','')
+    if len(bruto)>250000:
+        return jsonify(ok=False,erro='Muitas alterações para um único envio.'),413
+    try:
+        alteracoes=json.loads(bruto)
+    except (TypeError,ValueError):
+        return jsonify(ok=False,erro='Dados de frequência inválidos.'),400
+    if not isinstance(alteracoes,list) or len(alteracoes)>2500:
+        return jsonify(ok=False,erro='Quantidade de alterações inválida.'),400
+    if not alteracoes:
+        return jsonify(ok=True,alteradas=0,aulas=0,datas=0)
+    alunos={str(row['id']) for row in ctx['alunos']}
+    por_dia={}
+    vistos=set()
+    for item in alteracoes:
+        if not isinstance(item,dict):
+            return jsonify(ok=False,erro='Formato de célula inválido.'),400
+        dt,aid,estado=item.get('data'),str(item.get('aluno','')),item.get('valor')
+        try:
+            dia=_validar_data(dt)
+        except (TypeError,ValueError):
+            return jsonify(ok=False,erro='Data inválida.'),400
+        if aid not in alunos or estado not in ('','P','F','J'):
+            return jsonify(ok=False,erro='Estudante ou frequência inválidos.'),400
+        if (dt,aid) in vistos:
+            return jsonify(ok=False,erro='Célula duplicada.'),400
+        vistos.add((dt,aid))
+        por_dia.setdefault(dia,{})[aid]=estado
+    if len(por_dia)>60:
+        return jsonify(ok=False,erro='Envie no máximo 60 datas por vez.'),400
+    autorizar=request.form.get('sobrescrever_consolidada')=='1'
+    with closing(beta()) as b:
+        cfg,periodos=_config(b,e,a)
+        cal=_calendario(b,e,a,cfg)
+        validos={'P','F','J',''} if cfg['permitir_justificada'] else {'P','F',''}
+        if any(v not in validos for valores in por_dia.values() for v in valores.values()):
+            return jsonify(ok=False,erro='Falta justificada não é permitida nesta escola.'),400
+        for dia in por_dia:
+            if _bimestre_data(periodos,dia)!=bi or cal['excecoes'].get(dia.isoformat(),{}).get('tipo')=='sem_aula':
+                return jsonify(ok=False,erro='Data fora do bimestre ou sem aula.'),400
+        with closing(fonte()) as c:
+            numero=c.execute('SELECT ano FROM anos_letivos WHERE id=? AND escola_id=?',(a,e)).fetchone()
+            if not numero or any(dia.year!=int(numero['ano']) for dia in por_dia):
+                return jsonify(ok=False,erro='Data fora do ano letivo.'),400
+            docente={'id':professor,'cargo':'Professor'}
+            disciplinas=_componentes_autorizados(c,e,t,docente)
+            if not disciplinas:
+                return jsonify(ok=False,erro='Nenhuma disciplina vinculada ao professor.'),403
+            # Gera toda a janela uma única vez por componente (não executa uma
+            # consulta à grade para cada célula da matriz).
+            primeiro=min(por_dia)
+            ultimo=max(por_dia)
+            semanas=(ultimo-(primeiro-timedelta(days=primeiro.weekday()))).days//7+1
+            destinos={dia:[] for dia in por_dia}
+            for componente in disciplinas:
+                cid=int(componente['id'])
+                quadro=_aulas_do_quadro(c,e,a,t,cid,docente)
+                aulas=_agenda_janela(quadro,primeiro,int(numero['ano']),b,e,a,t,cid,
+                                    semanas=semanas,calendario=cal,periodos=periodos,bimestre=bi)
+                for aula in aulas:
+                    dia=date.fromisoformat(aula['data'])
+                    if dia in destinos:
+                        destinos[dia].append((cid,aula['chave']))
+        if any(not aulas for aulas in destinos.values()):
+            return jsonify(ok=False,erro='Uma das datas não possui aula prevista para este professor.'),400
+        # O SQLite usa transação: nenhum dia será salvo se qualquer célula
+        # estiver bloqueada ou conflitar com os registros das disciplinas.
+        atualizacoes=[]
+        try:
+            with b:
+                for dia,aulas in destinos.items():
+                    for cid,chave in aulas:
+                        _intervalo_lancamento(b,e,a,chave,'frequencia',cfg,periodos)
+                        registro=b.execute('''SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=?
+                                   AND componente=? AND tipo='frequencia' AND chave=?''',
+                                   (e,a,t,cid,chave)).fetchone()
+                        anterior=json.loads(registro['dados']) if registro else {}
+                        if not isinstance(anterior,dict):
+                            return jsonify(ok=False,erro='Há um registro inválido nessa data.'),409
+                        final=anterior.copy()
+                        for aid,valor in por_dia[dia].items():
+                            antiga=anterior.get(aid,'')
+                            if antiga not in ('',None,valor) and not autorizar:
+                                return jsonify(ok=False,conflito=True,
+                                  erro='Existem presenças diferentes em uma das disciplinas. Confirme a substituição.'),409
+                            if valor:
+                                final[aid]=valor
+                            else:
+                                final.pop(aid,None)
+                        atualizacoes.append((cid,chave,final))
+                for cid,chave,final in atualizacoes:
+                    b.execute('''INSERT OR REPLACE INTO registros(escola,ano,turma,componente,tipo,chave,dados)
+                                 VALUES (?,?,?,?,?,?,?)''',
+                              (e,a,t,cid,'frequencia',chave,json.dumps(final,ensure_ascii=False)))
+        except Exception:
+            raise
+    return jsonify(ok=True,alteradas=len(alteracoes),aulas=len(atualizacoes),datas=len(por_dia))
 
 
 @bp.route('/api/frequencia-consolidada/previa', methods=['GET'])
