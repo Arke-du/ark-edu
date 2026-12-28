@@ -70,6 +70,15 @@ def beta():
         componente INTEGER NOT NULL, bimestre INTEGER NOT NULL,
         aluno INTEGER NOT NULL, valor REAL NOT NULL,
         PRIMARY KEY(escola,ano,turma,componente,bimestre,aluno))''')
+    # Aulas inseridas manualmente ficam somente no banco experimental.
+    # O id negativo é utilizado como período virtual, sem colisões com a grade oficial.
+    c.execute('''CREATE TABLE IF NOT EXISTS aulas_manuais (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        escola INTEGER NOT NULL, ano INTEGER NOT NULL, turma INTEGER NOT NULL,
+        componente INTEGER NOT NULL, data TEXT NOT NULL, ordem INTEGER NOT NULL,
+        inicio TEXT NOT NULL DEFAULT '', fim TEXT NOT NULL DEFAULT '',
+        professor_id INTEGER NOT NULL,
+        UNIQUE(escola,ano,turma,componente,data,ordem,professor_id))''')
     c.execute('''CREATE TABLE IF NOT EXISTS dias_letivos_excecoes (
         escola INTEGER NOT NULL, ano INTEGER NOT NULL, data TEXT NOT NULL,
         tipo TEXT NOT NULL CHECK(tipo IN ('sem_aula','reposicao')),
@@ -194,7 +203,7 @@ def _contexto(pessoa):
         alunos = c.execute('''SELECT DISTINCT al.id,al.nome FROM aluno_matriculas m
             JOIN alunos al ON al.id=m.aluno_id AND al.escola_id=m.escola_id
             WHERE m.escola_id=? AND m.ano_letivo_id=? AND m.turma_id=? ORDER BY al.nome''', (e, a, t)).fetchall() if d else []
-        docentes = c.execute('''SELECT DISTINCT u.nome FROM usuarios u WHERE u.escola_id=?
+        docentes = c.execute('''SELECT DISTINCT u.id,u.nome FROM usuarios u WHERE u.escola_id=?
             AND (EXISTS (SELECT 1 FROM professor_vinculos pv WHERE pv.professor_id=u.id AND pv.turma_id=? AND pv.componente_id=?)
               OR EXISTS (SELECT 1 FROM professor_componentes pc WHERE pc.professor_id=u.id AND pc.turma_id=? AND pc.componente_id=? AND pc.escola_id=?))
             ORDER BY u.nome''', (e, t, d, t, d, e)).fetchall() if d else []
@@ -381,16 +390,31 @@ def _medias_da_turma(regra, notas_mapa, recuperacoes, media_aprovacao):
     return resultados
 
 def _aulas_do_quadro(c, e, a, t, d, pessoa):
-    if not _tabela(c, 'horario_grade') or not _tabela(c, 'horario_periodos'):
-        return []
-    query = '''SELECT g.periodo_id,p.dia,p.turno,p.ordem,p.inicio,p.fim,p.tipo,g.professor_id
-        FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id AND p.escola_id=g.escola_id
-        WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? AND p.tipo='aula' AND p.dia BETWEEN 1 AND 6'''
-    args = [e, t, d]
-    if pessoa['cargo'] in PROFESSORES:
-        query += ' AND g.professor_id=?'
-        args.append(pessoa['id'])
-    return [dict(r) for r in c.execute(query + ' ORDER BY p.dia,p.inicio,p.ordem', args)]
+    # Combina a grade oficial com exceções manuais do Diário, sem escrever na grade.
+    aulas = []
+    if _tabela(c, 'horario_grade') and _tabela(c, 'horario_periodos'):
+        query = '''SELECT g.periodo_id,p.dia,p.turno,p.ordem,p.inicio,p.fim,p.tipo,g.professor_id
+            FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id AND p.escola_id=g.escola_id
+            WHERE g.escola_id=? AND g.turma_id=? AND g.componente_id=? AND p.tipo='aula' AND p.dia BETWEEN 1 AND 6'''
+        args = [e, t, d]
+        if pessoa['cargo'] in PROFESSORES:
+            query += ' AND g.professor_id=?'
+            args.append(pessoa['id'])
+        aulas = [dict(r) for r in c.execute(query + ' ORDER BY p.dia,p.inicio,p.ordem', args)]
+    if e and a and t and d:
+        with closing(beta()) as b:
+            sql = '''SELECT id,data,ordem,inicio,fim,professor_id FROM aulas_manuais
+                     WHERE escola=? AND ano=? AND turma=? AND componente=?'''
+            args = [e, a, t, d]
+            if pessoa['cargo'] in PROFESSORES:
+                sql += ' AND professor_id=?'
+                args.append(pessoa['id'])
+            for r in b.execute(sql + ' ORDER BY data,ordem', args):
+                aulas.append(dict(periodo_id=-int(r['id']), dia=date.fromisoformat(r['data']).isoweekday(),
+                                  turno='Manual', ordem=r['ordem'], inicio=r['inicio'], fim=r['fim'],
+                                  tipo='aula', professor_id=r['professor_id'], manual=True,
+                                  data_manual=r['data']))
+    return aulas
 
 
 def _aula_chave(data, periodo_id):
@@ -405,8 +429,12 @@ def _aula_por_chave(chave, quadro, ano_numero, calendario=None, periodos=None, b
     except (ValueError, TypeError):
         abort(400, 'Escolha uma aula válida do horário semanal.')
     referencia = _dia_referencia(dia, calendario) if calendario is not None else dia.isoweekday()
-    if dia.year != ano_numero or referencia is None or not any(
-            p['periodo_id'] == pid and p['dia'] == referencia for p in quadro):
+    manual = next((p for p in quadro if p.get('manual') and p['periodo_id']==pid
+                   and p.get('data_manual')==dia.isoformat()), None)
+    sem_aula = bool(calendario and calendario['excecoes'].get(dia.isoformat(),{}).get('tipo')=='sem_aula')
+    valido_grade = referencia is not None and any(
+        not p.get('manual') and p['periodo_id']==pid and p['dia']==referencia for p in quadro)
+    if dia.year != ano_numero or (not valido_grade and (not manual or sem_aula)):
         abort(403, 'Esta aula não pertence ao horário, ao dia letivo ou ao vínculo selecionado.')
     if periodos is not None and bimestre is not None and not _dentro_bimestre(dia,periodos,bimestre):
         abort(403, 'Esta aula não pertence ao bimestre selecionado.')
@@ -431,13 +459,16 @@ def _agenda_janela(quadro, inicio, ano_numero, b, e, a, t, d, semanas=3,
                                            and not _dentro_bimestre(dia,periodos,bimestre)):
                 continue
             referencia = _dia_referencia(dia, calendario)
-            if referencia is None: continue
+            sem_aula = calendario['excecoes'].get(dia.isoformat(),{}).get('tipo')=='sem_aula'
             for p in quadro:
-                if p['dia'] != referencia: continue
+                if p.get('manual'):
+                    if sem_aula or p['data_manual'] != dia.isoformat(): continue
+                elif referencia is None or p['dia'] != referencia:
+                    continue
                 aulas.append(dict(p, data=dia.isoformat(), chave=_aula_chave(dia,p['periodo_id']),
                                   dia_texto=('Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo')[dia.isoweekday()-1],
                                   dia_real=dia.isoweekday(), semana=semana,
-                                  reposicao=referencia!=dia.isoweekday()))
+                                  reposicao=not p.get('manual') and referencia!=dia.isoweekday()))
     aulas.sort(key=lambda item:(item['data'],item['inicio'] or '',item['periodo_id']))
     if not aulas: return []
     chaves = [item['chave'] for item in aulas]
@@ -526,8 +557,12 @@ def _resumo_bimestre(b, e, a, t, d, tipo, bimestre, alunos, quadro, calendario, 
         primeiro = date.fromisoformat(periodo['inicio'])
         ultimo = date.fromisoformat(periodo['fim'])
         por_dia = {}
+        manuais = []
         for aula in quadro:
-            por_dia.setdefault(int(aula['dia']), []).append(aula['periodo_id'])
+            if aula.get('manual'):
+                manuais.append(aula)
+            else:
+                por_dia.setdefault(int(aula['dia']), []).append(aula['periodo_id'])
         chaves = set()
         dia = primeiro
         while dia <= ultimo:
@@ -536,6 +571,10 @@ def _resumo_bimestre(b, e, a, t, d, tipo, bimestre, alunos, quadro, calendario, 
                 for periodo_id in por_dia.get(ref, []):
                     chaves.add(_aula_chave(dia, periodo_id))
             dia += timedelta(days=1)
+        for aula in manuais:
+            dia_manual = date.fromisoformat(aula['data_manual'])
+            if primeiro <= dia_manual <= ultimo and calendario['excecoes'].get(aula['data_manual'],{}).get('tipo')!='sem_aula':
+                chaves.add(_aula_chave(dia_manual,aula['periodo_id']))
         resumo['aulas'] = len(chaves)
         if not chaves:
             return resumo
@@ -718,6 +757,39 @@ def index():
             with closing(beta()) as b, b:
                 b.execute('DELETE FROM registros WHERE escola=?',(e,))
                 b.execute('DELETE FROM avaliacao_notas WHERE escola=?',(e,))
+        elif acao == 'adicionar_aula' and tipo in ('conteudo','frequencia'):
+            data_aula = _validar_data(request.form.get('data_manual',''))
+            if data_aula.year != ano_numero or not _dentro_bimestre(data_aula, periodos, bimestre):
+                abort(400, 'A aula manual deve pertencer ao ano e bimestre selecionados.')
+            if calendario['excecoes'].get(data_aula.isoformat(),{}).get('tipo') == 'sem_aula':
+                abort(400, 'A data está bloqueada como dia sem aula. Ajuste o calendário antes.')
+            try:
+                ordem = int(request.form.get('ordem_manual','1'))
+                if ordem not in range(1,13): raise ValueError
+                professor_id = int(request.form.get('professor_manual') or pessoa['id'])
+            except (ValueError,TypeError): abort(400, 'Professor ou período inválido.')
+            docentes_ids = {int(prof['id']) for prof in ctx['docentes']}
+            if pessoa['cargo'] in PROFESSORES:
+                if professor_id != pessoa['id']: abort(403)
+            elif professor_id not in docentes_ids:
+                abort(403, 'Escolha um professor vinculado à disciplina e à turma.')
+            inicio_manual = request.form.get('inicio_manual','').strip()
+            fim_manual = request.form.get('fim_manual','').strip()
+            if any(v and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',v) for v in (inicio_manual,fim_manual)):
+                abort(400, 'Horário inválido.')
+            if inicio_manual and fim_manual and inicio_manual >= fim_manual:
+                abort(400, 'O horário final deve ser posterior ao inicial.')
+            with closing(beta()) as b, b:
+                _intervalo_lancamento(b,e,a,data_aula.isoformat()+'@0',tipo,config,periodos)
+                try:
+                    b.execute('''INSERT INTO aulas_manuais(escola,ano,turma,componente,data,ordem,inicio,fim,professor_id)
+                        VALUES (?,?,?,?,?,?,?,?,?)''',
+                        (e,a,t,d,data_aula.isoformat(),ordem,inicio_manual,fim_manual,professor_id))
+                except sqlite3.IntegrityError:
+                    abort(409, 'Já existe uma aula manual com esse professor, data e período.')
+            return redirect(url_for('diario_beta.index',escola=e,turma=t,componente=d,tipo=tipo,
+                                    bimestre=bimestre,mes=data_aula.strftime('%Y-%m') if tipo=='conteudo' else None,
+                                    semana=data_aula.isoformat() if tipo=='frequencia' else None,salvo=1))
         elif acao == 'salvar_grade' and tipo == 'frequencia':
             # Envio compacto das células alteradas evita milhares de campos
             # POST em turmas grandes. Nada além das chaves vinculadas é aceito.
@@ -832,7 +904,7 @@ def index():
                  selecionada=selecionada if tipo in ('frequencia','conteudo') else None,
                  semana_anterior=(inicio-timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
                  semana_proxima=(inicio+timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
-                 quadro=quadro, regra=regra, notas_mapa=notas_mapa, media_mapa=media_mapa, parcial_mapa=parcial_mapa, legado=legado,
+                 aulas_semanais=sum(not p.get('manual') for p in quadro), quadro=quadro, regra=regra, notas_mapa=notas_mapa, media_mapa=media_mapa, parcial_mapa=parcial_mapa, legado=legado,
                  recuperacoes_mapa=recuperacoes_mapa, resultados_mapa=resultados_mapa, previa_mapa=previa_mapa,
                  fim_semana=(inicio+timedelta(days=6)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '',
                  fim_periodo=min(inicio+timedelta(days=20),date.fromisoformat(periodo_escolhido['fim']) if periodo_escolhido['fim'] else inicio+timedelta(days=20)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '',
@@ -1204,9 +1276,15 @@ def relatorios():
     modo = request.args.get('modo','completo')
     if modo not in ('completo','frequencia','conteudo','notas'): abort(400)
     blocos=[]
+    cfg={}
+    logo_relatorio=''
     if all((e,a,t,d)):
         with closing(fonte()) as c:
             ano_numero=int(c.execute('SELECT ano FROM anos_letivos WHERE id=? AND escola_id=?',(a,e)).fetchone()['ano'])
+            # Logo da própria instituição quando o cadastro possuir a coluna.
+            if 'logo' in {r['name'] for r in c.execute('PRAGMA table_info(escolas)')}:
+                row_logo=c.execute('SELECT logo FROM escolas WHERE id=?',(e,)).fetchone()
+                logo_relatorio = row_logo['logo'] or '' if row_logo else ''
             quadro=_aulas_do_quadro(c,e,a,t,d,pessoa)
         with closing(beta()) as b:
             cfg,periodos=_config(b,e,a)
@@ -1233,6 +1311,91 @@ def relatorios():
                             medias[aid]=resultado['media']
                             situacoes[aid]=resultado['situacao']
                         except ValueError: pass
+                totais={}
+                for al in ctx['alunos']:
+                    marcacoes=[au['frequencias'].get(str(al['id']), '') for au in aulas]
+                    totais[str(al['id'])]={k:marcacoes.count(k) for k in ('P','F','J')}
                 blocos.append(dict(bi=bi,per=per,aulas=aulas,regra=regra,mapa=mapa,
-                                   recuperacoes=recuperacoes,medias=medias,situacoes=situacoes))
-    return render_template('diario_relatorios.html',**ctx,pessoa=pessoa,periodo=periodo,modo=modo,blocos=blocos)
+                                   recuperacoes=recuperacoes,medias=medias,situacoes=situacoes,
+                                   totais=totais, aulas_registradas=sum(bool(au.get('texto','').strip()) for au in aulas),
+                                   frequencias_registradas=sum(sum(bool(v) for v in au['frequencias'].values()) for au in aulas)))
+    return render_template('diario_relatorios.html',**ctx,pessoa=pessoa,periodo=periodo,modo=modo,blocos=blocos,config_relatorio=cfg,logo_relatorio=logo_relatorio)
+
+
+@bp.route('/api/frequencia-consolidada', methods=['POST'])
+def salvar_frequencia_consolidada():
+    # Aplica presença diária às disciplinas que o MESMO professor lecionou na data.
+
+    # Não replica para outros docentes, turmas ou dias; só grava na base experimental.
+    # Requer confirmação explícita antes de substituir quaisquer registros existentes.
+    pessoa = _usuario()
+    ctx = _contexto(pessoa)
+    e,a,t,d = (ctx[k] for k in ('e','a','t','d'))
+    if not all((e,a,t,d)):
+        abort(400, 'Selecione escola, turma e disciplina.')
+    dia = _validar_data(request.form.get('data_consolidada'))
+    if len(request.form.get('valores_json','')) > 120000: abort(413)
+    try:
+        valores = json.loads(request.form.get('valores_json','{}'))
+        professor_id = int(request.form.get('professor_consolidada') or pessoa['id'])
+    except (ValueError,TypeError,json.JSONDecodeError): abort(400, 'Dados inválidos.')
+    docentes = {int(row['id']) for row in ctx['docentes']}
+    if pessoa['cargo'] in PROFESSORES:
+        if professor_id != pessoa['id']: abort(403)
+    elif professor_id not in docentes:
+        abort(403, 'Professor não vinculado à turma e disciplina selecionadas.')
+    alunos = {str(row['id']) for row in ctx['alunos']}
+    if not alunos:
+        abort(400, 'Esta turma não possui estudantes matriculados.')
+    if not isinstance(valores,dict) or set(valores)!=alunos:
+        abort(400, 'Preencha a frequência de todos os estudantes da turma.')
+    with closing(beta()) as b:
+        cfg,periodos = _config(b,e,a)
+        calendario = _calendario(b,e,a,cfg)
+        bi = _bimestre_data(periodos,dia)
+        if bi is None or str(bi) != request.form.get('bimestre'):
+            abort(400,'Selecione uma data do bimestre atual.')
+        if calendario['excecoes'].get(dia.isoformat(),{}).get('tipo')=='sem_aula':
+            abort(400,'Data bloqueada no calendário letivo.')
+        validos = {'P','F','J'} if cfg['permitir_justificada'] else {'P','F'}
+        if any(v not in validos for v in valores.values()):
+            abort(400, 'As marcações devem ser Presente, Falta ou Falta Justificada.')
+        with closing(fonte()) as c:
+            numero = c.execute('SELECT ano FROM anos_letivos WHERE id=? AND escola_id=?',(a,e)).fetchone()
+            if not numero or dia.year!=int(numero['ano']): abort(400)
+            docente = {'id':professor_id,'cargo':'Professor'}
+            componentes = _componentes_autorizados(c,e,t,docente)
+            aulas_destino = []
+            encontrou_origem = False
+            for comp in componentes:
+                quadro = _aulas_do_quadro(c,e,a,t,int(comp['id']),docente)
+                # Um dia específico, sem gerar nem lançar aulas que não estejam previstas.
+                agenda = _agenda_semana(quadro,dia, int(numero['ano']),b,e,a,t,int(comp['id']),
+                                        calendario,periodos,bi)
+                for aula in agenda:
+                    if aula['data']==dia.isoformat():
+                        if int(comp['id']) == d: encontrou_origem = True
+                        aulas_destino.append((int(comp['id']),aula['chave']))
+        if not encontrou_origem or not aulas_destino:
+            abort(400, 'Este professor não tem aula da disciplina selecionada nessa data.')
+        with b:
+            # Valida o conjunto COMPLETO antes de escrever qualquer disciplina.
+            mapas_finais = {}
+            for comp,chave in aulas_destino:
+                _intervalo_lancamento(b,e,a,chave,'frequencia',cfg,periodos)
+                anterior = b.execute('''SELECT dados FROM registros WHERE escola=? AND ano=? AND turma=?
+                                     AND componente=? AND tipo='frequencia' AND chave=?''',
+                                     (e,a,t,comp,chave)).fetchone()
+                originais = json.loads(anterior['dados']) if anterior else {}
+                if not isinstance(originais,dict): abort(409,'Há um registro de frequência inválido nessa data.')
+                if anterior and request.form.get('sobrescrever_consolidada')!='1':
+                    if any(originais.get(aid) not in ('',None,valores[aid]) for aid in alunos):
+                        abort(409, 'Já existem frequências diferentes nessa data. Marque a confirmação de substituição.')
+                # Preserva os registros históricos de alunos que saíram da turma.
+                mapas_finais[(comp,chave)] = dict(originais, **valores)
+            for comp,chave in aulas_destino:
+                b.execute('''INSERT OR REPLACE INTO registros(escola,ano,turma,componente,tipo,chave,dados)
+                              VALUES (?,?,?,?,?,?,?)''',
+                          (e,a,t,comp,'frequencia',chave,json.dumps(mapas_finais[(comp,chave)],ensure_ascii=False)))
+    return redirect(url_for('diario_beta.index',escola=e,turma=t,componente=d,tipo='frequencia',
+                            bimestre=bi,semana=dia.isoformat(),salvo=1,consolidada=len(aulas_destino)))

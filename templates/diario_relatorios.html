@@ -1,5 +1,77 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Relatórios do Diário | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/diario-v43.css') }}"><style>@media print{body *{visibility:hidden}#dc-print,#dc-print *{visibility:visible}#dc-print{position:absolute;left:0;top:0;width:100%;background:white;color:black}#dc-print table{width:100%;border-collapse:collapse;font-size:10pt}#dc-print th,#dc-print td{border:1px solid #aaa;padding:4px}#dc-print tr{break-inside:avoid}#dc-print h2{break-after:avoid}.dc-report-block{break-before:page}.dc-report-block:first-of-type{break-before:auto}} .dc-report-block{margin:20px 0}.dc-report-block td{white-space:normal}</style>{% endblock %}
-{% block conteudo %}<section class="dc-root"><header class="dc-header"><div><h1>Relatórios do Diário de Classe</h1><p>Visualize e imprima os registros experimentais.</p></div></header><form method="get" class="dc-filter" id="dc-filter">{% for campo,rotulo,lista,valor in [('escola','Escola',escolas,e),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}<label {% if pessoa.cargo!='Administrador Geral' and lista|length==1 %}hidden{% endif %}>{{ rotulo }}<select name="{{ campo }}" data-cascade><option value="">Selecione</option>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}</select></label>{% endfor %}<input type="hidden" name="ano" value="{{ a or '' }}"><label>Período<select name="bimestre">{% for n in ['1','2','3','4','anual'] %}<option value="{{ n }}" {% if n==periodo %}selected{% endif %}>{{ 'Anual' if n=='anual' else n~'º Bimestre' }}</option>{% endfor %}</select></label><label>Relatório<select name="modo">{% for n in ['completo','frequencia','conteudo','notas'] %}<option value="{{ n }}" {% if n==modo %}selected{% endif %}>{{ {'completo':'Completo','frequencia':'Frequência','conteudo':'Conteúdos','notas':'Notas'}[n] }}</option>{% endfor %}</select></label><button class="dc-btn dc-btn-primary">Consultar</button></form>
-{% if blocos %}<button type="button" class="dc-btn dc-btn-primary" onclick="window.print()">Imprimir / salvar PDF</button><article id="dc-print" class="dc-editor"><h1>{{ (escolas|selectattr('id','equalto',e)|first).nome }}</h1><p>{{ (anos|selectattr('id','equalto',a)|first).nome }} · {{ (turmas|selectattr('id','equalto',t)|first).nome }} · {{ (comps|selectattr('id','equalto',d)|first).nome }}</p><p>Docente(s): {{ docentes|map(attribute='nome')|join(', ') }}</p><p>Diário experimental — não substitui registros oficiais.</p>{% for b in blocos %}<section class="dc-report-block"><h2>{{ b.bi }}º Bimestre</h2>{% if not b.per.inicio or not b.per.fim %}<p>Calendário não configurado.</p>{% endif %}{% if modo in ['completo','conteudo'] %}<h3>Conteúdos</h3><table class="dc-table"><tr><th>Data / período</th><th>Conteúdo</th></tr>{% for aula in b.aulas %}<tr><td>{{ aula.data }} · {{ aula.ordem }}º</td><td>{{ aula.texto or 'Sem registro' }}</td></tr>{% endfor %}</table>{% endif %}{% if modo in ['completo','frequencia'] %}<h3>Frequência</h3><p>P = presente; F = falta; J = justificada; — = sem registro.</p>{% for lote in b.aulas|batch(10) %}<table class="dc-table"><tr><th>Estudante</th>{% for aula in lote %}<th>{{ aula.data[8:10] }}/{{ aula.data[5:7] }} · {{ aula.ordem }}º</th>{% endfor %}</tr>{% for aluno in alunos %}<tr><td>{{ aluno.nome }}</td>{% for aula in lote %}<td>{{ aula.frequencias.get(aluno.id|string) or '—' }}</td>{% endfor %}</tr>{% endfor %}</table>{% endfor %}{% endif %}{% if modo in ['completo','notas'] %}<h3>Notas</h3>{% if not b.regra.quantidade %}<p>Sem nota.</p>{% else %}<table class="dc-table"><tr><th>Estudante</th>{% for n in range(1,b.regra.quantidade+1) %}<th>N{{ n }}</th>{% endfor %}<th>Recuperação</th><th>Média</th><th>Situação</th></tr>{% for aluno in alunos %}<tr><td>{{ aluno.nome }}</td>{% for n in range(1,b.regra.quantidade+1) %}<td>{{ b.mapa.get(aluno.id|string,{}).get(n,'—') }}</td>{% endfor %}<td>{{ b.recuperacoes.get(aluno.id|string, '—') }}</td><td>{{ b.medias.get(aluno.id|string) if b.medias.get(aluno.id|string) is not none else '—' }}</td><td>{{ b.situacoes.get(aluno.id|string, 'Pendente') }}</td></tr>{% endfor %}</table>{% endif %}{% endif %}</section>{% endfor %}<p>________________________________ Professor(a) &nbsp; ________________________________ Gestão escolar</p></article>{% endif %}</section><script>document.querySelectorAll('#dc-filter select[data-cascade]').forEach((el,i,all)=>el.addEventListener('change',()=>{Array.from(all).slice(i+1).forEach(x=>x.value='');el.form.submit()}));</script>{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v44.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-relatorios-v44.css') }}">
+{% endblock %}
+{% block conteudo %}
+{% macro data_br(valor) %}{{ valor[8:10] ~ '/' ~ valor[5:7] ~ '/' ~ valor[:4] if valor else '—' }}{% endmacro %}
+<section class="dc-root dc-report-root" id="dc-report-root">
+  <header class="dc-header dc-report-page-head"><div class="dc-heading"><div class="dc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="26" height="26"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div><div class="dc-kicker">DIÁRIO DE CLASSE / DOCUMENTOS</div><h1>Relatórios do Diário de Classe</h1><p>Consulte, revise e imprima os registros por turma, disciplina e período.</p></div></div></header>
+  <form id="dc-report-filter" method="get" action="{{ url_for('diario_beta.relatorios') }}" class="dc-report-filters">
+    <div class="dc-report-filter-head"><div><strong>Filtros do relatório</strong><span>As opções são atualizadas sem recarregar a página.</span></div><span class="dc-report-filter-state" id="dc-report-loading" role="status" aria-live="polite">Pronto para consultar</span></div>
+    <div class="dc-report-filter-grid">
+    {% for campo,rotulo,lista,valor in [('escola','Instituição',escolas,e),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}
+      <label {% if campo!='componente' and pessoa.cargo!='Administrador Geral' and lista|length==1 %}hidden{% endif %}>{{ rotulo }}
+        <select name="{{ campo }}" data-cascade {% if not lista %}disabled{% endif %}><option value="">{{ 'Selecione a escola' if campo=='escola' else 'Selecione a turma' if campo=='turma' else 'Selecione a disciplina' }}</option>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}</select>
+      </label>
+    {% endfor %}
+    <label>Período<select name="bimestre">{% for n in ['1','2','3','4','anual'] %}<option value="{{ n }}" {% if n==periodo %}selected{% endif %}>{{ 'Ano completo' if n=='anual' else n~'º bimestre' }}</option>{% endfor %}</select></label>
+    <label>Modelo do relatório<select name="modo">{% for n in ['completo','frequencia','conteudo','notas'] %}<option value="{{ n }}" {% if n==modo %}selected{% endif %}>{{ {'completo':'Diário completo','frequencia':'Frequência escolar','conteudo':'Conteúdos ministrados','notas':'Notas e médias'}[n] }}</option>{% endfor %}</select></label>
+    <input type="hidden" name="ano" value="{{ a or '' }}">
+    </div>
+    <div class="dc-report-filter-actions"><button type="submit" class="dc-btn dc-btn-primary">Atualizar pré-visualização</button><small>Alterar qualquer seleção atualiza a prévia automaticamente.</small></div>
+  </form>
+
+  {% if e and a and t and d and blocos %}
+  {% set escola_nome = (escolas|selectattr('id','equalto',e)|first).nome %}
+  {% set turma_nome = (turmas|selectattr('id','equalto',t)|first).nome %}
+  {% set componente_nome = (comps|selectattr('id','equalto',d)|first).nome %}
+  {% set ano_nome = (anos|selectattr('id','equalto',a)|first).nome %}
+  <div class="dc-report-ready">
+    <div><strong>Pré-visualização do documento</strong><p>{{ turma_nome }} · {{ componente_nome }} · {{ 'Ano letivo completo' if periodo=='anual' else periodo ~ 'º bimestre' }}</p></div>
+    <div class="dc-report-toolbar"><button type="button" class="dc-btn dc-btn-outline" id="dc-print-preview">Visualização de impressão</button><button type="button" class="dc-btn dc-btn-primary" id="dc-report-print">Imprimir / salvar PDF</button></div>
+  </div>
+  <article id="dc-print" class="dc-report-document" aria-label="Documento pronto para impressão">
+    <header class="dc-print-brand"><img src="{{ upload_url(logo_relatorio) if logo_relatorio else url_for('static',filename='img/logo-arkedus.png') }}" alt="Logomarca institucional"><div><span>INSTITUIÇÃO DE ENSINO</span><h2>{{ escola_nome }}</h2><strong>DIÁRIO DE CLASSE · {{ {'completo':'RELATÓRIO COMPLETO','frequencia':'FREQUÊNCIA','conteudo':'REGISTRO DE CONTEÚDOS','notas':'NOTAS E MÉDIAS'}[modo] }}</strong></div><div class="dc-print-year">ANO LETIVO<strong>{{ ano_nome }}</strong></div></header>
+    <div class="dc-print-meta"><div><small>Turma</small><strong>{{ turma_nome }}</strong></div><div><small>Disciplina</small><strong>{{ componente_nome }}</strong></div><div><small>Período</small><strong>{{ 'Anual' if periodo=='anual' else periodo ~ 'º bimestre' }}</strong></div><div><small>Estudantes</small><strong>{{ alunos|length }}</strong></div></div>
+    <div class="dc-print-teacher"><strong>Professor(es):</strong> {{ docentes|map(attribute='nome')|join(', ') or 'Não informado' }} <span>Dados do ambiente experimental</span></div>
+    {% for bloco in blocos %}
+      {% set b = bloco %}
+      <section class="dc-report-block">
+        <div class="dc-print-section-title"><div><span>PERÍODO LETIVO</span><h3>{{ b.bi }}º bimestre</h3></div><p>{{ data_br(b.per.inicio) }} — {{ data_br(b.per.fim) }}</p></div>
+        {% if not b.per.inicio or not b.per.fim %}<p class="dc-report-warning">O calendário deste bimestre ainda não foi configurado.</p>{% endif %}
+        {% if modo in ['completo','conteudo'] %}
+          <div class="dc-print-table-title"><h4>Conteúdos ministrados</h4><span>{{ b.aulas_registradas }} de {{ b.aulas|length }} aulas com conteúdo</span></div>
+          <table class="dc-report-table dc-report-content"><thead><tr><th style="width:14%">Data</th><th style="width:15%">Aula / período</th><th>Conteúdo / atividade registrada</th></tr></thead><tbody>
+          {% for aula in b.aulas %}<tr><td>{{ data_br(aula.data) }}</td><td>{{ aula.ordem }}º{% if aula.manual %} · Manual{% endif %}</td><td>{{ aula.texto if aula.texto else '—' }}</td></tr>{% else %}<tr><td colspan="3">Nenhuma aula encontrada para o período e a grade selecionados.</td></tr>{% endfor %}
+          </tbody></table>
+        {% endif %}
+        {% if modo in ['completo','frequencia'] %}
+          <div class="dc-print-table-title"><h4>Frequência escolar</h4><span>{{ b.aulas|length }} aulas · {{ b.frequencias_registradas }} marcações</span></div>
+          <p class="dc-report-legend">P = Presente &nbsp; F = Falta &nbsp; J = Falta justificada &nbsp; — = Sem registro. A frequência é individual por aula e período.</p>
+          {% for lote in b.aulas|batch(10) %}
+           <div class="dc-report-freq-page"><table class="dc-report-table dc-report-attendance"><thead><tr><th class="dc-report-student-name">Estudante</th>{% for aula in lote %}<th class="dc-report-date-col">{{ aula.data[8:10] }}/{{ aula.data[5:7] }}<small>{{ aula.ordem }}º</small></th>{% endfor %}<th>P</th><th>F</th><th>J</th></tr></thead><tbody>
+           {% for aluno in alunos %}{% set total=b.totais.get(aluno.id|string,{}) %}<tr><td>{{ '%02d'|format(loop.index) }} · {{ aluno.nome }}</td>{% for aula in lote %}<td class="dc-report-center">{{ aula.frequencias.get(aluno.id|string) or '—' }}</td>{% endfor %}<td class="dc-report-center">{{ total.get('P',0) }}</td><td class="dc-report-center">{{ total.get('F',0) }}</td><td class="dc-report-center">{{ total.get('J',0) }}</td></tr>{% endfor %}
+           </tbody></table><p class="dc-report-small">Totais P/F/J consideram todas as aulas deste bimestre.</p></div>
+          {% else %}<p>Nenhuma aula encontrada para o período.</p>{% endfor %}
+        {% endif %}
+        {% if modo in ['completo','notas'] %}
+         <div class="dc-print-table-title"><h4>Notas e médias</h4><span>Média de aprovação: {{ config_relatorio.get('media_aprovacao',7)|string|replace('.',',') }}</span></div>
+         {% if not b.regra.quantidade %}<p>Disciplina sem lançamento de notas neste período.</p>
+         {% else %}<p class="dc-report-legend">Fórmula: {{ b.regra.formula }}. A recuperação preserva a nota original e substitui uma avaliação quando melhora o resultado.</p>
+         <table class="dc-report-table dc-report-notes"><thead><tr><th>Estudante</th>{% for n in range(1,b.regra.quantidade+1) %}<th>N{{ n }}</th>{% endfor %}<th>Rec.</th><th>Média</th><th>Situação</th></tr></thead><tbody>
+         {% for aluno in alunos %}{% set aid=aluno.id|string %}<tr><td>{{ '%02d'|format(loop.index) }} · {{ aluno.nome }}</td>{% for n in range(1,b.regra.quantidade+1) %}<td class="dc-report-center">{{ b.mapa.get(aid,{}).get(n,'—') }}</td>{% endfor %}<td class="dc-report-center">{{ b.recuperacoes.get(aid,'—') }}</td><td class="dc-report-center">{{ '%.2f'|format(b.medias[aid])|replace('.',',') if b.medias.get(aid) is not none else '—' }}</td><td>{{ b.situacoes.get(aid,'Pendente') }}</td></tr>{% endfor %}
+         </tbody></table>{% endif %}
+        {% endif %}
+        <div class="dc-report-signatures"><div><span></span><strong>Professor(a)</strong></div><div><span></span><strong>Coordenação / Gestão escolar</strong></div></div>
+      </section>
+    {% endfor %}
+    <footer class="dc-report-footer"><span>ArkEdus · Diário de Classe experimental · Documento gerado para conferência</span><span>Não substitui o documento escolar oficial</span></footer>
+  </article>
+  {% else %}
+  <div class="dc-report-empty"><div class="dc-report-empty-icon">▤</div><h2>Organize o relatório em poucos cliques</h2><p>Selecione escola, turma e disciplina para visualizar o diário. A pré-visualização aparecerá aqui automaticamente, sem atualizar a página inteira.</p><div class="dc-report-empty-tags"><span>Frequência</span><span>Conteúdos</span><span>Notas</span><span>Diário completo</span></div></div>
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/diario-relatorios-v44.js') }}" defer></script>
+{% endblock %}

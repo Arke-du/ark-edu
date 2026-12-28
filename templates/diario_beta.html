@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v43.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v44.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root" data-bimestre="{{ bimestre_selecionado }}" data-nota-maxima="{{ config.nota_maxima }}" data-media-aprovacao="{{ config.media_aprovacao }}" data-quantidade-notas="{{ regra.quantidade }}" data-justificada="{{ 'true' if config.permitir_justificada else 'false' }}">
@@ -30,7 +30,7 @@
   <div class="dc-heading"><div class="dc-mark">{{ icone('book') }}</div><div><div class="dc-kicker">GESTÃO PEDAGÓGICA</div><h1>{{ 'Frequência' if tipo=='frequencia' else 'Notas' if tipo=='notas' else 'Conteúdos' if tipo=='conteudo' else 'Diário de classe' }}</h1><p>Diário de Classe · Lançamentos organizados por bimestre</p></div></div>
   <span class="dc-test-tag" title="Lançamentos isolados dos registros oficiais">{{ icone('shield') }} Ambiente de testes</span>
 </header>
-{% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} Alterações salvas no diário experimental.</div>{% endif %}
+{% if request.args.get('salvo') %}<div class="dc-notice">{{ icone('check') }} {{ 'Frequência consolidada em ' ~ request.args.get('consolidada') ~ ' aulas do professor.' if request.args.get('consolidada') else 'Alterações salvas no diário experimental.' }}</div>{% endif %}
 <form method="get" class="dc-filter" id="dc-filter">
  {% for campo,rotulo,lista,valor in [('escola','Escola',escolas,e),('turma','Turma',turmas,t),('componente','Disciplina',comps,d)] %}
  <label {% if campo!='componente' and pessoa.cargo != "Administrador Geral" and lista|length==1 %}hidden{% endif %}><span>{{ rotulo }}</span><select name="{{ campo }}" data-cascade {% if not lista %}disabled{% endif %}><option value="">{{ 'Selecione a escola' if campo=='escola' else 'Selecione a turma' if campo=='turma' else 'Selecione a disciplina' }}</option>{% for item in lista %}<option value="{{ item.id }}" {% if item.id==valor %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}</select></label>
@@ -39,7 +39,7 @@
  <input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="bimestre" value="{{ bimestre_selecionado }}"><button class="dc-btn dc-btn-primary" type="submit">{{ icone('search') }} Consultar</button>
 </form>
 {% if e and a and t and d %}
-<div class="dc-summary"><div><span>Docente vinculado</span><strong>{% for doc in docentes %}{{ doc.nome }}{% if not loop.last %}, {% endif %}{% else %}A definir{% endfor %}</strong></div><div><span>Turma</span><strong>{{ (turmas|selectattr('id','equalto',t)|first).nome }}</strong></div><div><span>Estudantes</span><strong>{{ alunos|length }} matriculados</strong></div><div><span>Grade semanal</span><strong>{{ quadro|length }} aula(s) da disciplina</strong></div></div>
+<div class="dc-summary"><div><span>Docente vinculado</span><strong>{% for doc in docentes %}{{ doc.nome }}{% if not loop.last %}, {% endif %}{% else %}A definir{% endfor %}</strong></div><div><span>Turma</span><strong>{{ (turmas|selectattr('id','equalto',t)|first).nome }}</strong></div><div><span>Estudantes</span><strong>{{ alunos|length }} matriculados</strong></div><div><span>Grade semanal</span><strong>{{ aulas_semanais }} aula(s) da disciplina</strong></div></div>
 <div class="dc-workbar" aria-label="Seleção de bimestre">
  <div class="dc-workbar-title">{{ icone('calendar') }} <strong>Bimestre</strong></div>
  <nav class="dc-bimestres" aria-label="Selecione o bimestre">
@@ -70,8 +70,48 @@
   </div>
 </section>
 {% endif %}
+
+{% if e and a and t and d and tipo in ['conteudo','frequencia'] %}
+<details class="dc-manual-lesson" id="dc-manual-lesson">
+  <summary><span class="dc-manual-icon">{{ icone('calendar') }}</span><span><strong>Adicionar aula manualmente</strong><small>Registre uma aula fora da grade automática, sem alterar o horário oficial.</small></span><span class="dc-manual-open-label">+ Nova aula</span></summary>
+  <form method="post" class="dc-manual-fields">
+    <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}">
+    <input type="hidden" name="acao" value="adicionar_aula">
+    {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('bimestre',bimestre_selecionado)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label>Data da aula<input type="date" name="data_manual" required {% if periodo_escolhido.inicio %}min="{{ periodo_escolhido.inicio }}"{% endif %} {% if periodo_escolhido.fim %}max="{{ periodo_escolhido.fim }}"{% endif %} value="{{ aulas_periodo[0].data if aulas_periodo else periodo_escolhido.inicio }}"></label>
+    <label>Nº da aula / período<select name="ordem_manual">{% for n in range(1,13) %}<option value="{{ n }}">{{ n }}º período</option>{% endfor %}</select></label>
+    <label>Início (opcional)<input type="time" name="inicio_manual"></label>
+    <label>Fim (opcional)<input type="time" name="fim_manual"></label>
+    {% if pessoa.cargo not in ['Professor','Professor Autônomo'] %}<label>Professor responsável<select name="professor_manual" required><option value="">Selecione</option>{% for prof in docentes %}<option value="{{ prof.id }}">{{ prof.nome }}</option>{% endfor %}</select></label>{% else %}<input type="hidden" name="professor_manual" value="{{ pessoa.id }}">{% endif %}
+    <button type="submit" class="dc-btn dc-btn-primary">{{ icone('check') }} Adicionar aula</button>
+  </form>
+  <p class="dc-help">A data precisa estar no bimestre e não pode estar bloqueada como “sem aula”. O lançamento ficará disponível para frequência e conteúdo.</p>
+</details>
+{% endif %}
 {% if tipo == 'frequencia' %}
-<section class="dc-attend-pane" aria-label="Frequência por datas">
+<div class="dc-frequency-mode" role="group" aria-label="Modo de frequência">
+  <button type="button" class="dc-frequency-switch is-active" data-frequency-mode="disciplina">{{ icone('layers') }} Por disciplina</button>
+  <button type="button" class="dc-frequency-switch" data-frequency-mode="consolidada">{{ icone('users') }} Consolidada por data</button>
+</div>
+<section class="dc-consolidated-panel" id="dc-consolidated-panel" hidden>
+ <header class="dc-panel-heading"><div><div class="dc-overline">FREQUÊNCIA UNIFICADA · POR PROFESSOR</div><h2>Uma chamada, todas as disciplinas do dia</h2><p>As marcações de cada estudante serão aplicadas somente às aulas que o professor selecionado tiver nesta turma e nesta data, inclusive se houver mais de uma disciplina.</p></div></header>
+ <form action="{{ url_for('diario_beta.salvar_frequencia_consolidada') }}" method="post" id="dc-consolidated-form">
+   <input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="valores_json" id="dc-consolidated-json" value="{}">
+   {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('bimestre',bimestre_selecionado)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+   <div class="dc-consolidated-options">
+     <label>Data da chamada<input type="date" name="data_consolidada" required {% if periodo_escolhido.inicio %}min="{{ periodo_escolhido.inicio }}"{% endif %} {% if periodo_escolhido.fim %}max="{{ periodo_escolhido.fim }}"{% endif %} value="{{ aulas_periodo[0].data if aulas_periodo else periodo_escolhido.inicio }}"></label>
+     {% if pessoa.cargo not in ['Professor','Professor Autônomo'] %}<label>Professor<select name="professor_consolidada" required><option value="">Selecione o professor</option>{% for prof in docentes %}<option value="{{ prof.id }}">{{ prof.nome }}</option>{% endfor %}</select></label>{% else %}<input type="hidden" name="professor_consolidada" value="{{ pessoa.id }}">{% endif %}
+     <button class="dc-btn dc-btn-outline" type="button" id="dc-consolidated-fill">{{ icone('check') }} Marcar todos presentes</button>
+   </div>
+   <div class="dc-consolidated-legend">Clique nas marcações para alternar: <b>·</b> Sem registro, <b>✓</b> Presente, <b>F</b> Falta{% if config.permitir_justificada %}, <b>FJ</b> Justificada{% endif %}.</div>
+   <div class="dc-consolidated-list">{% for aluno in alunos %}
+     <div class="dc-consolidated-student"><span>{{ '%02d'|format(loop.index) }} · {{ aluno.nome }}</span><button class="dc-presence-cell dc-consolidated-cell" type="button" data-state="" data-aluno="{{ aluno.id }}" aria-label="Frequência consolidada de {{ aluno.nome }}" title="Alternar presença"><span>·</span></button></div>
+     {% else %}<p>Não há alunos nesta turma.</p>{% endfor %}</div>
+   <div class="dc-consolidated-footer"><label class="dc-override-check"><input type="checkbox" name="sobrescrever_consolidada" value="1"> Confirmo a substituição de marcações existentes que forem diferentes</label><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Aplicar frequência do dia</button></div>
+   <p class="dc-help">Os lançamentos serão replicados para as aulas desse professor na data escolhida. Outros professores e turmas não serão alterados. A opção por disciplina continua independente.</p>
+ </form>
+</section>
+<section class="dc-attend-pane" id="dc-attend-by-subject" aria-label="Frequência por datas">
  <header class="dc-matrix-head">
   <div><div class="dc-overline">FREQUÊNCIA ESCOLAR · VISUALIZAÇÃO CONTÍNUA</div><h2>Frequência por aula e data</h2></div>
   <div class="dc-period-nav"><a class="dc-icon-button" title="3 semanas anteriores" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,bimestre=bimestre_selecionado,semana=periodo_anterior) }}">‹</a><span>{{ inicio.strftime('%d/%m/%Y') }} — {{ fim_periodo }}</span><a class="dc-icon-button" title="Próximas 3 semanas" href="{{ url_for('diario_beta.index',escola=e,ano=a,turma=t,componente=d,tipo=tipo,bimestre=bimestre_selecionado,semana=periodo_proximo) }}">›</a></div>
@@ -165,5 +205,5 @@
 {% else %}<div class="dc-editor dc-empty dc-start-state">{{ icone('school') }}<h2>{{ 'Selecione a escola para começar' if not e else 'Escolha o ano letivo' if not a else 'Selecione a turma' if not t else 'Selecione a disciplina' }}</h2><p>Os registros aparecerão após escolher escola, ano, turma e disciplina. Cada área começa sem seleção.</p></div>{% endif %}
 </section>
 <script src="{{ url_for('static', filename='js/diario-v39-config.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/diario-v43.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/diario-v44.js') }}" defer></script>
 {% endblock %}

@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v43.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v44.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root">
@@ -39,6 +39,22 @@
 <p class="dc-help">Use N1, N2, N3... e operações +, −, *, /, parênteses e <code>MEDIA(N1,N2)</code>, <code>MIN</code> ou <code>MAX</code>. Nunca utilize código ou expressões externas.</p>
 <div class="dc-v41-eval-stepbar"><strong>Etapa 2 de 2 · Vínculos de aplicação</strong><span>Utilize a busca para localizar rapidamente as turmas e disciplinas.</span></div><div class="dc-eval-choices"><fieldset><legend>Turmas de aplicação</legend><label class="dc-eval-filter-label"><input type="search" data-dc-option-search="turmas" placeholder="Buscar turma..." autocomplete="off"></label><label class="dc-selectall"><input type="checkbox" data-select-all="turmas"> Selecionar todas</label><div class="dc-option-list">{% for x in turmas %}<label><input type="checkbox" name="turmas" value="{{ x.id }}">{{ x.nome }}</label>{% else %}Sem turmas{% endfor %}</div></fieldset><fieldset><legend>Disciplinas de aplicação</legend><label class="dc-eval-filter-label"><input type="search" data-dc-option-search="componentes" placeholder="Buscar disciplina..." autocomplete="off"></label><label class="dc-selectall"><input type="checkbox" data-select-all="componentes"> Selecionar todas</label><div class="dc-option-list">{% for x in comps %}<label><input type="checkbox" name="componentes" value="{{ x.id }}">{{ x.nome }}</label>{% else %}Sem disciplinas{% endfor %}</div></fieldset></div>
 <div class="dc-footer"><span>A regra será aplicada somente às combinações de turma e disciplina que existirem na escola.</span><button class="dc-btn dc-btn-primary" type="submit">{{ icone('save') }} Aplicar regra</button></div></form></details>
-<div class="dc-editor dc-existing"><h2>Regras configuradas <span class="dc-count">{{ grupos|length }}</span></h2>{% for k, itens in grupos.items() %}<details class="dc-v41-rule-group"><summary><strong>{{ 'Sem nota' if k[0]==0 else (k[0]|string ~ ' nota(s) · ' ~ k[1]) }}</strong> — {{ itens|length }} vínculos</summary><table class="dc-table"><thead><tr><th>Turma</th><th>Disciplina</th><th>Bimestre</th></tr></thead><tbody>{% for r in itens %}<tr><td>{{ r.turma_nome }}</td><td>{{ r.componente_nome }}</td><td>{{ r.bimestre }}º</td></tr>{% endfor %}</tbody></table></details>{% else %}<p>Nenhuma regra personalizada. Padrão: N1.</p>{% endfor %}</div>
+<section class="dc-editor dc-existing dc-rules-v44" aria-label="Regras de avaliação cadastradas">
+  <div class="dc-rules-heading"><div><div class="dc-kicker">REGRAS POR TURMA E DISCIPLINA</div><h2>Regras configuradas <span class="dc-count">{{ grupos|length }}</span></h2><p>Regras iguais são reunidas. Expanda um grupo somente quando precisar consultar seus vínculos.</p></div><span class="dc-rules-heading-icon">{{ icone('chart') }}</span></div>
+  {% for k, itens in grupos.items() %}
+  <details class="dc-v41-rule-group dc-rule-card-v44">
+    <summary>
+      <span class="dc-rule-card-icon">{{ icone('layers') }}</span>
+      <span class="dc-rule-main"><strong>{{ 'Disciplina sem nota' if k[0]==0 else (k[0]|string ~ ' avaliações por bimestre') }}</strong><small>{{ 'Registro apenas de frequência e conteúdos' if k[0]==0 else 'Fórmula: ' ~ k[1] }}</small></span>
+      <span class="dc-rule-meta"><b>{{ itens|length }}</b> vínculos<br><small>{{ itens|groupby('turma_nome')|list|length }} turmas · {{ itens|groupby('componente_nome')|list|length }} disciplinas</small></span>
+      <span class="dc-rule-expand">{{ icone('chevron') }}</span>
+    </summary>
+    <div class="dc-rule-expanded">
+      <label class="dc-rule-search">{{ icone('search') }}<input type="search" data-dc-rule-search placeholder="Localizar turma, disciplina ou bimestre..." autocomplete="off" aria-label="Buscar vínculos desta regra"></label>
+      <div class="dc-rule-table-wrap"><table class="dc-table"><thead><tr><th>Turma</th><th>Disciplina</th><th>Bimestre</th></tr></thead><tbody>{% for r in itens %}<tr data-rule-row><td>{{ r.turma_nome }}</td><td>{{ r.componente_nome }}</td><td>{{ r.bimestre }}º</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+  </details>
+  {% else %}<div class="dc-rules-empty">Nenhuma regra personalizada. O padrão atual utiliza uma avaliação (N1).</div>{% endfor %}
+</section>
 {% endif %}
-</section><script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v43.js') }}" defer></script>{% endblock %}
+</section><script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v44.js') }}" defer></script>{% endblock %}

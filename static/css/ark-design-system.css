@@ -655,3 +655,27 @@ body.ark-legacy-page table th {
 /* V21: remover controles de incremento/decremento em todo o portal. */
 input[type="number"]{-moz-appearance:textfield!important;appearance:textfield!important;}
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none!important;appearance:none!important;margin:0!important;}
+
+/* V44: seleção nativa com aparência uniforme, sem dependência de bibliotecas externas.
+   O SVG é decorativo: a seleção continua acessível por teclado e leitores de tela. */
+.content select:not([multiple]):not([size]):not(.select2-hidden-accessible):not(.flatpickr-monthDropdown-months) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2334596f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 38px !important;
+    border: 1px solid #d3e2e9;
+    border-radius: 11px;
+    min-height: 42px;
+    color: #183a56;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.content select:not([multiple]):not([size]):not(.select2-hidden-accessible):focus-visible {
+    outline: none;
+    border-color: #0895a7;
+    box-shadow: 0 0 0 3px rgba(11,154,168,.16);
+}
+.content select:not([multiple]):not([size]):disabled {background-color:#f4f7f9;color:#81939e;cursor:not-allowed}
