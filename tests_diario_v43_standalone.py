@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as td:
     with closing(mod.beta()) as b, b:
         b.execute("INSERT INTO configuracoes VALUES(1,10,?)",(json.dumps({'nota_maxima':10,'media_aprovacao':7,'permitir_justificada':True,'dias_semana':[1,2,3,4,5]}),))
         b.execute("INSERT INTO periodos(escola,ano,numero,inicio,fim) VALUES (1,10,4,'2026-11-01','2026-12-31')")
-        b.execute("INSERT INTO avaliacao_regras VALUES(1,10,100,1000,4,5,'N1+N2+N3+N4+N5')")
+        b.execute("INSERT INTO avaliacao_regras (escola,ano,turma,componente,bimestre,quantidade,formula,recuperacao_substitui) VALUES(1,10,100,1000,4,5,'N1+N2+N3+N4+N5',4)")
     login()
     req({'tipo':'notas','bimestre':'4'})
     ctx=mod._contexto(mod._usuario())

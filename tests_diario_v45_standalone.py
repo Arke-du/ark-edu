@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as td:
     with closing(mod.beta()) as b, b:
         b.execute("INSERT INTO configuracoes VALUES(1,10,?)",(json.dumps({'nota_maxima':10,'media_aprovacao':7,'permitir_justificada':True,'dias_semana':[1,2,3,4,5]}),))
         b.execute("INSERT INTO periodos(escola,ano,numero,inicio,fim) VALUES (1,10,4,'2026-11-01','2026-12-31')")
-        b.execute("INSERT INTO avaliacao_regras VALUES(1,10,100,1000,4,5,'N1+N2+N3+N4+N5')")
+        b.execute("INSERT INTO avaliacao_regras (escola,ano,turma,componente,bimestre,quantidade,formula,recuperacao_substitui) VALUES(1,10,100,1000,4,5,'N1+N2+N3+N4+N5',4)")
     login()
     req({'tipo':'notas','bimestre':'4'})
     ctx=mod._contexto(mod._usuario())
@@ -174,23 +174,23 @@ with tempfile.TemporaryDirectory() as td:
          'data_consolidada':'2026-12-23','professor_consolidada':'7'})
     invalid_preview=mod.previa_frequencia_consolidada()
     assert invalid_preview[1]==403,invalid_preview
-    # Escolha explícita de N1 não deve substituir N4 automaticamente.
+    # V52: configuração do alvo na regra prevalece sobre payload individual legado.
     req(dict(dados_base,avaliacao='0',valor='7',substituir='1'),True)
     selected=mod.salvar_nota_automatica()
-    assert selected['media']==7.5 and selected['substituida'] is None,selected
+    assert selected['media']==8.9 and selected['substituida']==4,selected
     req(dict(dados_base,avaliacao='0',valor='7',substituir='4'),True)
     selected=mod.salvar_nota_automatica()
     assert selected['media']==8.9 and selected['substituida']==4,selected
     with closing(mod.beta()) as b:
         rec=b.execute('SELECT valor,substituir FROM avaliacao_recuperacoes WHERE aluno=500').fetchone()
-        assert rec['valor']==7 and rec['substituir']==4
+        assert rec['valor']==7 and rec['substituir'] is None
         # A nota N4 continua preservada.
         assert b.execute('SELECT valor FROM avaliacao_notas WHERE aluno=500 AND avaliacao=4').fetchone()[0]==0
     # Edição exige confirmação quando há notas já lançadas.
     login(2,'Administrador da Instituição')
     edit_data=dict(csrf_token='TEST',escola='1',acao='editar_regra',turma_regra='100',
                    componente_regra='1000',bimestre_regra='4',quantidade='5',
-                   formula='(N1+N2+N3+N4+N5)/5')
+                   formula='(N1+N2+N3+N4+N5)/5',recuperacao_substitui='4')
     req(edit_data,True)
     denied(mod.avaliacoes,409)
     req(dict(edit_data,confirmar_recalculo='1'),True)
@@ -203,16 +203,16 @@ with tempfile.TemporaryDirectory() as td:
     denied(mod.avaliacoes,409)
     # Criar, editar em grupo e excluir regras SEM lançamentos: isolamento da turma.
     req(dict(csrf_token='TEST',escola='1',acao='criar',bimestre=['4'],quantidade='2',
-             formula='(N1+N2)/2',turmas=['101'],componentes=['1001']),True)
+             formula='(N1+N2)/2',recuperacao_substitui='0',turmas=['101'],componentes=['1001']),True)
     assert mod.avaliacoes()[0]=='redirect'
     with closing(mod.beta()) as b:
         assert b.execute('SELECT COUNT(*) FROM avaliacao_regras WHERE turma=101 AND componente=1001 AND bimestre=4').fetchone()[0]==1
     req(dict(csrf_token='TEST',escola='1',acao='editar_grupo',quantidade_antiga='2',formula_antiga='(N1+N2)/2',
-             quantidade='3',formula='(N1+N2+N3)/3'),True)
+             quantidade='3',formula='(N1+N2+N3)/3',recuperacao_substitui_antiga='0',recuperacao_substitui='0'),True)
     assert mod.avaliacoes()[0]=='redirect'
     with closing(mod.beta()) as b:
         assert b.execute('SELECT quantidade FROM avaliacao_regras WHERE turma=101 AND componente=1001 AND bimestre=4').fetchone()[0]==3
-    req(dict(csrf_token='TEST',escola='1',acao='excluir_grupo',quantidade_antiga='3',formula_antiga='(N1+N2+N3)/3'),True)
+    req(dict(csrf_token='TEST',escola='1',acao='excluir_grupo',quantidade_antiga='3',formula_antiga='(N1+N2+N3)/3',recuperacao_substitui_antiga='0'),True)
     assert mod.avaliacoes()[0]=='redirect'
     with closing(mod.beta()) as b:
         assert b.execute('SELECT COUNT(*) FROM avaliacao_regras WHERE turma=101 AND componente=1001 AND bimestre=4').fetchone()[0]==0
@@ -226,4 +226,4 @@ with tempfile.TemporaryDirectory() as td:
     # Administrador geral não está limitado ao módulo da escola.
     req({'escola':'1','tipo':'notas','bimestre':'4'})
     # Fixture pode usar outro identificador de admin; verificação da conta permanece no banco.
-print('V45 OK: regras e recuperação com seleção explícita, aulas e frequência consolidada seguras.')
+print('V45/V52 OK: regras e recuperação central, aulas e frequência consolidada seguras.')
