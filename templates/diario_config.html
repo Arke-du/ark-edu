@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Configurações do Diário | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v44.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v45.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root dc-config-v39">
@@ -101,5 +101,5 @@
 </form>
 {% else %}<div class="dc-editor dc-empty">Selecione uma escola com ano letivo cadastrado.</div>{% endif %}
 </section>
-<script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v44.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/diario-v39-config.js') }}" defer></script><script src="{{ url_for('static',filename='js/diario-v45.js') }}" defer></script>
 {% endblock %}

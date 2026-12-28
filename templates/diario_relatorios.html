@@ -1,8 +1,8 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Relatórios do Diário | ArkEdus{% endblock %}
 {% block estilos %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v44.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-relatorios-v44.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v45.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-relatorios-v45.css') }}">
 {% endblock %}
 {% block conteudo %}
 {% macro data_br(valor) %}{{ valor[8:10] ~ '/' ~ valor[5:7] ~ '/' ~ valor[:4] if valor else '—' }}{% endmacro %}
@@ -32,6 +32,12 @@
     <div><strong>Pré-visualização do documento</strong><p>{{ turma_nome }} · {{ componente_nome }} · {{ 'Ano letivo completo' if periodo=='anual' else periodo ~ 'º bimestre' }}</p></div>
     <div class="dc-report-toolbar"><button type="button" class="dc-btn dc-btn-outline" id="dc-print-preview">Visualização de impressão</button><button type="button" class="dc-btn dc-btn-primary" id="dc-report-print">Imprimir / salvar PDF</button></div>
   </div>
+  <div class="dc-report-overview" aria-label="Resumo do documento" role="region">
+    <div><span>Estudantes</span><strong>{{ alunos|length }}</strong></div>
+    <div><span>Aulas no período</span><strong>{{ blocos|sum(attribute='aulas', start=[])|length }}</strong></div>
+    <div><span>Conteúdos registrados</span><strong>{{ blocos|sum(attribute='aulas_registradas') }}</strong></div>
+    <div><span>Presenças / faltas lançadas</span><strong>{{ blocos|sum(attribute='frequencias_registradas') }}</strong></div>
+  </div>
   <article id="dc-print" class="dc-report-document" aria-label="Documento pronto para impressão">
     <header class="dc-print-brand"><img src="{{ upload_url(logo_relatorio) if logo_relatorio else url_for('static',filename='img/logo-arkedus.png') }}" alt="Logomarca institucional"><div><span>INSTITUIÇÃO DE ENSINO</span><h2>{{ escola_nome }}</h2><strong>DIÁRIO DE CLASSE · {{ {'completo':'RELATÓRIO COMPLETO','frequencia':'FREQUÊNCIA','conteudo':'REGISTRO DE CONTEÚDOS','notas':'NOTAS E MÉDIAS'}[modo] }}</strong></div><div class="dc-print-year">ANO LETIVO<strong>{{ ano_nome }}</strong></div></header>
     <div class="dc-print-meta"><div><small>Turma</small><strong>{{ turma_nome }}</strong></div><div><small>Disciplina</small><strong>{{ componente_nome }}</strong></div><div><small>Período</small><strong>{{ 'Anual' if periodo=='anual' else periodo ~ 'º bimestre' }}</strong></div><div><small>Estudantes</small><strong>{{ alunos|length }}</strong></div></div>
@@ -59,9 +65,9 @@
         {% if modo in ['completo','notas'] %}
          <div class="dc-print-table-title"><h4>Notas e médias</h4><span>Média de aprovação: {{ config_relatorio.get('media_aprovacao',7)|string|replace('.',',') }}</span></div>
          {% if not b.regra.quantidade %}<p>Disciplina sem lançamento de notas neste período.</p>
-         {% else %}<p class="dc-report-legend">Fórmula: {{ b.regra.formula }}. A recuperação preserva a nota original e substitui uma avaliação quando melhora o resultado.</p>
-         <table class="dc-report-table dc-report-notes"><thead><tr><th>Estudante</th>{% for n in range(1,b.regra.quantidade+1) %}<th>N{{ n }}</th>{% endfor %}<th>Rec.</th><th>Média</th><th>Situação</th></tr></thead><tbody>
-         {% for aluno in alunos %}{% set aid=aluno.id|string %}<tr><td>{{ '%02d'|format(loop.index) }} · {{ aluno.nome }}</td>{% for n in range(1,b.regra.quantidade+1) %}<td class="dc-report-center">{{ b.mapa.get(aid,{}).get(n,'—') }}</td>{% endfor %}<td class="dc-report-center">{{ b.recuperacoes.get(aid,'—') }}</td><td class="dc-report-center">{{ '%.2f'|format(b.medias[aid])|replace('.',',') if b.medias.get(aid) is not none else '—' }}</td><td>{{ b.situacoes.get(aid,'Pendente') }}</td></tr>{% endfor %}
+         {% else %}<p class="dc-report-legend">Fórmula: {{ b.regra.formula }}. A recuperação preserva as notas originais. O docente escolhe a avaliação substituída. Em somas simples, a recuperação é proporcional à parcela de cada nota.</p>
+         <table class="dc-report-table dc-report-notes"><thead><tr><th>Estudante</th>{% for n in range(1,b.regra.quantidade+1) %}<th>N{{ n }}</th>{% endfor %}<th>Rec.</th><th>Alvo</th><th>Média</th><th>Situação</th></tr></thead><tbody>
+         {% for aluno in alunos %}{% set aid=aluno.id|string %}<tr><td>{{ '%02d'|format(loop.index) }} · {{ aluno.nome }}</td>{% for n in range(1,b.regra.quantidade+1) %}<td class="dc-report-center">{{ b.mapa.get(aid,{}).get(n,'—') }}</td>{% endfor %}<td class="dc-report-center">{{ b.recuperacoes.get(aid,'—') }}</td><td class="dc-report-center">{{ 'N' ~ b.alvos[aid] if b.alvos.get(aid) else '—' }}</td><td class="dc-report-center">{{ '%.2f'|format(b.medias[aid])|replace('.',',') if b.medias.get(aid) is not none else '—' }}</td><td>{{ b.situacoes.get(aid,'Pendente') }}</td></tr>{% endfor %}
          </tbody></table>{% endif %}
         {% endif %}
         <div class="dc-report-signatures"><div><span></span><strong>Professor(a)</strong></div><div><span></span><strong>Coordenação / Gestão escolar</strong></div></div>

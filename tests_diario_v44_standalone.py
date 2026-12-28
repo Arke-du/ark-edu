@@ -87,15 +87,15 @@ with tempfile.TemporaryDirectory() as td:
     req(dict(dados_base,avaliacao='4',valor='0'),True)
     complete=mod.salvar_nota_automatica()
     assert complete['media']==7.5 and complete['situacao']=='Aprovado',complete
-    req(dict(dados_base,avaliacao='0',valor='2'),True)
+    req(dict(dados_base,avaliacao='0',valor='2',substituir='4'),True)
     recovered=mod.salvar_nota_automatica()
-    assert recovered['media']==9.5 and recovered['substituida']==4 and recovered['situacao']=='Aprovado',recovered
+    assert recovered['media']==7.9 and recovered['substituida']==4 and recovered['situacao']=='Aprovado',recovered
     with closing(mod.beta()) as b:
         assert b.execute('SELECT valor FROM avaliacao_notas WHERE aluno=500 AND avaliacao=4').fetchone()[0]==0
         assert b.execute('SELECT valor FROM avaliacao_recuperacoes WHERE aluno=500').fetchone()[0]==2
     req({'tipo':'notas','bimestre':'4'})
     rendered=mod.index()
-    assert rendered['media_mapa']['500']==9.5 and rendered['resultados_mapa']['500']['substituida']==4
+    assert rendered['media_mapa']['500']==7.9 and rendered['resultados_mapa']['500']['substituida']==4
     with closing(mod.beta()) as b, b:
         b.execute("UPDATE configuracoes SET dados=? WHERE escola=1 AND ano=10",(json.dumps({'nota_maxima':10,'media_aprovacao':9.8,'dias_semana':[1,2,3,4,5]}),))
     req({'tipo':'notas','bimestre':'4'})

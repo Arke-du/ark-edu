@@ -70,6 +70,10 @@ def beta():
         componente INTEGER NOT NULL, bimestre INTEGER NOT NULL,
         aluno INTEGER NOT NULL, valor REAL NOT NULL,
         PRIMARY KEY(escola,ano,turma,componente,bimestre,aluno))''')
+    # V45: escolha da avaliação substituída, sem apagar a nota original.
+    cols_rec = {r['name'] for r in c.execute('PRAGMA table_info(avaliacao_recuperacoes)')}
+    if 'substituir' not in cols_rec:
+        c.execute('ALTER TABLE avaliacao_recuperacoes ADD COLUMN substituir INTEGER')
     # Aulas inseridas manualmente ficam somente no banco experimental.
     # O id negativo é utilizado como período virtual, sem colisões com a grade oficial.
     c.execute('''CREATE TABLE IF NOT EXISTS aulas_manuais (
@@ -334,20 +338,18 @@ def _formula(formula, quantidade, notas=None):
 
 
 
-def _resultado_avaliacao(regra, notas, recuperacao=None, media_aprovacao=7.0):
-    '''Retorna média pela fórmula e situação, sem confundir uma média simples parcial.
+def _resultado_avaliacao(regra, notas, recuperacao=None, media_aprovacao=7.0, substituir=None, nota_maxima=10.0):
+    '''Calcula pela fórmula configurada sem apagar avaliação original.
 
-    Recuperação substitui no máximo UMA nota original, escolhendo a troca que
-    mais aumenta o resultado da fórmula. A nota original permanece intocada.
-    Fórmulas incompletas nunca são tratadas como aprovação/reprovação.
+    Na V45, o professor escolhe explicitamente qual avaliação substituir.
+    Registros de recuperação antigos (sem alvo) mantêm a regra legada automática,
+    exclusivamente por retrocompatibilidade, até serem editados.
     '''
     if not regra['quantidade']:
         return {'media': None, 'previa': None, 'situacao': 'Sem nota', 'substituida': None, 'original': None}
     try:
         original = _formula(regra['formula'], regra['quantidade'], notas)
     except LookupError:
-        # Prévia baseada NA MESMA FÓRMULA, preenchendo provisoriamente lacunas com 0.
-        # Não concede aprovação e nunca é gravada como média definitiva.
         previa = None
         if notas:
             try:
@@ -357,18 +359,28 @@ def _resultado_avaliacao(regra, notas, recuperacao=None, media_aprovacao=7.0):
                 pass
         return {'media': None, 'previa': previa, 'situacao': 'Pendente',
                 'substituida': None, 'original': None}
-    melhor = original
-    substituida = None
+    melhor, substituida = original, None
     if recuperacao is not None:
-        for n in range(1, regra['quantidade'] + 1):
-            if n not in notas:
+        # Soma de avaliações em parcelas (ex.: N1+...+N5 = 10 pontos):
+        # a recuperação é informada na escala geral (0–10) e convertida para
+        # a parcela correspondente, preservando a escala da própria fórmula.
+        simples = re.sub(r'\s+', '', regra['formula'].upper()).strip('()')
+        somatorio = '+'.join(f'N{i}' for i in range(1, regra['quantidade']+1))
+        nota_que_substitui = (recuperacao / regra['quantidade']
+                              if regra['quantidade']>1 and simples == somatorio
+                              else recuperacao)
+        # Seleção explícita tem prioridade; sem seleção só há fallback legado.
+        candidatos = [substituir] if substituir is not None else range(1, regra['quantidade'] + 1)
+        for n in candidatos:
+            if n not in notas or n not in range(1, regra['quantidade'] + 1):
                 continue
             trocadas = dict(notas)
-            trocadas[n] = recuperacao
+            trocadas[n] = nota_que_substitui
             try:
                 resultado = _formula(regra['formula'], regra['quantidade'], trocadas)
             except (ValueError, LookupError):
                 continue
+            # Nunca piora a nota; a substituição escolhida é registrada à parte.
             if resultado > melhor + 1e-9:
                 melhor, substituida = resultado, n
     return {'media': melhor, 'previa': None,
@@ -376,18 +388,26 @@ def _resultado_avaliacao(regra, notas, recuperacao=None, media_aprovacao=7.0):
             'substituida': substituida, 'original': original}
 
 
+def _recuperacoes_dados(b, e, a, t, d, bi):
+    return {str(r['aluno']): {'valor': r['valor'], 'substituir': r['substituir']}
+            for r in b.execute('''SELECT aluno,valor,substituir FROM avaliacao_recuperacoes
+                WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?''',
+                (e,a,t,d,bi))}
+
+
 def _recuperacoes_mapa(b, e, a, t, d, bi):
-    return {str(r['aluno']): r['valor'] for r in b.execute('''
-        SELECT aluno,valor FROM avaliacao_recuperacoes WHERE escola=? AND ano=?
-          AND turma=? AND componente=? AND bimestre=?''', (e,a,t,d,bi))}
+    return {aid:r['valor'] for aid,r in _recuperacoes_dados(b,e,a,t,d,bi).items()}
 
 
-def _medias_da_turma(regra, notas_mapa, recuperacoes, media_aprovacao):
+def _medias_da_turma(regra, notas_mapa, recuperacoes, media_aprovacao, alvos=None):
+    alvos = alvos or {}
     resultados = {}
     for aid in set(notas_mapa) | set(recuperacoes):
         resultados[aid] = _resultado_avaliacao(regra, notas_mapa.get(aid, {}),
-                                              recuperacoes.get(aid), media_aprovacao)
+                                              recuperacoes.get(aid), media_aprovacao,
+                                              alvos.get(aid))
     return resultados
+
 
 def _aulas_do_quadro(c, e, a, t, d, pessoa):
     # Combina a grade oficial com exceções manuais do Diário, sem escrever na grade.
@@ -624,7 +644,7 @@ def index():
                          default=next((n for n,p in periodos.items() if p['inicio']),1))))
         periodo_escolhido = periodos[bimestre]
         regra, notas_mapa, media_mapa, parcial_mapa, legado = {'quantidade':1,'formula':'N1','personalizada':False}, {}, {}, {}, {}
-        recuperacoes_mapa, resultados_mapa = {}, {}
+        recuperacoes_mapa, recuperacoes_alvos, resultados_mapa = {}, {}, {}
         previa_mapa = {}
         if tipo in ('notas','situacao'):
             chave = request.values.get('chave', str(bimestre))
@@ -644,9 +664,11 @@ def index():
                         if aid not in notas_mapa and valor not in ('',None):
                             try: notas_mapa[aid] = {1:float(valor)}
                             except ValueError: pass
-                recuperacoes_mapa = _recuperacoes_mapa(b,e,a,t,d,int(chave))
+                rec_dados = _recuperacoes_dados(b,e,a,t,d,int(chave))
+                recuperacoes_mapa = {k:v['valor'] for k,v in rec_dados.items()}
+                recuperacoes_alvos = {k:v['substituir'] for k,v in rec_dados.items()}
                 resultados_mapa = _medias_da_turma(regra,notas_mapa,recuperacoes_mapa,
-                                                   float(config.get('media_aprovacao',7)))
+                                                   float(config.get('media_aprovacao',7)), recuperacoes_alvos)
                 media_mapa = {aid: result['media'] for aid,result in resultados_mapa.items()}
                 previa_mapa = {aid: result['previa'] for aid,result in resultados_mapa.items()}
                 # A prévia usa a fórmula configurada, nunca uma média aritmética aleatória.
@@ -905,7 +927,7 @@ def index():
                  semana_anterior=(inicio-timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
                  semana_proxima=(inicio+timedelta(days=7)).isoformat() if tipo in ('frequencia','conteudo') else '',
                  aulas_semanais=sum(not p.get('manual') for p in quadro), quadro=quadro, regra=regra, notas_mapa=notas_mapa, media_mapa=media_mapa, parcial_mapa=parcial_mapa, legado=legado,
-                 recuperacoes_mapa=recuperacoes_mapa, resultados_mapa=resultados_mapa, previa_mapa=previa_mapa,
+                 recuperacoes_mapa=recuperacoes_mapa, recuperacoes_alvos=recuperacoes_alvos, resultados_mapa=resultados_mapa, previa_mapa=previa_mapa,
                  fim_semana=(inicio+timedelta(days=6)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '',
                  fim_periodo=min(inicio+timedelta(days=20),date.fromisoformat(periodo_escolhido['fim']) if periodo_escolhido['fim'] else inicio+timedelta(days=20)).strftime('%d/%m/%Y') if tipo in ('frequencia','conteudo') else '',
                  periodo_anterior=(inicio-timedelta(days=21)).isoformat() if tipo in ('frequencia','conteudo') else '',
@@ -946,6 +968,8 @@ def salvar_nota_automatica():
         aluno = int(request.form.get('aluno', '0'))
         avaliacao = int(request.form.get('avaliacao', '0'))
         raw = request.form.get('valor', '').strip()
+        alvo_bruto = request.form.get('substituir', '').strip()
+        alvo = int(alvo_bruto) if alvo_bruto else None
         if bi not in range(1, 5): raise ValueError('Bimestre inválido.')
         if aluno not in {int(r['id']) for r in ctx['alunos']}: abort(403, 'Aluno não vinculado à turma.')
     except (TypeError, ValueError): abort(400, 'Dados da nota inválidos.')
@@ -960,14 +984,17 @@ def salvar_nota_automatica():
             if not re.fullmatch(r'\d{1,3}(?:[.,]\d{1,2})?', raw): abort(400, 'Informe uma nota numérica válida.')
             valor = float(raw.replace(',', '.'))
             if not 0 <= valor <= float(config['nota_maxima']): abort(400, 'Nota fora da escala configurada.')
-        if avaliacao == 0:  # Nota de recuperação independente das avaliações originais.
+        if avaliacao == 0:  # Nota e avaliação a substituir são campos independentes.
+            if valor is not None and (alvo is None or not 1 <= alvo <= regra['quantidade']):
+                abort(400, 'Selecione N1, N2 etc. para a recuperação.')
             if valor is None:
                 b.execute('''DELETE FROM avaliacao_recuperacoes WHERE escola=? AND ano=? AND turma=?
                              AND componente=? AND bimestre=? AND aluno=?''', (e,a,t,d,bi,aluno))
             else:
-                b.execute('''INSERT INTO avaliacao_recuperacoes VALUES (?,?,?,?,?,?,?)
+                b.execute('''INSERT INTO avaliacao_recuperacoes
+                    (escola,ano,turma,componente,bimestre,aluno,valor,substituir) VALUES (?,?,?,?,?,?,?,?)
                     ON CONFLICT(escola,ano,turma,componente,bimestre,aluno)
-                    DO UPDATE SET valor=excluded.valor''',(e,a,t,d,bi,aluno,valor))
+                    DO UPDATE SET valor=excluded.valor,substituir=excluded.substituir''',(e,a,t,d,bi,aluno,valor,alvo))
         elif valor is None:
             b.execute('''DELETE FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=?
                          AND bimestre=? AND aluno=? AND avaliacao=?''', (e, a, t, d, bi, aluno, avaliacao))
@@ -982,10 +1009,11 @@ def salvar_nota_automatica():
         for r in rows:
             mapa.setdefault(str(r['aluno']), {})[r['avaliacao']] = r['valor']
         notas = mapa.get(str(aluno), {})
-        recuperacoes = _recuperacoes_mapa(b,e,a,t,d,bi)
+        recuperacoes_dados = _recuperacoes_dados(b,e,a,t,d,bi)
+        rec_atual = recuperacoes_dados.get(str(aluno),{})
         try:
-            resultado = _resultado_avaliacao(regra,notas,recuperacoes.get(str(aluno)),
-                                            float(config.get('media_aprovacao',7)))
+            resultado = _resultado_avaliacao(regra,notas,rec_atual.get('valor'),
+                                            float(config.get('media_aprovacao',7)),rec_atual.get('substituir'))
         except ValueError as erro:
             abort(400, str(erro))
         media=resultado['media']
@@ -1025,6 +1053,7 @@ def salvar_notas_lote():
                 aid = int(item.get('aluno', '0'))
                 numero = int(item.get('avaliacao', '0'))
                 bruto = str(item.get('valor', '')).strip()
+                alvo = int(item.get('substituir')) if str(item.get('substituir','')).strip() else None
             except (TypeError, ValueError): abort(400, 'Valor inválido no lote.')
             if aid not in permitidos or regra['quantidade']==0 or numero not in range(0,regra['quantidade']+1): abort(403)
             if bruto:
@@ -1033,16 +1062,19 @@ def salvar_notas_lote():
                 if not 0<=valor<=float(config['nota_maxima']): abort(400, 'Nota fora da escala.')
             else:
                 valor=None
-            valores[(aid,numero)]=valor
-        for (aid,numero),valor in valores.items():
+            if numero==0 and valor is not None and (alvo is None or not 1<=alvo<=regra['quantidade']):
+                abort(400,'Informe a avaliação substituída em cada recuperação.')
+            valores[(aid,numero)]=(valor,alvo)
+        for (aid,numero),(valor,alvo) in valores.items():
             if numero==0:
                 if valor is None:
                     b.execute('''DELETE FROM avaliacao_recuperacoes WHERE escola=? AND ano=? AND turma=?
                                  AND componente=? AND bimestre=? AND aluno=?''',(e,a,t,d,bi,aid))
                 else:
-                    b.execute('''INSERT INTO avaliacao_recuperacoes VALUES (?,?,?,?,?,?,?)
+                    b.execute('''INSERT INTO avaliacao_recuperacoes
+                                 (escola,ano,turma,componente,bimestre,aluno,valor,substituir) VALUES (?,?,?,?,?,?,?,?)
                                  ON CONFLICT(escola,ano,turma,componente,bimestre,aluno)
-                                 DO UPDATE SET valor=excluded.valor''',(e,a,t,d,bi,aid,valor))
+                                 DO UPDATE SET valor=excluded.valor,substituir=excluded.substituir''',(e,a,t,d,bi,aid,valor,alvo))
             elif valor is None:
                 b.execute('''DELETE FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=?
                              AND bimestre=? AND aluno=? AND avaliacao=?''',(e,a,t,d,bi,aid,numero))
@@ -1054,15 +1086,16 @@ def salvar_notas_lote():
                             turma=? AND componente=? AND bimestre=?''',(e,a,t,d,bi)).fetchall()
         mapa={}
         for r in rows: mapa.setdefault(str(r['aluno']),{})[r['avaliacao']]=r['valor']
-        recuperacoes = _recuperacoes_mapa(b,e,a,t,d,bi)
+        recuperacoes = _recuperacoes_dados(b,e,a,t,d,bi)
         medias={}
         previas={}
         situacoes={}
         substituidas={}
         for aid in {key[0] for key in valores}:
             try:
-                result = _resultado_avaliacao(regra,mapa.get(str(aid),{}),recuperacoes.get(str(aid)),
-                                              float(config.get('media_aprovacao',7)))
+                rec = recuperacoes.get(str(aid), {})
+                result = _resultado_avaliacao(regra,mapa.get(str(aid),{}),rec.get('valor'),
+                                              float(config.get('media_aprovacao',7)),rec.get('substituir'))
             except ValueError as ex: abort(400,str(ex))
             if result['media'] is not None and not 0<=result['media']<=float(config['nota_maxima']):
                 abort(400, 'Fórmula fora da escala de notas.')
@@ -1221,6 +1254,64 @@ def avaliacoes():
         compat={(t,cmp['id']) for t,arr in comp_by_turma.items() for cmp in arr}
     if request.method=='POST':
         if not e or not a: abort(400, 'Selecione escola e ano letivo.')
+        acao = request.form.get('acao','criar')
+        permitidos_comp = {r['id'] for r in comps}
+        if acao in ('excluir_regra','editar_regra','excluir_grupo','editar_grupo'):
+            try:
+                grupo = acao.endswith('grupo')
+                if grupo:
+                    antiga_quantidade = int(request.form['quantidade_antiga'])
+                    antiga_formula = request.form['formula_antiga']
+                    if not 0<=antiga_quantidade<=8: raise ValueError('Grupo inválido.')
+                else:
+                    turma_regra=int(request.form['turma_regra'])
+                    componente_regra=int(request.form['componente_regra'])
+                    bi_regra=int(request.form['bimestre_regra'])
+                    if bi_regra not in (1,2,3,4) or (turma_regra,componente_regra) not in compat:
+                        abort(403, 'Regra não permitida para o usuário.')
+                if acao.startswith('editar'):
+                    quantidade=int(request.form['quantidade'])
+                    formula=request.form.get('formula','').strip().upper()
+                    if not 0<=quantidade<=8: raise ValueError('Quantidade inválida.')
+                    if quantidade: _formula(formula,quantidade)
+                    else: formula='SEM NOTA'
+            except (TypeError, KeyError,ValueError) as err:
+                abort(400,str(err))
+            with closing(beta()) as b, b:
+                if grupo:
+                    alvos=b.execute('''SELECT turma,componente,bimestre,quantidade,formula
+                             FROM avaliacao_regras WHERE escola=? AND ano=? AND quantidade=? AND formula=?''',
+                             (e,a,antiga_quantidade,antiga_formula)).fetchall()
+                    # Regras de vínculos não permitidos NÃO podem ser alteradas por este usuário.
+                    if not alvos or any((r['turma'],r['componente']) not in compat for r in alvos):
+                        abort(403,'Grupo não encontrado ou contém vínculos não autorizados.')
+                else:
+                    alvos=b.execute('''SELECT turma,componente,bimestre,quantidade,formula
+                             FROM avaliacao_regras WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?''',
+                             (e,a,turma_regra,componente_regra,bi_regra)).fetchall()
+                    if not alvos: abort(404,'Regra não encontrada.')
+                for r in alvos:
+                    ident=(e,a,r['turma'],r['componente'],r['bimestre'])
+                    # Excluir nunca remove dados, nem deixa notas históricas sem regra.
+                    if acao.startswith('excluir'):
+                        if b.execute('''SELECT 1 FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? LIMIT 1''',ident).fetchone() or b.execute('''SELECT 1 FROM avaliacao_recuperacoes WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? LIMIT 1''',ident).fetchone() or b.execute("SELECT 1 FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo='notas' AND chave=? AND dados NOT IN ('{}','null')",(e,a,r['turma'],r['componente'],str(r['bimestre']))).fetchone():
+                            abort(409,'Não é possível excluir regras com notas lançadas. Preserve os registros.')
+                    else:
+                        if b.execute('''SELECT 1 FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND avaliacao>? LIMIT 1''',ident+(quantidade,)).fetchone():
+                            abort(409,'Há notas em avaliações que seriam removidas.')
+                        if b.execute('''SELECT 1 FROM avaliacao_recuperacoes WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND (substituir>? OR ?=0) LIMIT 1''',ident+(quantidade,quantidade)).fetchone():
+                            abort(409,'A regra atual é necessária para recuperações existentes.')
+                        has_notes = b.execute('''SELECT 1 FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? LIMIT 1''',ident).fetchone()
+                        if has_notes and (quantidade!=r['quantidade'] or formula!=r['formula']) and request.form.get('confirmar_recalculo')!='1':
+                            abort(409,'A alteração muda médias já lançadas. Confirme o recálculo.')
+                for r in alvos:
+                    ident=(e,a,r['turma'],r['componente'],r['bimestre'])
+                    if acao.startswith('excluir'):
+                        b.execute('''DELETE FROM avaliacao_regras WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?''',ident)
+                    else:
+                        b.execute('''UPDATE avaliacao_regras SET quantidade=?,formula=? WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?''',(quantidade,formula)+ident)
+            return redirect(url_for('diario_beta.avaliacoes',escola=e,ano=a,salvo=1))
+        if acao!='criar': abort(400,'Ação inválida.')
         try:
             bis={int(x) for x in request.form.getlist('bimestre')}
             if not bis or not bis.issubset({1,2,3,4}): raise ValueError('Selecione os bimestres.')
@@ -1231,27 +1322,25 @@ def avaliacoes():
             else: formula='SEM NOTA'
             ts={int(i) for i in request.form.getlist('turmas')}
             cs={int(i) for i in request.form.getlist('componentes')}
-            if not ts or not cs or not ts.issubset(turma_ids) or not cs.issubset({r['id'] for r in comps}):
+            if not ts or not cs or not ts.issubset(turma_ids) or not cs.issubset(permitidos_comp):
                 abort(403, 'Selecione turmas e disciplinas permitidas.')
-            pares={(t,comp) for t in ts for comp in cs}
-            pares=pares.intersection(compat)
+            pares={(turma,comp) for turma in ts for comp in cs}.intersection(compat)
             if not pares: abort(400,'Nenhum vínculo válido entre as turmas e disciplinas selecionadas.')
         except (ValueError,TypeError) as err:
             abort(400,str(err))
         with closing(beta()) as b,b:
-            for t,comp,bi in [(t,comp,bi) for t,comp in pares for bi in bis]:
-                # Não destruir registros já preenchidos ao reduzir o número de avaliações.
-                previo=b.execute('''SELECT 1 FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND avaliacao>? LIMIT 1''',
-                                 (e,a,t,comp,bi,quantidade)).fetchone()
-                if quantidade == 0 and b.execute("SELECT 1 FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND tipo='notas' AND chave=? AND dados NOT IN ('{}','null')",(e,a,t,comp,str(bi))).fetchone(): abort(409,'Há notas antigas registradas.')
-                if quantidade == 0 and b.execute('''SELECT 1 FROM avaliacao_recuperacoes WHERE escola=? AND ano=?
-                    AND turma=? AND componente=? AND bimestre=? LIMIT 1''',(e,a,t,comp,bi)).fetchone():
-                    abort(409,'Há notas de recuperação registradas; preserve a regra atual.')
-                if previo: abort(409,'Há notas registradas em avaliações que seriam removidas. Ajuste a regra primeiro.')
-            for t,comp,bi in [(t,comp,bi) for t,comp in pares for bi in bis]:
-                b.execute('''INSERT INTO avaliacao_regras VALUES (?,?,?,?,?,?,?)
-                  ON CONFLICT(escola,ano,turma,componente,bimestre) DO UPDATE SET quantidade=excluded.quantidade,formula=excluded.formula''',
-                  (e,a,t,comp,bi,quantidade,formula))
+            for turma,comp in pares:
+                for bi in bis:
+                    ident=(e,a,turma,comp,bi)
+                    if b.execute('''SELECT 1 FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND avaliacao>? LIMIT 1''',ident+(quantidade,)).fetchone():
+                        abort(409,'Há notas registradas em avaliações que seriam removidas.')
+                    if b.execute('''SELECT 1 FROM avaliacao_recuperacoes WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=? AND (substituir>? OR ?=0) LIMIT 1''',ident+(quantidade,quantidade)).fetchone():
+                        abort(409,'Preserve a regra de recuperação existente.')
+            for turma,comp in pares:
+                for bi in bis:
+                    b.execute('''INSERT INTO avaliacao_regras VALUES (?,?,?,?,?,?,?)
+                      ON CONFLICT(escola,ano,turma,componente,bimestre) DO UPDATE SET quantidade=excluded.quantidade,formula=excluded.formula''',
+                      (e,a,turma,comp,bi,quantidade,formula))
         return redirect(url_for('diario_beta.avaliacoes',escola=e,ano=a,salvo=1))
     with closing(beta()) as b:
         regras=b.execute('''SELECT turma,componente,bimestre,quantidade,formula FROM avaliacao_regras
@@ -1294,7 +1383,7 @@ def relatorios():
                 if per['inicio'] and per['fim']:
                     inicio=date.fromisoformat(per['inicio']); fim=date.fromisoformat(per['fim'])
                     aulas=_agenda_janela(quadro,inicio,ano_numero,b,e,a,t,d,((fim-inicio).days+inicio.weekday())//7+1,calendario,periodos,bi)
-                regra=_avaliacao_regra(b,e,a,t,d,bi); mapa={}; medias={}; situacoes={}; recuperacoes=_recuperacoes_mapa(b,e,a,t,d,bi)
+                regra=_avaliacao_regra(b,e,a,t,d,bi); mapa={}; medias={}; situacoes={}; recuperacoes=_recuperacoes_mapa(b,e,a,t,d,bi); alvos={k:v['substituir'] for k,v in _recuperacoes_dados(b,e,a,t,d,bi).items()}
                 if regra['quantidade']:
                     for r in b.execute('SELECT aluno,avaliacao,valor FROM avaliacao_notas WHERE escola=? AND ano=? AND turma=? AND componente=? AND bimestre=?',(e,a,t,d,bi)):
                         mapa.setdefault(str(r['aluno']),{})[r['avaliacao']]=r['valor']
@@ -1307,7 +1396,7 @@ def relatorios():
                     for aid,notas in mapa.items():
                         try:
                             resultado=_resultado_avaliacao(regra,notas,recuperacoes.get(aid),
-                                                           float(cfg.get('media_aprovacao',7)))
+                                                           float(cfg.get('media_aprovacao',7)),alvos.get(aid))
                             medias[aid]=resultado['media']
                             situacoes[aid]=resultado['situacao']
                         except ValueError: pass
@@ -1316,10 +1405,56 @@ def relatorios():
                     marcacoes=[au['frequencias'].get(str(al['id']), '') for au in aulas]
                     totais[str(al['id'])]={k:marcacoes.count(k) for k in ('P','F','J')}
                 blocos.append(dict(bi=bi,per=per,aulas=aulas,regra=regra,mapa=mapa,
-                                   recuperacoes=recuperacoes,medias=medias,situacoes=situacoes,
+                                   recuperacoes=recuperacoes,alvos=alvos,medias=medias,situacoes=situacoes,
                                    totais=totais, aulas_registradas=sum(bool(au.get('texto','').strip()) for au in aulas),
                                    frequencias_registradas=sum(sum(bool(v) for v in au['frequencias'].values()) for au in aulas)))
     return render_template('diario_relatorios.html',**ctx,pessoa=pessoa,periodo=periodo,modo=modo,blocos=blocos,config_relatorio=cfg,logo_relatorio=logo_relatorio)
+
+
+@bp.route('/api/frequencia-consolidada/previa', methods=['GET'])
+def previa_frequencia_consolidada():
+    """Confere as aulas e os vínculos sem gravar dados de frequência."""
+    pessoa = _usuario()
+    ctx = _contexto(pessoa)
+    e,a,t,d = (ctx[k] for k in ('e','a','t','d'))
+    if not all((e,a,t,d)):
+        return jsonify(ok=False, erro='Selecione escola, turma e disciplina.'),400
+    try:
+        dia = _validar_data(request.args.get('data_consolidada'))
+        professor = int(request.args.get('professor_consolidada') or pessoa['id'])
+    except (ValueError,TypeError):
+        return jsonify(ok=False, erro='Informe data e professor válidos.'),400
+    docentes={int(row['id']) for row in ctx['docentes']}
+    if (pessoa['cargo'] in PROFESSORES and professor!=pessoa['id']) or professor not in docentes:
+        return jsonify(ok=False, erro='Professor não vinculado à disciplina escolhida.'),403
+    with closing(beta()) as b:
+        cfg,periodos=_config(b,e,a)
+        cal=_calendario(b,e,a,cfg)
+        bi=_bimestre_data(periodos,dia)
+        if bi is None or str(bi)!=request.args.get('bimestre'):
+            return jsonify(ok=False, erro='Escolha uma data do bimestre selecionado.'),400
+        if cal['excecoes'].get(dia.isoformat(),{}).get('tipo')=='sem_aula':
+            return jsonify(ok=False, erro='A data está marcada como sem aula no calendário.'),400
+        with closing(fonte()) as c:
+            numero=c.execute('SELECT ano FROM anos_letivos WHERE id=? AND escola_id=?',(a,e)).fetchone()
+            if not numero or dia.year!=int(numero['ano']):
+                return jsonify(ok=False, erro='A data não pertence ao ano letivo.'),400
+            docente={'id':professor,'cargo':'Professor'}
+            disciplinas=_componentes_autorizados(c,e,t,docente)
+            aulas=[]
+            origem=False
+            for disciplina in disciplinas:
+                quadro=_aulas_do_quadro(c,e,a,t,int(disciplina['id']),docente)
+                agenda=_agenda_semana(quadro,dia,int(numero['ano']),b,e,a,t,int(disciplina['id']),cal,periodos,bi)
+                for aula in agenda:
+                    if aula['data']==dia.isoformat():
+                        if int(disciplina['id'])==d:origem=True
+                        aulas.append(dict(disciplina=disciplina['nome'],periodo=aula['ordem'],
+                                          inicio=aula.get('inicio',''),fim=aula.get('fim','')))
+            if not aulas or not origem:
+                return jsonify(ok=False,erro='Este professor não tem aula da disciplina selecionada nessa data.'),400
+    return jsonify(ok=True,aulas=sorted(aulas,key=lambda r:(r['periodo'],r['disciplina'])),
+                   disciplinas=len({r['disciplina'] for r in aulas}))
 
 
 @bp.route('/api/frequencia-consolidada', methods=['POST'])

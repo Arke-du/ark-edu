@@ -1,0 +1,30 @@
+/* Aperfeiçoamento V45 de relatório impresso e pré-visualização */
+@import url('diario-relatorios-v44.css');
+.dc-report-root .dc-report-filters{padding:19px 23px}
+.dc-report-root .dc-report-ready{background:#f0f8f9;border:1px solid #d7e6eb;padding:15px 19px;border-radius:13px}
+.dc-report-root .dc-report-document{padding:30px 34px}
+.dc-report-root .dc-print-section-title{break-after:avoid-page;page-break-after:avoid}
+.dc-report-root .dc-print-table-title{break-after:avoid-page;page-break-after:avoid}
+.dc-report-root .dc-report-signatures{break-inside:avoid;page-break-inside:avoid}
+.dc-report-root .dc-report-freq-page{break-inside:avoid-page;page-break-inside:avoid}
+.dc-report-root .dc-report-table td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.dc-report-root .dc-report-table thead th{background:#e4eff3;color:#163f5d}
+.dc-report-root .dc-report-content td:last-child{text-align:left;white-space:pre-wrap}
+@media print{
+  .dc-report-root .dc-report-document{padding:0!important;max-width:none!important;overflow:visible!important}
+  .dc-report-root .dc-report-table{font-size:9pt!important}
+  .dc-report-root .dc-report-attendance{font-size:7.5pt!important}
+  .dc-report-root .dc-print-table-title,.dc-report-root .dc-print-section-title{break-after:avoid;page-break-after:avoid}
+  .dc-report-root .dc-report-freq-page{break-inside:avoid;page-break-inside:avoid}
+  .dc-report-root .dc-report-signatures{margin-top:22mm!important}
+  .dc-report-root .dc-print-footer,.dc-report-root .dc-report-footer{font-size:8pt}
+  .dc-report-root .dc-report-block{break-before:auto}
+  .dc-report-root .dc-report-table th,.dc-report-root .dc-report-table td{padding:5px 6px!important}
+}
+
+.dc-report-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.dc-report-overview>div{background:#fff;border:1px solid #dce8ed;border-radius:11px;padding:12px 15px;display:grid;gap:4px}
+.dc-report-overview span{font-size:10px;color:#6b8798;font-weight:720}
+.dc-report-overview strong{font-size:21px;color:#145478}
+@media(max-width:700px){.dc-report-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.dc-report-overview{display:none!important}}
