@@ -380,48 +380,48 @@ def _resultado_avaliacao(regra, notas, recuperacao=None, media_aprovacao=7.0, su
         return {'media': None, 'previa': previa, 'situacao': 'Pendente',
                 'substituida': None, 'original': None}
     melhor, substituida = original, None
-    equivalente = None
-    alvo_avaliado = regra.get('recuperacao_substitui') if regra.get('recuperacao_substitui') is not None else substituir
+    alvo_avaliado = (regra.get('recuperacao_substitui') if
+                     regra.get('recuperacao_substitui') is not None else substituir)
+    observacao = ''
     if recuperacao is not None:
-        # Soma de avaliações em parcelas (ex.: N1+...+N5 = 10 pontos):
-        # a recuperação é informada na escala geral (0–10) e convertida para
-        # a parcela correspondente, preservando a escala da própria fórmula.
-        simples = re.sub(r'\s+', '', regra['formula'].upper()).strip('()')
-        somatorio = '+'.join(f'N{i}' for i in range(1, regra['quantidade']+1))
-        nota_que_substitui = (recuperacao / regra['quantidade']
-                              if regra['quantidade']>1 and simples == somatorio
-                              else recuperacao)
-        equivalente = round(nota_que_substitui,2)
-        alvo_regra = regra.get('recuperacao_substitui')
-        # Nunca selecionar automaticamente a nota mais vantajosa: o cadastro manda.
-        # NULL preserva cálculo histórico da V45 até a regra ser configurada.
-        alvo = alvo_regra if alvo_regra is not None else substituir
-        candidatos = [alvo] if alvo in range(1, regra['quantidade'] + 1) else []
-        for n in candidatos:
-            if n not in notas or n not in range(1, regra['quantidade'] + 1):
-                continue
-            trocadas = dict(notas)
-            trocadas[n] = nota_que_substitui
-            try:
-                resultado = _formula(regra['formula'], regra['quantidade'], trocadas)
-            except (ValueError, LookupError):
-                continue
-            # Nunca piora a nota; a substituição escolhida é registrada à parte.
-            if resultado > melhor + 1e-9:
-                melhor, substituida = resultado, n
+        if alvo_avaliado not in range(1, regra['quantidade'] + 1):
+            observacao = 'Recuperação sem avaliação-alvo configurada.'
+        elif alvo_avaliado not in notas:
+            observacao = f'Aguardando N{alvo_avaliado} para comparar com a recuperação.'
+        else:
+            nota_original = notas[alvo_avaliado]
+            # V53: comparação DIRETA na mesma escala digitada. Não dividir R pelo
+            # número de avaliações nem procurar uma avaliação mais vantajosa.
+            if recuperacao > nota_original + 1e-9:
+                trocadas = dict(notas)
+                trocadas[alvo_avaliado] = recuperacao
+                recalculada = _formula(regra['formula'], regra['quantidade'], trocadas)
+                # O total da nota nunca pode exceder a escala geral da instituição,
+                # ainda que a fórmula some parcelas que normalmente valem menos.
+                limitada = recalculada > nota_maxima
+                recalculada = min(recalculada, float(nota_maxima))
+                if recalculada >= original - 1e-9:
+                    melhor, substituida = recalculada, alvo_avaliado
+                    observacao = (
+                        f'Recuperação {recuperacao:.2f} substituiu N{alvo_avaliado} '
+                        f'({nota_original:.2f}); resultado anterior {original:.2f}, '
+                        f'novo resultado {melhor:.2f}.' +
+                        (f' Aplicado teto institucional de {nota_maxima:g}.' if limitada else '')
+                    )
+                else:
+                    observacao = 'A fórmula cadastrada reduziria o resultado; mantida a média anterior.'
+            else:
+                observacao = (
+                    f'N{alvo_avaliado} ({nota_original:.2f}) foi mantida: '
+                    f'recuperação {recuperacao:.2f} não é maior.'
+                )
     return {'media': melhor, 'previa': None,
             'situacao': 'Aprovado' if melhor >= media_aprovacao else 'Reprovado',
             'substituida': substituida, 'original': original,
-            'recuperacao_alvo': (regra.get('recuperacao_substitui') if regra.get('recuperacao_substitui') is not None else substituir),
+            'recuperacao_alvo': alvo_avaliado,
             'recuperacao_aplicada': substituida is not None,
-            'recuperacao_equivalente': equivalente,
-            'recuperacao_observacao': (
-              f'Recuperação substituiu N{substituida}: média anterior {original:.2f} e nova média {melhor:.2f}.'
-              if substituida is not None else
-              f'Recuperação não elevou a média: N{alvo_avaliado} já vale {notas.get(alvo_avaliado, 0):.2f} e a recuperação equivale a {equivalente:.2f} nesta avaliação.'
-              if recuperacao is not None and alvo_avaliado in notas and equivalente is not None else
-              'Recuperação ainda não configurada na regra.' if recuperacao is not None else ''
-            )}
+            'recuperacao_equivalente': recuperacao,
+            'recuperacao_observacao': observacao}
 
 
 def _recuperacoes_dados(b, e, a, t, d, bi):
@@ -435,13 +435,13 @@ def _recuperacoes_mapa(b, e, a, t, d, bi):
     return {aid:r['valor'] for aid,r in _recuperacoes_dados(b,e,a,t,d,bi).items()}
 
 
-def _medias_da_turma(regra, notas_mapa, recuperacoes, media_aprovacao, alvos=None):
+def _medias_da_turma(regra, notas_mapa, recuperacoes, media_aprovacao, alvos=None, nota_maxima=10.0):
     alvos = alvos or {}
     resultados = {}
     for aid in set(notas_mapa) | set(recuperacoes):
         resultados[aid] = _resultado_avaliacao(regra, notas_mapa.get(aid, {}),
                                               recuperacoes.get(aid), media_aprovacao,
-                                              alvos.get(aid))
+                                              alvos.get(aid), nota_maxima)
     return resultados
 
 
@@ -706,7 +706,8 @@ def index():
                 recuperacoes_mapa = {k:v['valor'] for k,v in rec_dados.items()}
                 recuperacoes_alvos = {k:v['substituir'] for k,v in rec_dados.items()}
                 resultados_mapa = _medias_da_turma(regra,notas_mapa,recuperacoes_mapa,
-                                                   float(config.get('media_aprovacao',7)), recuperacoes_alvos)
+                                                   float(config.get('media_aprovacao',7)), recuperacoes_alvos,
+                                                   float(config.get('nota_maxima',10)))
                 media_mapa = {aid: result['media'] for aid,result in resultados_mapa.items()}
                 previa_mapa = {aid: result['previa'] for aid,result in resultados_mapa.items()}
                 # A prévia usa a fórmula configurada, nunca uma média aritmética aleatória.
@@ -1077,7 +1078,8 @@ def salvar_nota_automatica():
         rec_atual = recuperacoes_dados.get(str(aluno),{})
         try:
             resultado = _resultado_avaliacao(regra,notas,rec_atual.get('valor'),
-                                            float(config.get('media_aprovacao',7)),rec_atual.get('substituir'))
+                                            float(config.get('media_aprovacao',7)),rec_atual.get('substituir'),
+                                            float(config.get('nota_maxima',10)))
         except ValueError as erro:
             abort(400, str(erro))
         media=resultado['media']
@@ -1160,7 +1162,8 @@ def salvar_notas_lote():
             try:
                 rec = recuperacoes.get(str(aid), {})
                 result = _resultado_avaliacao(regra,mapa.get(str(aid),{}),rec.get('valor'),
-                                              float(config.get('media_aprovacao',7)),rec.get('substituir'))
+                                              float(config.get('media_aprovacao',7)),rec.get('substituir'),
+                                              float(config.get('nota_maxima',10)))
             except ValueError as ex: abort(400,str(ex))
             if result['media'] is not None and not 0<=result['media']<=float(config['nota_maxima']):
                 abort(400, 'Fórmula fora da escala de notas.')
@@ -1475,7 +1478,8 @@ def relatorios():
                     for aid,notas in mapa.items():
                         try:
                             resultado=_resultado_avaliacao(regra,notas,recuperacoes.get(aid),
-                                                           float(cfg.get('media_aprovacao',7)),alvos.get(aid))
+                                                           float(cfg.get('media_aprovacao',7)),alvos.get(aid),
+                                                           float(cfg.get('nota_maxima',10)))
                             medias[aid]=resultado['media']
                             situacoes[aid]=resultado['situacao']
                         except ValueError: pass

@@ -1,6 +1,6 @@
 {% extends 'layout/base.html' %}
 {% block titulo %}Diário de Classe | ArkEdus{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v52.css') }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v53.css') }}">{% endblock %}
 {% block conteudo %}
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root" data-bimestre="{{ bimestre_selecionado }}" data-nota-maxima="{{ config.nota_maxima }}" data-media-aprovacao="{{ config.media_aprovacao }}" data-quantidade-notas="{{ regra.quantidade }}" data-justificada="{{ 'true' if config.permitir_justificada else 'false' }}">
@@ -213,7 +213,7 @@
   <button type="button" class="dc-btn dc-btn-outline" id="dc-bulk-notes">{{ icone('layers') }} Lançamento em lote</button>
   
  </div>
- <div class="dc-rule"><div>{{ icone('chart') }}<span><strong>{{ regra.quantidade }} avaliação(ões) · média para aprovação: {{ config.media_aprovacao|string|replace('.',',') }}</strong><small>Fórmula: <code>{{ regra.formula }}</code>. Enquanto faltarem notas, a prévia (*) usa a fórmula com campos vazios equivalentes a zero; não é a média definitiva. Recuperação: {% if regra.recuperacao_substitui is none %}regra ainda não configurada; solicite à gestão a definição da avaliação substituída.{% elif regra.recuperacao_substitui==0 %}desativada para esta turma, disciplina e bimestre.{% else %}substitui N{{ regra.recuperacao_substitui }} para todos os estudantes, conforme configurado pela gestão.{% endif %} A nota original fica preservada. Em somas de parcelas iguais (N1+...+N5), R é proporcional à parcela da avaliação; a substituição nunca reduz a média.</small></span></div></div>
+ <div class="dc-rule"><div>{{ icone('chart') }}<span><strong>{{ regra.quantidade }} avaliação(ões) · média para aprovação: {{ config.media_aprovacao|string|replace('.',',') }}</strong><small>Fórmula: <code>{{ regra.formula }}</code>. Enquanto faltarem notas, a prévia (*) usa a fórmula com campos vazios equivalentes a zero; não é a média definitiva. Recuperação: {% if regra.recuperacao_substitui is none %}regra ainda não configurada; solicite à gestão a definição da avaliação substituída.{% elif regra.recuperacao_substitui==0 %}desativada para esta turma, disciplina e bimestre.{% else %}substitui N{{ regra.recuperacao_substitui }} para todos os estudantes, conforme configurado pela gestão.{% endif %} A nota original fica preservada. A recuperação é comparada diretamente com a nota-alvo; quando for maior, substitui a nota no cálculo. Caso contrário, mantém a avaliação original. O resultado respeita a nota máxima da instituição.</small></span></div></div>
  <form method="post" id="dc-grades"><input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}">{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('chave',chave)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
  <div class="dc-table-toolbar"><label class="dc-search">{{ icone('search') }}<input type="search" id="dc-search-student" placeholder="Buscar estudante"></label></div>
  <div class="dc-table-wrap"><table class="dc-table dc-grades-table"><thead><tr><th>Nº</th><th>Estudante</th>{% for n in range(1,regra.quantidade+1) %}<th>N{{ n }}</th>{% endfor %}<th title="A avaliação substituída é definida nas Regras de avaliação">Recuperação{% if regra.recuperacao_substitui %}<small style="display:block;font-size:10px;opacity:.7">Substitui N{{ regra.recuperacao_substitui }}</small>{% endif %}</th><th>Média</th><th>Situação</th></tr></thead><tbody>
@@ -238,5 +238,5 @@
 {% else %}<div class="dc-editor dc-empty dc-start-state">{{ icone('school') }}<h2>{{ 'Selecione a escola para começar' if not e else 'Escolha o ano letivo' if not a else 'Selecione a turma' if not t else 'Selecione a disciplina' }}</h2><p>Os registros aparecerão após escolher escola, ano, turma e disciplina. Cada área começa sem seleção.</p></div>{% endif %}
 </section>
 <script src="{{ url_for('static', filename='js/diario-v39-config.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/diario-v52.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/diario-v53.js') }}" defer></script>
 {% endblock %}

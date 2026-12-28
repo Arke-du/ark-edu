@@ -1,0 +1,9 @@
+/* ArkEdus V52 - recuperação configurada na regra, sem seletor individual. */
+@import url('diario-v51.css');
+.dc-root .dc-rule-creator .dc-eval-fields{grid-template-columns:minmax(220px,1.4fr) minmax(130px,.65fr) minmax(220px,1.35fr) minmax(160px,.85fr)!important}
+.dc-root .dc-rule-creator .dc-eval-fields>.dc-recovery-config-field{min-width:150px}
+.dc-root .dc-rule-inline-form{grid-template-columns:minmax(120px,.7fr) minmax(190px,1.25fr) minmax(165px,.95fr) auto}
+.dc-root .dc-rule-row-editor{grid-template-columns:85px minmax(140px,1fr) minmax(150px, .9fr) auto}
+.dc-root .dc-grades-table .dc-recovery-input[readonly]{background:#f3f7f8;opacity:.65;cursor:help}
+@media(max-width:1100px){.dc-root .dc-rule-creator .dc-eval-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}.dc-root .dc-rule-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){.dc-root .dc-rule-creator .dc-eval-fields{grid-template-columns:1fr!important}.dc-root .dc-rule-inline-form,.dc-root .dc-rule-row-editor{grid-template-columns:1fr}}
