@@ -1,4 +1,4 @@
-"""Portal estudantil integrado às aplicações e ao login único da ARK EDUS.
+"""Portal estudantil integrado às aplicações e ao login único da Plataforma Educacional.
 
 Não expõe endpoints administrativos ao estudante. As respostas e os prazos de
 prova são confirmados no servidor; o JavaScript apenas melhora a experiência.
@@ -248,7 +248,7 @@ def init_portal(app, conectar, cargo_permitido, obter_escola,
                     db.execute('''INSERT INTO auditoria_acesso_estudantes(aluno_id,evento,detalhes)
                         VALUES(?,?,?)''',(aluno['id'],'ACEITE_TERMOS',VERSAO_TERMOS_ESTUDANTES))
                     db.commit()
-                    flash('Termos registrados. Bem-vindo à ArkEdus!', 'success')
+                    flash('Termos registrados. Bem-vindo à Plataforma Educacional!', 'success')
                     return redirect(url_for('portal_aluno'))
             return render_template('aluno/primeiro_acesso.html',aluno=aluno,csrf=csrf(),
                                    versao=VERSAO_TERMOS_ESTUDANTES)

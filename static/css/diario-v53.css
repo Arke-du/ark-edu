@@ -1,4 +1,4 @@
-/* ArkEdus V52 - recuperação configurada na regra, sem seletor individual. */
+/* Plataforma Educacional V52 - recuperação configurada na regra, sem seletor individual. */
 @import url('diario-v51.css');
 .dc-root .dc-rule-creator .dc-eval-fields{grid-template-columns:minmax(220px,1.4fr) minmax(130px,.65fr) minmax(220px,1.35fr) minmax(160px,.85fr)!important}
 .dc-root .dc-rule-creator .dc-eval-fields>.dc-recovery-config-field{min-width:150px}

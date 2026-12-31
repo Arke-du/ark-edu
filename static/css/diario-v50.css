@@ -1,4 +1,4 @@
-/* ArkEdus V50 — chamada consolidada por mês, com navegação no cabeçalho e grade rolável em dois eixos. */
+/* Plataforma Educacional V50 — chamada consolidada por mês, com navegação no cabeçalho e grade rolável em dois eixos. */
 @import url('diario-v49.css');
 /* O seletor mensal substitui o antigo período no canto direito do cabeçalho. */
 .dc-root .dc-consolidated-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}

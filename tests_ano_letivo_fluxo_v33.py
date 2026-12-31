@@ -1,4 +1,4 @@
-"""Regressão de isolamento de escolas no planejamento/ativação (ArkEdus V33)."""
+"""Regressão de isolamento de escolas no planejamento/ativação (Plataforma Educacional V33)."""
 import sqlite3
 import unittest
 from ano_letivo_fluxo import preparar_schema, sincronizar_datas

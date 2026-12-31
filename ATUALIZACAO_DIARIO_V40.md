@@ -1,4 +1,4 @@
-# ArkEdus V40 — Diário de Classe: filtros, progresso e pendências
+# Plataforma Educacional V40 — Diário de Classe: filtros, progresso e pendências
 
 **Base:** V39 (`ArkEdus_V39_Diario_Classe_Redesign_Calendario.zip`).
 

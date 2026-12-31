@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>ARK EDUS</title>
+<title>Plataforma Educacional</title>
 
 <style>
 *{
@@ -75,7 +75,7 @@ body{
 /* ==================== */
 
 h1{
-    color:#1e3a8a;
+    color:#10284b;
     text-align:center;
     margin:0;
     font-size:38px;
@@ -115,14 +115,14 @@ input::placeholder{
 
 input:focus{
     outline:none;
-    border-color:#2563eb;
+    border-color:#246b96;
     box-shadow:0 0 0 4px rgba(37,99,235,.12);
     background:#fff;
 }
 
 button{
     width:100%;
-    background:linear-gradient(135deg,#1e3a8a,#2563eb);
+    background:linear-gradient(135deg,#10284b,#246b96);
     color:#fff;
     border:none;
     padding:16px;
@@ -144,7 +144,7 @@ button:hover{
 }
 
 .esqueci a{
-    color:#1e3a8a;
+    color:#10284b;
     text-decoration:none;
     font-weight:600;
     font-size:14px;
@@ -160,7 +160,7 @@ button:hover{
     border:1px solid #dbeafe;
     border-radius:14px;
     padding:18px;
-    color:#1e3a8a;
+    color:#10284b;
     font-size:14px;
     line-height:1.6;
 }
@@ -200,10 +200,11 @@ button:hover{
     }
 }
 @media(max-width:700px){.login-novas-contas{display:none!important}}
+.logo{width:100%;height:auto;margin:0 auto 32px}.logo img{width:min(100%,300px);height:auto;object-fit:contain}
 </style>
-    <!-- ArkEdus instalável: Android e iOS (PWA) -->
+    <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#052752">
+    <meta name="theme-color" content="#10284b">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
 </head>
@@ -234,16 +235,12 @@ button:hover{
 
         <div class="logo">
             <img
-                src="{{ url_for('static', filename='img/logo-arkedus.png') }}"
-                alt="ARK EDUS"
+                src="{{ url_for('static', filename='img/logo.png') }}"
+                alt="Plataforma Educacional"
             >
         </div>
 
-        <h1>ARK EDUS</h1>
-
-        <p class="subtitulo">
-            Plataforma Educacional
-        </p>
+        <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Plataforma Educacional</h1>
 
         <form method="POST" action="{{ url_for('login') }}">
 
@@ -283,8 +280,8 @@ button:hover{
 
         <div class="login-novas-contas" style="margin-top:24px;padding-top:22px;border-top:1px solid #e2e8f0;text-align:center">
             <p style="margin:0 0 12px;color:#64748b">Ainda não possui uma conta?</p>
-            <a href="{{ url_for('cadastro_professor_autonomo') }}" style="display:block;padding:13px;border:1px solid #2563eb;border-radius:12px;color:#1e3a8a;text-decoration:none;font-weight:700">Criar conta de professor</a>
-            <a href="{{ url_for('pagina_planos') }}" style="display:inline-block;margin-top:13px;color:#1e3a8a;text-decoration:none;font-weight:600">Conhecer os planos</a>
+            <a href="{{ url_for('cadastro_professor_autonomo') }}" style="display:block;padding:13px;border:1px solid #246b96;border-radius:12px;color:#10284b;text-decoration:none;font-weight:700">Criar conta de professor</a>
+            <a href="{{ url_for('pagina_planos') }}" style="display:inline-block;margin-top:13px;color:#10284b;text-decoration:none;font-weight:600">Conhecer os planos</a>
         </div>
 
     </div>

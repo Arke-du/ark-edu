@@ -1,4 +1,4 @@
-# ArkEdus V52 — Recuperação configurada nas regras de avaliação
+# Plataforma Educacional V52 — Recuperação configurada nas regras de avaliação
 
 ## Alterações
 

@@ -9,7 +9,7 @@ header h1{font-size:13pt;margin:3px 0}header p{font-size:10pt;margin:4px 0}
 .alternative{display:flex;gap:5px;margin:2mm 0;break-inside:avoid}.alt-letter{font-weight:bold}
 .discursive-line{height:8mm;border-bottom:1px solid #999}
 </style></head><body>
-<header><h1>{{ aplicacao.nome_instituicao or 'ARK EDUS' }}</h1><h1>{{ aplicacao.prova_nome }} — Modelo {{ modelo }}</h1>
+<header><h1>{{ aplicacao.nome_instituicao or 'Plataforma Educacional' }}</h1><h1>{{ aplicacao.prova_nome }} — Modelo {{ modelo }}</h1>
 <div class="meta"><span>Turma: {{ aplicacao.turma_nome }}</span><span>Disciplina: {{ aplicacao.disciplina }}</span><span>Professor: {{ aplicacao.professor_nome }}</span></div>
 <p style="text-align:left">Aluno(a): _____________________________________________________</p></header>
 <main class="questions">{% for q in questoes %}

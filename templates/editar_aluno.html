@@ -1,5 +1,5 @@
 {% extends "layout/base.html" %}
-{% block titulo %}Editar aluno | ARK EDUS{% endblock %}
+{% block titulo %}Editar aluno | Plataforma Educacional{% endblock %}
 {% block estilos %}
 <style>
 .editar-pagina{max-width:900px;margin:0 auto;display:grid;gap:20px}
@@ -21,7 +21,7 @@
 .editar-switch input{width:18px;height:18px;accent-color:#1763b8}
 .editar-acoes{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
 .editar-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #cbd5e1;border-radius:11px;padding:0 17px;color:#123b82;background:#fff;text-decoration:none;font:inherit;font-weight:800;cursor:pointer}
-.editar-btn-principal{background:linear-gradient(135deg,#123b82,#2563eb);border:0;color:#fff}
+.editar-btn-principal{background:linear-gradient(135deg,#123b82,#246b96);border:0;color:#fff}
 @media(max-width:650px){.editar-grid{grid-template-columns:1fr}.editar-span{grid-column:auto}.editar-card{padding:19px}.editar-acoes>*{flex:1}}
 </style>
 {% endblock %}
@@ -36,7 +36,7 @@
   <div class="editar-campo"><label for="matricula-editar">Matrícula</label><input id="matricula-editar" name="matricula" value="{{ aluno['matricula'] or '' }}"></div>
   <div class="editar-campo"><label for="turma-editar">Turma</label><select id="turma-editar" name="turma_id" required>{% for turma in turmas %}<option value="{{ turma['id'] }}" {% if turma['id']==aluno['turma_id'] %}selected{% endif %}>{{ turma['nome'] }} — {{ turma['ano'] }} — {{ turma['turno'] }}</option>{% endfor %}</select></div>
  </div>
- <div class="editar-acesso"><div class="editar-acesso-topo"><div><h2>Acesso à plataforma</h2><p>Login único da Arkedus para estudantes e equipe.</p></div><label class="editar-switch"><input id="acesso-habilitado" name="acesso_habilitado" type="checkbox" value="1" {% if acesso and acesso['ativo'] %}checked{% endif %}> Acesso ativo</label></div>
+ <div class="editar-acesso"><div class="editar-acesso-topo"><div><h2>Acesso à plataforma</h2><p>Login único da Plataforma Educacional para estudantes e equipe.</p></div><label class="editar-switch"><input id="acesso-habilitado" name="acesso_habilitado" type="checkbox" value="1" {% if acesso and acesso['ativo'] %}checked{% endif %}> Acesso ativo</label></div>
  <div class="editar-grid"><div class="editar-campo"><label for="login-editar">Login do aluno</label><input id="login-editar" name="login_aluno" value="{{ acesso['login'] if acesso else '' }}" autocomplete="off" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._@-]{2,79}" placeholder="Ex.: joao.silva"></div>
  <div class="editar-campo"><label for="senha-editar">{{ 'Redefinir senha' if acesso else 'Senha inicial' }}</label><input id="senha-editar" name="senha_aluno" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="{{ 'Deixe vazia para manter a senha atual' if acesso else 'Mínimo de 8 caracteres' }}"><small>{{ 'Deixe em branco se não quiser alterar a senha.' if acesso else 'Para habilitar o acesso, informe uma senha.' }}</small></div></div>
  </div>

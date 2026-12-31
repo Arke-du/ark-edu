@@ -1,6 +1,6 @@
-# ArkEdus V37 — ARK PLAY – Jornada de Aprendizagem
+# Plataforma Educacional V37 — ARK PLAY – Jornada de Aprendizagem
 
-Base: ArkEdus V36 (pacote completo). Esta versão acrescenta trilhas, etapas e conquistas ao ARK PLAY já existente.
+Base: Plataforma Educacional V36 (pacote completo). Esta versão acrescenta trilhas, etapas e conquistas ao ARK PLAY já existente.
 
 ## Novidades
 

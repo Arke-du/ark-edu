@@ -1,4 +1,4 @@
-# ArkEdus V12 — Quadro semanal compacto, dois turnos e tela ampliada
+# Plataforma Educacional V12 — Quadro semanal compacto, dois turnos e tela ampliada
 
 ## Mudanças
 

@@ -1,7 +1,7 @@
 /* =====================================================
-   ARK EDUS — VÍNCULOS DO PROFESSOR
+   Plataforma Educacional — VÍNCULOS DO PROFESSOR
    Paleta atualizada:
-   Azul-marinho: #0D2D62
+   Azul-marinho: #10284b
    Ciano: #10B7C7
    Ciano escuro: #0891B2
    Fundo: #F6F8FC
@@ -49,7 +49,7 @@
 
 .vp-titulo {
     margin: 0 0 8px;
-    color: #0D2D62;
+    color: #10284b;
     font-size: 30px;
     font-weight: 800;
     line-height: 1.15;
@@ -89,7 +89,7 @@
 .vp-botao-voltar:hover {
     border-color: #b7c7dc;
     background: #f8fafc;
-    color: #0D2D62;
+    color: #10284b;
     transform: translateY(-1px);
 }
 
@@ -259,7 +259,7 @@
     width: 62px;
     height: 62px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #0D2D62, #0891B2);
+    background: linear-gradient(135deg, #10284b, #0891B2);
     color: #ffffff;
     box-shadow: 0 8px 18px rgba(13, 45, 98, 0.20);
 }
@@ -290,7 +290,7 @@
 
 .vp-professor-informacoes h2 {
     margin: 0 0 10px;
-    color: #0D2D62;
+    color: #10284b;
     font-size: 20px;
     font-weight: 800;
     line-height: 1.3;
@@ -421,7 +421,7 @@
     padding: 0 18px;
     border: 0;
     border-radius: 10px;
-    background: linear-gradient(135deg, #0D2D62, #0891B2);
+    background: linear-gradient(135deg, #10284b, #0891B2);
     color: #ffffff;
     font-family: inherit;
     font-size: 13px;
@@ -1047,7 +1047,7 @@
     display: block !important;
     margin: 0 0 8px !important;
     padding: 0 !important;
-    color: #0D2D62 !important;
+    color: #10284b !important;
     background: transparent !important;
     font-size: 30px !important;
     font-weight: 800 !important;
@@ -1132,7 +1132,7 @@
     height: 62px !important;
     margin: 0 !important;
     border-radius: 16px !important;
-    background: linear-gradient(135deg, #0D2D62, #0891B2) !important;
+    background: linear-gradient(135deg, #10284b, #0891B2) !important;
     color: #ffffff !important;
 }
 
@@ -1165,7 +1165,7 @@
     display: block !important;
     margin: 0 0 10px !important;
     padding: 0 !important;
-    color: #0D2D62 !important;
+    color: #10284b !important;
     font-size: 20px !important;
     font-weight: 800 !important;
     line-height: 1.3 !important;
@@ -1353,7 +1353,7 @@
     padding: 0 18px !important;
     border: 0 !important;
     border-radius: 10px !important;
-    background: linear-gradient(135deg, #0D2D62, #0891B2) !important;
+    background: linear-gradient(135deg, #10284b, #0891B2) !important;
     color: #ffffff !important;
     font-size: 13px !important;
     font-weight: 800 !important;

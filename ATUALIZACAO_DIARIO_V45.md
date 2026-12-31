@@ -1,4 +1,4 @@
-# ArkEdus V45 — Regras editáveis, recuperação por avaliação e frequência consolidada revisada
+# Plataforma Educacional V45 — Regras editáveis, recuperação por avaliação e frequência consolidada revisada
 
 Esta versão é **um ZIP completo baseado na V44**. O módulo Diário de Classe segue experimental e seus registros ficam no banco separado `<BANCO_PRINCIPAL>.diario-beta.sqlite3`, sem atualização direta de boletins oficiais.
 
@@ -8,7 +8,7 @@ Esta versão é **um ZIP completo baseado na V44**. O módulo Diário de Classe 
 2. **Notas e recuperação**: removido o botão **Copiar avaliação**. O professor escolhe explicitamente N1, N2, N3 etc. ao lançar a recuperação. A escolha (`substituir`) é salva separadamente da nota de recuperação, e **a nota original não é apagada**. Quando a recuperação melhora o resultado, a fórmula é recalculada considerando somente a avaliação escolhida. Os registros legados sem alvo continuam com a lógica automática anterior até serem atualizados. Para regras que são somas simples de notas (`N1+N2+...`), a recuperação registrada na escala 0–10 é convertida proporcionalmente para a parcela de uma avaliação, evitando somas artificiais superiores à média máxima; nas demais fórmulas, a recuperação substitui diretamente o valor da avaliação escolhida.
 3. **Regras de avaliação**: novo visual dos bimestres em seletores horizontais responsivos. Cada vínculo pode ser editado/excluído individualmente e cada grupo pode ter seus parâmetros editados ou ser excluído. O backend verifica permissões de gestão e de vínculo. Excluir regra com notas existentes é bloqueado. Alterar fórmula/quantidade de regra com notas existentes exige confirmação explícita de recálculo; a redução que apagaria avaliações ou recuperações é impedida. Edição de grupo afeta apenas os vínculos efetivamente pertencentes ao grupo, não todo o produto cartesiano de turmas e disciplinas.
 4. **Relatórios**: melhorada a pré-visualização com um resumo de estudantes, aulas, conteúdos e marcações. Impressão conserva layout A4 paisagem, cabeçalho institucional, separação por período, tabelas e assinaturas. O relatório de notas agora identifica a avaliação escolhida para a recuperação.
-5. **Botões e design**: estilos harmonizados com o padrão da ArkEdus em Frequência, Notas, Conteúdos, Configurações e Relatórios, com foco visível e versão responsiva.
+5. **Botões e design**: estilos harmonizados com o padrão da Plataforma Educacional em Frequência, Notas, Conteúdos, Configurações e Relatórios, com foco visível e versão responsiva.
 
 ## Banco e migração
 

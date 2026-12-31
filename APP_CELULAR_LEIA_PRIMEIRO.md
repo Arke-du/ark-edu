@@ -1,7 +1,7 @@
-# ArkEdus — aplicativo instalável para celular (versão PWA 1)
+# Plataforma Educacional — aplicativo instalável para celular (versão PWA 1)
 
 ## O que foi implementado
-- Ícone da marca ArkEdus e nome próprio na tela inicial.
+- Ícone da marca Plataforma Educacional e nome próprio na tela inicial.
 - Modo de exibição sem barra de endereço quando instalado como PWA.
 - Manifest e service worker, com rota pública raiz.
 - Convite para instalar no Android e instrução no iPhone (Safari).
@@ -14,7 +14,7 @@
 1. Faça backup do banco de dados atual no Render (ou o backup habitual).
 2. Extraia o ZIP e substitua os arquivos do projeto Git com cuidado, preservando variáveis de ambiente e arquivos persistentes.
 3. Faça o commit/push no repositório conectado ao Render e aguarde o deploy *seu processo normal*.
-4. Abra o endereço HTTPS da ArkEdus no Chrome Android ou Safari iPhone.
+4. Abra o endereço HTTPS da Plataforma Educacional no Chrome Android ou Safari iPhone.
 5. Android: no aviso, toque em **Instalar app**, ou use o menu do Chrome > Instalar aplicativo.
 6. iPhone: no Safari, use Compartilhar > Adicionar à Tela de Início.
 7. Confirme ícone, login, fluxo do aluno, abertura de provas, câmera e logout.

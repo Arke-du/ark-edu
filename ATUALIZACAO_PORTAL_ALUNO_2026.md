@@ -1,4 +1,4 @@
-# ARK EDUS — Login integrado e Portal do Aluno (dezembro de 2026)
+# Plataforma Educacional — Login integrado e Portal do Aluno (dezembro de 2026)
 
 ## O que mudou
 

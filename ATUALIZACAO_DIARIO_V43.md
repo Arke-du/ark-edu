@@ -1,4 +1,4 @@
-# ArkEdus V43 — Diário mensal, recuperação e permissões institucionais
+# Plataforma Educacional V43 — Diário mensal, recuperação e permissões institucionais
 
 Atualização incremental da V42, mantendo as bases e lançamentos anteriores.
 

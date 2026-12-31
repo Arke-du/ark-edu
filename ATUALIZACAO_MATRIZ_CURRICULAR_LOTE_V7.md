@@ -1,8 +1,8 @@
-# ArkEdus V7 — Matriz curricular em lote
+# Plataforma Educacional V7 — Matriz curricular em lote
 
 ## O que mudou
 
-- A página **Horários > Matriz curricular** agora utiliza a identidade visual ArkEdus (cabeçalho azul/turquesa, cartões, filtros e botões padronizados).
+- A página **Horários > Matriz curricular** agora utiliza a identidade visual Plataforma Educacional (cabeçalho azul/turquesa, cartões, filtros e botões padronizados).
 - Escolha **várias turmas** em uma única operação, com filtros por etapa e turno, seleção da etapa inteira e seleção das turmas visíveis.
 - Preencha **somente os componentes** cuja carga semanal você deseja aplicar; campo vazio significa **não alterar**.
 - Botão **Usar cargas cadastradas na instituição** reaproveita as cargas semanais positivas já registradas nos componentes da instituição.
@@ -19,7 +19,7 @@
 
 ### Opção 1 — Patch (recomendado)
 
-1. Extraia `APLICAR_ATUALIZACAO_MATRIZ_V7.patch` para a **raiz do repositório** ArkEdus (a pasta onde estão `app.py` e `horarios_novo.py`).
+1. Extraia `APLICAR_ATUALIZACAO_MATRIZ_V7.patch` para a **raiz do repositório** Plataforma Educacional (a pasta onde estão `app.py` e `horarios_novo.py`).
 2. Em Git Bash, execute:
 
 ```bash

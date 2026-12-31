@@ -1,4 +1,4 @@
-/* ARK EDUS — refinamentos responsivos para telas pequenas.
+/* Plataforma Educacional — refinamentos responsivos para telas pequenas.
    Não altera regras de negócio nem o layout de impressão. */
 @media screen and (max-width: 700px) {
   html, body { max-width: 100%; overflow-x: clip; }

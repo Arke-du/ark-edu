@@ -1,5 +1,5 @@
 {% extends 'aluno/base.html' %}
-{% block titulo %}Iniciar avaliação | ARK EDUS{% endblock %}
+{% block titulo %}Iniciar avaliação | Plataforma Educacional{% endblock %}
 {% block conteudo %}
 <div class="aluno-titulo"><div><span class="aluno-etiqueta">Avaliação digital</span><h1>{{ prova.prova_nome }}</h1><p>{{ prova.disciplina or '' }}</p></div><a class="aluno-btn aluno-btn-sec" href="{{ url_for('aluno_avaliacoes') }}">← Minhas avaliações</a></div>
 <section class="aluno-card" style="max-width:740px"><h2 style="margin-top:0;color:#123b82">Instruções para realizar</h2>

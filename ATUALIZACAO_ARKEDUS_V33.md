@@ -1,4 +1,4 @@
-# ArkEdus V33 — correção na conclusão do ano letivo
+# Plataforma Educacional V33 — correção na conclusão do ano letivo
 
 - Conclusão de ano **agendado** agora salva e confirma apenas o planejamento; não varre todas as escolas.
 - Conclusão com **abertura imediata** sincroniza apenas a instituição selecionada.

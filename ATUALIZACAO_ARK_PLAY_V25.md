@@ -1,4 +1,4 @@
-# ArkEdus V25 — ARK PLAY Pedagógico
+# Plataforma Educacional V25 — ARK PLAY Pedagógico
 
 Base: V24, preservando o ARK PLAY de salas e jogos ao vivo.
 

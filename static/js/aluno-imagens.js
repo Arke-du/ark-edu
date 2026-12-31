@@ -1,4 +1,4 @@
-/* ARK EDUS: diagnóstico acessível para imagens de questões ausentes. */
+/* Plataforma Educacional: diagnóstico acessível para imagens de questões ausentes. */
 (function () {
   'use strict';
   const seletor = '.aluno-enunciado img, .aluno-revisao-item img, .aluno-prova-coluna img';

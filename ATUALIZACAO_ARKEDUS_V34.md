@@ -1,4 +1,4 @@
-# ArkEdus V34 — correção definitiva do erro de finalização do ano letivo
+# Plataforma Educacional V34 — correção definitiva do erro de finalização do ano letivo
 
 ## Causa identificada no código da V33
 

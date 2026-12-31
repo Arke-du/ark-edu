@@ -1,4 +1,4 @@
-"""Regras transacionais de renovação e transferência de matrículas da ARK EDUS.
+"""Regras transacionais de renovação e transferência de matrículas da Plataforma Educacional.
 
 A tabela aluno_matriculas preserva a matrícula por ano; alunos.* é um
 atalho para a matrícula atual, não o histórico.

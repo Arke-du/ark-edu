@@ -1,4 +1,4 @@
-# ArkEdus V38 — Retirada da Jornada V37, correções e gestão de missões
+# Plataforma Educacional V38 — Retirada da Jornada V37, correções e gestão de missões
 
 ## Base da atualização
 

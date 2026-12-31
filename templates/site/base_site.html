@@ -3,28 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}ARK EDUS — Avaliações inteligentes{% endblock %}</title>
+  <title>{% block title %}Plataforma Educacional — Avaliações inteligentes{% endblock %}</title>
   <meta name="description" content="{% block description %}Crie avaliações, corrija cartões-resposta e acompanhe resultados com relatórios completos para professores e instituições.{% endblock %}">
   <meta name="robots" content="index,follow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ARK EDUS — Avaliações inteligentes">
+  <meta property="og:title" content="Plataforma Educacional — Avaliações inteligentes">
   <meta property="og:description" content="Avaliações, correção automática e relatórios completos em um só lugar.">
   <link rel="icon" href="{{ url_for('static', filename='img/logo-arkedus.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site-mobile-experience.css') }}">
   {% block head %}{% endblock %}
-    <!-- ArkEdus instalável: Android e iOS (PWA) -->
+    <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#052752">
+    <meta name="theme-color" content="#10284b">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
 </head>
 <body>
 <header class="site-header">
   <div class="site-container nav-wrap">
-    <a class="brand" href="{{ url_for('site_inicio') }}" aria-label="ARK EDUS — início">
-      <img src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt="ARK EDUS">
-      <span>ARK EDUS</span>
+    <a class="brand" href="{{ url_for('site_inicio') }}" aria-label="Plataforma Educacional — início">
+      <img class="pe-brand-full" src="{{ url_for('static', filename='img/logo.png') }}" alt="Plataforma Educacional">
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">☰</button>
     <nav id="main-nav" class="main-nav">
@@ -64,12 +63,12 @@
 
 <footer class="site-footer">
   <div class="site-container footer-grid">
-    <div><a class="brand footer-brand" href="{{ url_for('site_inicio') }}"><img src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt=""><span>ARK EDUS</span></a><p>Tecnologia para transformar avaliações em decisões pedagógicas.</p></div>
+    <div><a class="brand footer-brand" href="{{ url_for('site_inicio') }}"><img src="{{ url_for('static', filename='img/logo-arkedus.png') }}" alt=""><span>Plataforma Educacional</span></a><p>Tecnologia para transformar avaliações em decisões pedagógicas.</p></div>
     <div><h3>Produto</h3><a href="{{ url_for('site_recursos') }}">Recursos</a><a href="{{ url_for('site_planos') }}">Planos</a><a href="{{ url_for('login') }}">Entrar</a></div>
     <div><h3>Soluções</h3><a href="{{ url_for('site_professores') }}">Para professores</a><a href="{{ url_for('site_instituicoes') }}">Para instituições</a><a href="{{ url_for('site_contato') }}">Fale conosco</a></div>
     <div><h3>Legal</h3><a href="{{ url_for('site_termos') }}">Termos de uso</a><a href="{{ url_for('site_privacidade') }}">Privacidade</a><a href="{{ url_for('site_sobre') }}">Sobre</a></div>
   </div>
-  <div class="site-container footer-bottom"><span>© {{ now_year or 2026 }} ARK EDUS. Todos os direitos reservados.</span></div>
+  <div class="site-container footer-bottom"><span>© {{ now_year or 2026 }} Plataforma Educacional. Todos os direitos reservados.</span></div>
 </footer>
 <script src="{{ url_for('static', filename='js/site.js') }}"></script>
 <script src="{{ url_for('static', filename='js/arkedus-install.js') }}" defer></script>

@@ -1,11 +1,11 @@
 {% extends "layout/base.html" %}
 
-{% block titulo %}Importação de Cartões | ARK EDUS{% endblock %}
+{% block titulo %}Importação de Cartões | Plataforma Educacional{% endblock %}
 
 {% block estilos %}
 <style>
 .ic-page{
-    --ic-primary:#123b72;
+    --ic-primary:#10284b;
     --ic-primary-strong:#0c2e59;
     --ic-primary-soft:#eef5fc;
     --ic-text:#172033;
@@ -586,8 +586,8 @@
 }
 
 .ic-answer-options button[data-answer].selected{
-    background:#123b72 !important;
-    border-color:#123b72 !important;
+    background:#10284b !important;
+    border-color:#10284b !important;
     color:#ffffff !important;
     box-shadow:0 0 0 4px rgba(18,59,114,.16) !important;
 }
@@ -631,8 +631,8 @@
     justify-content:center !important;
     min-width:120px !important;
     min-height:44px !important;
-    border:1px solid #123b72 !important;
-    background:#123b72 !important;
+    border:1px solid #10284b !important;
+    background:#10284b !important;
     background-image:none !important;
     color:#ffffff !important;
     opacity:1 !important;
@@ -733,7 +733,7 @@
 }
 .ic-delete-modal h3{
     margin:0;
-    color:#123b72;
+    color:#10284b;
     font-size:27px;
     font-weight:900;
 }
@@ -751,7 +751,7 @@
 }
 .ic-delete-modal-card strong{
     display:block;
-    color:#123b72;
+    color:#10284b;
     font-size:17px;
     font-weight:900;
 }
@@ -836,7 +836,7 @@
 
 
 /* =========================================================
-   CORES DOS BOTÕES DE RESPOSTA — PADRÃO ARK EDUS
+   CORES DOS BOTÕES DE RESPOSTA — PADRÃO Plataforma Educacional
    Alternativas: azul | Em branco: verde | Dupla: laranja
 ========================================================= */
 
@@ -851,10 +851,10 @@
     min-height:42px !important;
     max-height:42px !important;
     padding:0 !important;
-    border:2px solid #123b72 !important;
+    border:2px solid #10284b !important;
     border-radius:50% !important;
     background:#eef5fc !important;
-    color:#123b72 !important;
+    color:#10284b !important;
     box-shadow:none !important;
     overflow:hidden !important;
     line-height:1 !important;
@@ -875,8 +875,8 @@
 }
 
 .ic-answer-options button[data-answer].selected{
-    background:#123b72 !important;
-    border-color:#123b72 !important;
+    background:#10284b !important;
+    border-color:#10284b !important;
     color:#ffffff !important;
     box-shadow:0 0 0 4px rgba(18,59,114,.16) !important;
 }
@@ -938,7 +938,7 @@
     grid-template-columns:repeat(5,minmax(0,1fr));
 }
 .ic-summary-card.absent strong{color:#64748b}
-.ic-status.pending{background:#eef5fc;color:#123b72}
+.ic-status.pending{background:#eef5fc;color:#10284b}
 .ic-status.absent{background:#f1f5f9;color:#475569}
 .ic-btn-absence{
     border:1px solid #f0b96a !important;
@@ -949,7 +949,7 @@
     background:#ffedc9 !important;
     border-color:#d97706 !important;
 }
-.ic-icon-pendente{background:#eef5fc;color:#123b72}
+.ic-icon-pendente{background:#eef5fc;color:#10284b}
 .ic-icon-ausente{background:#f1f5f9;color:#64748b}
 @media(max-width:1250px){
     .ic-summary-five{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -999,7 +999,7 @@
 }
 .ic-attendance-modal h3{
     margin:0;
-    color:#123b72;
+    color:#10284b;
     font-size:25px;
     font-weight:900;
 }
@@ -1013,7 +1013,7 @@
     border:1px solid #dbe7f5;
     border-radius:13px;
     background:#f8fbff;
-    color:#123b72;
+    color:#10284b;
     font-size:17px;
     font-weight:900;
 }
@@ -1044,8 +1044,8 @@
     color:#fff;
 }
 .ic-attendance-confirm.undo{
-    border-color:#123b72;
-    background:#123b72;
+    border-color:#10284b;
+    background:#10284b;
 }
 
 
@@ -1053,7 +1053,7 @@
 .ic-processing-modal{position:fixed;inset:0;z-index:3000;background:rgba(12,26,48,.72);display:none;align-items:center;justify-content:center;padding:20px}
 .ic-processing-modal.is-visible{display:flex}
 .ic-processing-box{width:min(440px,100%);background:white;border-radius:18px;padding:32px 28px;text-align:center;box-shadow:0 22px 70px rgba(0,0,0,.24)}
-.ic-processing-spinner{width:52px;height:52px;border:5px solid #e5edf7;border-top-color:#123b72;border-radius:50%;animation:ic-spin .85s linear infinite;margin:0 auto 20px}
+.ic-processing-spinner{width:52px;height:52px;border:5px solid #e5edf7;border-top-color:#10284b;border-radius:50%;animation:ic-spin .85s linear infinite;margin:0 auto 20px}
 @keyframes ic-spin{to{transform:rotate(360deg)}}
 .ic-processing-box h2{font-size:21px;margin:0 0 10px;color:#172033}
 .ic-processing-box p{font-size:14px;line-height:1.6;color:#526078;margin:0}
@@ -1434,7 +1434,7 @@
   <div class="ic-processing-box" role="status" aria-live="polite">
     <div class="ic-processing-spinner" aria-hidden="true"></div>
     <h2 id="icProcessingTitle">Processando cartões-resposta</h2>
-    <p id="icProcessingDescription">Aguarde enquanto a ARK EDUS analisa os arquivos. O resultado aparecerá ao finalizar.</p>
+    <p id="icProcessingDescription">Aguarde enquanto a Plataforma Educacional analisa os arquivos. O resultado aparecerá ao finalizar.</p>
     <small>Não feche nem atualize esta página durante o processamento.</small>
   </div>
 </div>
@@ -1758,7 +1758,7 @@
 
     async function salvarCartao() {
         const mensagem = document.getElementById('salvarMensagem');
-        console.log('ARK EDUS: botão Salvar acionado');
+        console.log('Plataforma Educacional: botão Salvar acionado');
         const botao = document.getElementById('salvarRevisao');
         const modelo = Number(
             document.getElementById('modeloSelect').value || 0

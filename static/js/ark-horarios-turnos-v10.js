@@ -1,4 +1,4 @@
-/* ArkEdus V10: preenche formulário de edição de turnos sem apagar horários. */
+/* Plataforma Educacional V10: preenche formulário de edição de turnos sem apagar horários. */
 (() => {
   'use strict';
   const form=document.getElementById('ark-config-form');

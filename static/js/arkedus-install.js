@@ -3,7 +3,7 @@
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', { scope:'/' }).catch(function (err) {
-      console.warn('ArkEdus: service worker indisponível.', err);
+      console.warn('Plataforma Educacional: service worker indisponível.', err);
     });
   }, {once:true});
   // Só mostre orientações de instalação em celular, fora do app.
@@ -21,9 +21,9 @@
     shown = true;
     var panel = document.createElement('aside');
     panel.className = 'arkedus-install';
-    panel.setAttribute('aria-label', 'Instalar aplicativo ArkEdus');
+    panel.setAttribute('aria-label', 'Instalar aplicativo Plataforma Educacional');
     panel.innerHTML = '<button type="button" class="arkedus-install-close" aria-label="Fechar">×</button>' +
-      '<strong class="arkedus-install-title">ArkEdus no seu celular</strong>' +
+      '<strong class="arkedus-install-title">Plataforma Educacional no seu celular</strong>' +
       '<p class="arkedus-install-desc"></p>' +
       '<div class="arkedus-install-actions"><button type="button" class="arkedus-install-primary"></button></div>';
     var desc = panel.querySelector('.arkedus-install-desc');

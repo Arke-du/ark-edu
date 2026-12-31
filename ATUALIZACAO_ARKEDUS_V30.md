@@ -1,6 +1,6 @@
-# ArkEdus V30 — Portal por ano letivo e primeiro acesso simplificado
+# Plataforma Educacional V30 — Portal por ano letivo e primeiro acesso simplificado
 
-**Base:** ArkEdus V29. **Não executar migração destrutiva.**
+**Base:** Plataforma Educacional V29. **Não executar migração destrutiva.**
 
 ## Implementado
 

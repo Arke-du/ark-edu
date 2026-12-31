@@ -1,4 +1,4 @@
-/* ArkEdus V39 — calendário experimental por escola e ano letivo. */
+/* Plataforma Educacional V39 — calendário experimental por escola e ano letivo. */
 window.ArkDiarioConfigInit = function () {
  'use strict';
  const form=document.getElementById('dc-calendar-settings');

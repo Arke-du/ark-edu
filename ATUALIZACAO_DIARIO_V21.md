@@ -1,6 +1,6 @@
-# ArkEdus V21 — Diário de Classe por perfil e vínculos
+# Plataforma Educacional V21 — Diário de Classe por perfil e vínculos
 
-Base: ArkEdus V20 (Diário experimental).
+Base: Plataforma Educacional V20 (Diário experimental).
 
 ## Funcionalidades
 

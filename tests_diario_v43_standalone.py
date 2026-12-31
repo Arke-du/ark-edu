@@ -1,4 +1,4 @@
-"""Testes isolados V43 sem conexão com o banco de produção da ArkEdus."""
+"""Testes isolados V43 sem conexão com o banco de produção da Plataforma Educacional."""
 import ast
 import importlib.util
 import json

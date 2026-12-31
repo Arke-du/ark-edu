@@ -1,4 +1,4 @@
-# ArkEdus V39 — Diário de Classe (sobre V38)
+# Plataforma Educacional V39 — Diário de Classe (sobre V38)
 
 ## O que mudou
 

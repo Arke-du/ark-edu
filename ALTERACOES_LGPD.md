@@ -1,4 +1,4 @@
-# ARK EDUS — implementação de Segurança e LGPD
+# Plataforma Educacional — implementação de Segurança e LGPD
 
 ## Entregue nesta versão
 

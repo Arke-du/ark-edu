@@ -1,4 +1,4 @@
-# Instalação da ARK EDUS
+# Instalação da Plataforma Educacional
 
 No GitHub Codespaces, execute uma vez:
 

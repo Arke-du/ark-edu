@@ -1,4 +1,4 @@
-# ArkEdus V48 — Correção de divergências indevidas na frequência consolidada
+# Plataforma Educacional V48 — Correção de divergências indevidas na frequência consolidada
 
 ## Problema encontrado
 Na V47, a comparação utilizava todas as marcações, inclusive as vazias. Portanto, um aluno presente em uma disciplina e sem registro em outra aparecia como `! Divergente`, mesmo sem informações contraditórias.

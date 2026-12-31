@@ -1,7 +1,7 @@
 {% extends "layout/base.html" %}
 
 {% block titulo %}
-{{ turma["ano"] }} {{ turma["nome"] }} | ARK EDU
+{{ turma["ano"] }} {{ turma["nome"] }} | Plataforma Educacional
 {% endblock %}
 
 {% block conteudo %}
@@ -430,9 +430,9 @@
     justify-content: center;
     min-height: 38px;
     padding: 0 15px;
-    border: 1px solid #2563eb;
+    border: 1px solid #246b96;
     border-radius: 10px;
-    background: #2563eb;
+    background: #246b96;
     color: #fff;
     font-size: 13px;
     font-weight: 800;
@@ -676,7 +676,7 @@
 }
 
 .vt-campo select:focus {
-    border-color: #2563eb;
+    border-color: #246b96;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
 }
 
@@ -694,7 +694,7 @@
 }
 
 .vt-campo input[type="text"]:focus {
-    border-color: #2563eb;
+    border-color: #246b96;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
 }
 
@@ -1663,7 +1663,7 @@ body.vt-modal-aberto {
 
                 <div class="vt-campo" style="padding:15px;border:1px solid #dbe7f3;border-radius:12px;background:#f8fbff">
                     <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><input type="checkbox" name="acesso_habilitado" value="1" id="vt-habilitar-acesso" style="width:18px;height:18px;accent-color:#0891b2"> Criar acesso à plataforma</label>
-                    <small class="vt-ajuda-campo">Opcional. O aluno utilizará o login da Arkedus.</small>
+                    <small class="vt-ajuda-campo">Opcional. O aluno utilizará o login da Plataforma Educacional.</small>
                     <div id="vt-campos-acesso" hidden style="margin-top:12px;display:grid;gap:10px">
                         <label for="vt-login-aluno">Login</label><input id="vt-login-aluno" name="login_aluno" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._@-]{2,79}" autocomplete="off" placeholder="Ex.: joao.silva">
                         <label for="vt-senha-aluno">Senha inicial</label><input id="vt-senha-aluno" name="senha_aluno" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres">
@@ -2076,7 +2076,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const incluirSecretaria = document.getElementById("imprimir-secretaria")?.checked;
             const janela = window.open("", "_blank");
             if (!janela) {
-                alert("O navegador bloqueou a janela de impressão. Permita pop-ups para a ARK EDUS e tente novamente.");
+                alert("O navegador bloqueou a janela de impressão. Permita pop-ups para a Plataforma Educacional e tente novamente.");
                 return;
             }
 
@@ -2106,13 +2106,13 @@ document.addEventListener("DOMContentLoaded", function () {
 @page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#111827;margin:0;font-size:11pt}.cabecalho{display:grid;grid-template-columns:86px 1fr;gap:16px;align-items:center;border-bottom:2px solid #0d3766;padding-bottom:12px;margin-bottom:14px}.logo{width:78px;max-height:78px;object-fit:contain}.sem-logo{width:78px;height:62px;border:1px solid #d6dfeb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0d3766}.escola{font-size:17pt;font-weight:700;color:#0d3766;margin:0 0 4px}.titulo{font-size:14pt;font-weight:700;margin:0 0 8px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;font-size:10.5pt}.meta .full{grid-column:1/-1}.resumo{margin:10px 0 12px;padding:8px 10px;background:#f5f8fc;border:1px solid #dce5ef;border-radius:7px;font-size:10pt}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#0d3766;color:white;text-align:left;padding:7px 8px;font-size:10pt}td{padding:6px 8px;border-bottom:1px solid #dce3ec;vertical-align:middle}tr{break-inside:avoid}.numero{width:44px;text-align:center}.matricula{width:120px}.rodape{margin-top:12px;font-size:9pt;color:#6b7280;text-align:right}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}}
 </style></head><body>
 <header class="cabecalho">
-<div>${logoAbsoluta ? `<img class="logo" src="${escaparHtml(logoAbsoluta)}" alt="Logo da escola">` : `<div class="sem-logo">ARK EDUS</div>`}</div>
+<div>${logoAbsoluta ? `<img class="logo" src="${escaparHtml(logoAbsoluta)}" alt="Logo da escola">` : `<div class="sem-logo">Plataforma Educacional</div>`}</div>
 <div><div class="escola">${escaparHtml(dadosImpressaoLista.escola)}</div><div class="titulo">Lista de alunos</div>
 <div class="meta"><div><b>Turma:</b> ${escaparHtml(dadosImpressaoLista.turma)}</div><div><b>Turno:</b> ${escaparHtml(dadosImpressaoLista.turno)}</div><div class="full"><b>Professor(es):</b> ${escaparHtml(professores)}</div>${extras}</div></div>
 </header>
 <div class="resumo"><b>Total de estudantes:</b> ${dadosImpressaoLista.alunos.length}</div>
 <table><thead><tr><th class="numero">Nº</th><th>Nome do aluno</th><th class="matricula">Matrícula</th></tr></thead><tbody>${linhas}</tbody></table>
-<div class="rodape">ARK EDUS • Lista gerada pela plataforma</div>
+<div class="rodape">Plataforma Educacional • Lista gerada pela plataforma</div>
 <script>window.addEventListener('load',function(){setTimeout(function(){window.print()},250)});<\/script>
 </body></html>`;
 

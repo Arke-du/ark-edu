@@ -1,4 +1,4 @@
-# Proteção antispam do contato — ArkEdus
+# Proteção antispam do contato — Plataforma Educacional
 
 ## O que mudou
 - Proteção integrada à rota pública `/contato`, preservando módulos escolares.
@@ -12,7 +12,7 @@
 
 ## ATIVAÇÃO NO RENDER (IMPORTANTE)
 1. Abra https://dash.cloudflare.com/ e crie um widget Turnstile, com hostname `arkedus.com.br` e `www.arkedus.com.br` (apenas se esse domínio também for usado). Copie **Site Key** e **Secret Key**.
-2. No painel Render > serviço ArkEdus > Environment, adicione:
+2. No painel Render > serviço Plataforma Educacional > Environment, adicione:
    - `TURNSTILE_SITE_KEY` = chave pública
    - `TURNSTILE_SECRET_KEY` = chave secreta
    - `TURNSTILE_ALLOWED_HOSTNAMES` = `arkedus.com.br,www.arkedus.com.br` (ajuste se o contato usar outro domínio)

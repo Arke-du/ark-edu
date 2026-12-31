@@ -187,7 +187,7 @@ def atualizar_medalhas_jornada(gam, aluno_id, escola_id, turma_id):
 def registrar_jornada(app, escolar, progresso, csrf, verificar_csrf, estudante, staff,
                       turma_autorizada, disciplina_autorizada, turmas_staff,
                       questao_por_ref, questao_publica, ler_resposta):
-    """Registra interfaces de professor e estudante com escopo existente da ArkEdus."""
+    """Registra interfaces de professor e estudante com escopo existente da Plataforma Educacional."""
 
     def trilha_staff(db,gam,pessoa,trilha_id):
         trilha=gam.execute('SELECT * FROM jornada_trilhas WHERE id=?',(trilha_id,)).fetchone()

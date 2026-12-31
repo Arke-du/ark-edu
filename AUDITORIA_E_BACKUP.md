@@ -1,4 +1,4 @@
-# ARK EDUS — auditoria técnica e backup automático
+# Plataforma Educacional — auditoria técnica e backup automático
 
 ## Implementado nesta entrega
 

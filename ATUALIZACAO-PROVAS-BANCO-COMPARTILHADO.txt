@@ -1,4 +1,4 @@
-ARK EDUS — atualização Professor Autônomo e Banco de Questões
+Plataforma Educacional — atualização Professor Autônomo e Banco de Questões
 
 Correções desta versão:
 1. Professor Autônomo passa a receber o módulo Provas no menu e no backend.

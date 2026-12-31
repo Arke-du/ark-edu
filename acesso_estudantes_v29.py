@@ -1,4 +1,4 @@
-"""Provisão idempotente e não destrutiva de logins para estudantes ArkEdus.
+"""Provisão idempotente e não destrutiva de logins para estudantes Plataforma Educacional.
 
 A senha inicial fornecida pela escola é provisória, nunca fica em texto puro.
 O primeiro acesso exige apenas o aceite dos termos. A senha inicial não é alterada.

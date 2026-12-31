@@ -140,7 +140,7 @@ body.layout-2 .statement,body.layout-2 .alt-text{font-size:var(--ark-font-size);
 .pages{gap:22px;padding:24px 12px 40px}
 @media(max-width:750px){.editor-panel{position:relative}.editor-controls{gap:8px}.sheet{transform-origin:top center}}
 .question-tools{display:none}
-@media screen{.sheet .question.ark-selected{outline:2px solid #2563eb!important;outline-offset:3px}.sheet .question{cursor:pointer}.sheet[data-current="true"]{box-shadow:0 0 0 3px #60a5fa,0 8px 26px #0f172a25}.page-label{position:absolute;bottom:4mm;right:13mm;font:10px Arial;color:#64748b;z-index:22}.editor-inspector{display:flex;gap:12px;align-items:end;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:10px;margin-top:10px}.editor-inspector label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}.editor-inspector input,.editor-inspector select{padding:7px;border:1px solid #b7c6d9;border-radius:6px;max-width:145px}.editor-inspector[hidden]{display:none}.page-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}.page-nav button{border:1px solid #b7c6d9;border-radius:6px;background:white;padding:7px 10px;cursor:pointer}.page-nav button:disabled{opacity:.4;cursor:default}}
+@media screen{.sheet .question.ark-selected{outline:2px solid #246b96!important;outline-offset:3px}.sheet .question{cursor:pointer}.sheet[data-current="true"]{box-shadow:0 0 0 3px #60a5fa,0 8px 26px #0f172a25}.page-label{position:absolute;bottom:4mm;right:13mm;font:10px Arial;color:#64748b;z-index:22}.editor-inspector{display:flex;gap:12px;align-items:end;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:10px;margin-top:10px}.editor-inspector label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}.editor-inspector input,.editor-inspector select{padding:7px;border:1px solid #b7c6d9;border-radius:6px;max-width:145px}.editor-inspector[hidden]{display:none}.page-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}.page-nav button{border:1px solid #b7c6d9;border-radius:6px;background:white;padding:7px 10px;cursor:pointer}.page-nav button:disabled{opacity:.4;cursor:default}}
 @media screen{
  .sheet .question{position:relative}
  .sheet .question:hover{outline:1px dashed #93c5fd}
@@ -253,7 +253,7 @@ body{color:#000;font-family:Arial,Helvetica,sans-serif}
  .editor-status{padding:12px 18px;font-size:12px;color:#17603d}
  .ark-page-thumbnails{display:flex;flex-direction:column;align-items:center;gap:17px;margin:0;padding:18px 12px;flex-wrap:nowrap}
  .ark-thumb{width:128px;height:168px;border:1px solid #cbd5e1;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px;background:#fff;cursor:pointer;color:#183353}
- .ark-thumb.active{border:2px solid #2563eb;box-shadow:0 0 0 2px #bfdbfe}.ark-thumb .qr2-mini-paper{display:block;width:89px;height:125px;background:repeating-linear-gradient(to bottom,#fff 0px,#fff 8px,#cbd5e1 9px,#fff 10px);border:1px solid #d9e0e8;position:relative}
+ .ark-thumb.active{border:2px solid #246b96;box-shadow:0 0 0 2px #bfdbfe}.ark-thumb .qr2-mini-paper{display:block;width:89px;height:125px;background:repeating-linear-gradient(to bottom,#fff 0px,#fff 8px,#cbd5e1 9px,#fff 10px);border:1px solid #d9e0e8;position:relative}
  .ark-thumb .qr2-mini-paper::before{content:'';position:absolute;top:6px;left:6px;right:6px;height:13px;background:#e2e8f0;border:1px solid #94a3b8}
  .ark-thumb .qr2-mini-label{font-size:12px;font-weight:700}
  .toolbar{display:none!important}
@@ -274,7 +274,7 @@ body{color:#000;font-family:Arial,Helvetica,sans-serif}
 .qr2-editable{cursor:text;outline:1px dashed transparent;min-height:1em;white-space:pre-wrap!important;user-select:text;-webkit-user-select:text}
 .qr2-editable:hover{outline-color:#93c5fd}
 .qr2-editable p:empty,.qr2-editable div:empty{display:block!important;min-height:1em!important}
-.qr2-editable:focus{outline:2px solid #2563eb!important;outline-offset:2px;background:#eff6ff}
+.qr2-editable:focus{outline:2px solid #246b96!important;outline-offset:2px;background:#eff6ff}
 .qr2-format-actions{display:flex;flex-wrap:wrap;gap:5px}
 .qr2-format-actions button,.qr2-secondary-action{background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:7px 10px;cursor:pointer;color:#102744}
 .qr2-format-actions button:hover,.qr2-secondary-action:hover{background:#dbeafe}
@@ -308,7 +308,7 @@ body{color:#000;font-family:Arial,Helvetica,sans-serif}
 </head>
 <body class="layout-{{ layout_colunas|default(1) }}">
 <div class="qr2-appbar" id="qr2Appbar">
-  <div class="qr2-brand"><img class="qr2-official-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="ARK EDUS — logo oficial"></div>
+  <div class="qr2-brand"><img class="qr2-official-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Plataforma Educacional — logo oficial"></div>
   <div class="qr2-editor-title">Editor de pré-impressão <span>{{ aplicacao.prova_nome }} · {{ aplicacao.turma_nome }}</span></div>
   <div class="qr2-top-actions">
     <a id="arkBack" href="/provas/{{ aplicacao.prova_id }}/aplicacoes">← Voltar</a>
@@ -499,7 +499,7 @@ body{color:#000;font-family:Arial,Helvetica,sans-serif}
 <dialog id="arkModelDialog" aria-labelledby="arkModelTitle">
   <div class="ark-modal-header">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
-    <div><h2 id="arkModelTitle">Modelos da avaliação</h2><small>Impressão de provas • ARK EDUS</small></div>
+    <div><h2 id="arkModelTitle">Modelos da avaliação</h2><small>Impressão de provas • Plataforma Educacional</small></div>
   </div>
   <div class="ark-modal-body">
     <p>Selecione a quantidade de modelos e clique em Baixar PDF para receber a prova. Os cartões-resposta continuam disponíveis na tela de aplicações.</p>
@@ -666,7 +666,7 @@ body{color:#000;font-family:Arial,Helvetica,sans-serif}
       status.textContent='Salvando no servidor...';
       fetch(configUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)})
         .then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.erro||'Erro ao salvar');
-          status.textContent='✓ Alterações salvas na aplicação';arkNotify('Pré-impressão salva na ARK EDUS e compartilhada entre modelos.');})
+          status.textContent='✓ Alterações salvas na aplicação';arkNotify('Pré-impressão salva na Plataforma Educacional e compartilhada entre modelos.');})
         .catch(e=>{status.textContent='Falha ao salvar no servidor';arkNotify('Não foi possível salvar no servidor: '+e.message,true);});
     }catch(e){status.textContent='Não foi possível salvar.';arkNotify('Não foi possível salvar. Verifique as permissões do navegador.',true);}
   });

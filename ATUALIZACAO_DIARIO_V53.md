@@ -1,4 +1,4 @@
-# ArkEdus V53 — Correção da substituição pela recuperação
+# Plataforma Educacional V53 — Correção da substituição pela recuperação
 
 ## Regra de cálculo
 

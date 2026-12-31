@@ -1,4 +1,4 @@
-# ArkEdus V35 — Visibilidade da exclusão de anos letivos
+# Plataforma Educacional V35 — Visibilidade da exclusão de anos letivos
 
 ## Mudança
 A opção **Excluir ano** aparece na lista de anos letivos, mesmo quando o ano possui dados. Ao clicar em um ano com alunos ou avaliações, a plataforma explica o motivo do bloqueio e não apresenta o formulário de confirmação. Não foi alterada a regra de exclusão do servidor.

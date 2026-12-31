@@ -1,5 +1,5 @@
 /* ===========================
-   BOTÕES - ARK EDUS
+   BOTÕES - Plataforma Educacional
 =========================== */
 
 .btn-primario,
@@ -178,7 +178,7 @@
     box-shadow:none;
 }
 /* ========================================================================== 
-   REGRA DE CONSISTÊNCIA ARK EDUS
+   REGRA DE CONSISTÊNCIA Plataforma Educacional
    O hover mantém as mesmas cores do estado normal.
    ========================================================================== */
 .btn-primario:hover,

@@ -1,9 +1,9 @@
 {% extends 'aluno/base.html' %}
-{% block titulo %}Início | ARK EDUS{% endblock %}
+{% block titulo %}Início | Plataforma Educacional{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{{ url_for('static',filename='css/ark-play-pedagogico.css') }}?v=27">{% endblock %}
 {% block conteudo %}
 <main class="apx apx-v26 apx-v27 aluno-home-v27">
-  <div class="apx-header"><div><div class="eyebrow">Meu espaço ArkEdus</div><h1>Olá, {{ aluno.nome.split(' ')[0]|title }}!</h1><p class="muted">Confira suas pendências e acompanhe seus pontos de aprendizagem.</p></div></div>
+  <div class="apx-header"><div><div class="eyebrow">Meu espaço Plataforma Educacional</div><h1>Olá, {{ aluno.nome.split(' ')[0]|title }}!</h1><p class="muted">Confira suas pendências e acompanhe seus pontos de aprendizagem.</p></div></div>
   <section class="apx-hero apx-hero-student"><div><div class="eyebrow">ARK PLAY</div><h2>Seus acertos viram conquistas!</h2><p>Continue aprendendo com as missões da sua turma.</p><div class="apx-hero-pills"><span>Nível {{ resumo.nivel }}</span><span>{{ resumo.concluidas }} missões concluídas</span></div></div><div class="apx-home-score"><strong>✦ {{ resumo.pontos }}</strong><span>pontos de aprendizagem</span><a class="apx-btn apx-hero-cta" href="{{ url_for('ark_play_estudante') }}">Minhas missões</a></div></section>
   <div class="apx-grid apx-summary" aria-label="Resumo das atividades">
     <article class="apx-card apx-stat"><span class="muted">Atividades pendentes</span><strong class="apx-kpi">{{ total_tarefas }}</strong><small>Avaliações e missões</small></article>

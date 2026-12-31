@@ -9,9 +9,9 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>{% block titulo %}ARK EDUS{% endblock %}</title>
+    <title>{% block titulo %}Plataforma Educacional{% endblock %}</title>
 
-    {# Mesmo favicon usado nas páginas públicas da ARK EDUS. #}
+    {# Mesmo favicon usado nas páginas públicas da Plataforma Educacional. #}
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-arkedus.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='img/logo-arkedus.png') }}">
 
@@ -71,7 +71,7 @@
 
     <style>
         /* =====================================================
-           NOTIFICAÇÕES GLOBAIS — ARK EDU
+           NOTIFICAÇÕES GLOBAIS — Plataforma Educacional
         ===================================================== */
 
         .ark-toast-area {
@@ -86,7 +86,7 @@
         }
 
         .ark-toast {
-            --ark-toast-cor: #2563eb;
+            --ark-toast-cor: #246b96;
             --ark-toast-fundo-icone: #eff6ff;
             --ark-toast-cor-icone: #1d4ed8;
             position: relative;
@@ -143,7 +143,7 @@
         .ark-toast-info,
         .ark-toast-informacao,
         .ark-toast-message {
-            --ark-toast-cor: #2563eb;
+            --ark-toast-cor: #246b96;
             --ark-toast-fundo-icone: #eff6ff;
             --ark-toast-cor-icone: #1d4ed8;
         }
@@ -350,9 +350,9 @@
 .menu .ark-diario-subnav svg{width:17px;min-width:17px;height:17px}
 </style>
 <style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4ff;color:#174ea6;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
-    <!-- ArkEdus instalável: Android e iOS (PWA) -->
+    <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#052752">
+    <meta name="theme-color" content="#10284b">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
 </head>
@@ -373,7 +373,7 @@
             <a href="/">
                 <img
                     src="{{ url_for('static', filename='img/logo.png') }}"
-                    alt="ARK EDU"
+                    alt="Plataforma Educacional"
                 >
             </a>
         </div>
@@ -873,7 +873,7 @@
 
 
         <!-- =====================================================
-             NOTIFICAÇÕES GLOBAIS — ARK EDU
+             NOTIFICAÇÕES GLOBAIS — Plataforma Educacional
         ====================================================== -->
         {% with notificacoes = get_flashed_messages(with_categories=true) %}
             {% if notificacoes %}
@@ -961,7 +961,7 @@
             {% block conteudo %}{% endblock %}
         </section>
         <footer style="padding:18px 24px;text-align:center;color:#64748b;font-size:12px;border-top:1px solid #e5edf5;margin-top:24px">
-            © 2026 ARK EDUS · <a href="{{ url_for('site_termos') }}" target="_blank">Termos de Uso</a> · <a href="{{ url_for('site_privacidade') }}" target="_blank">Política de Privacidade</a> · <a href="{{ url_for('seguranca_privacidade') }}">LGPD</a>
+            © 2026 Plataforma Educacional · <a href="{{ url_for('site_termos') }}" target="_blank">Termos de Uso</a> · <a href="{{ url_for('site_privacidade') }}" target="_blank">Política de Privacidade</a> · <a href="{{ url_for('seguranca_privacidade') }}">LGPD</a>
         </footer>
     </main>
 

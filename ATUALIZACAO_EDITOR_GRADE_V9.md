@@ -1,8 +1,8 @@
-# ArkEdus V9 — Editor de horários em grade completa
+# Plataforma Educacional V9 — Editor de horários em grade completa
 
 ## Referência visual
 
-Esta versão substitui o quadro anterior por uma matriz compacta **inspirada na organização visual do aSc Timetables**: uma linha por turma ou professor, dias da semana agrupados no cabeçalho e períodos em colunas. Usa a identidade própria ArkEdus, sem copiar ícones nem código do programa de referência.
+Esta versão substitui o quadro anterior por uma matriz compacta **inspirada na organização visual do aSc Timetables**: uma linha por turma ou professor, dias da semana agrupados no cabeçalho e períodos em colunas. Usa a identidade própria Plataforma Educacional, sem copiar ícones nem código do programa de referência.
 
 ## O que foi alterado
 
@@ -38,7 +38,7 @@ git apply --check APLICAR_ATUALIZACAO_EDITOR_GRADE_V9.patch
 ```bash
 git apply APLICAR_ATUALIZACAO_EDITOR_GRADE_V9.patch
 git add .
-git commit -m "Redesenha grade de horarios ArkEdus V9"
+git commit -m "Redesenha grade de horarios Plataforma Educacional V9"
 git push origin main
 ```
 

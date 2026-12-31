@@ -1,4 +1,4 @@
-"""Recursos centrais de privacidade e segurança da ARK EDUS.
+"""Recursos centrais de privacidade e segurança da Plataforma Educacional.
 
 As chaves devem ser definidas no ambiente em produção:
 - LGPD_ENCRYPTION_KEY: chave Fernet (44 caracteres base64 url-safe)

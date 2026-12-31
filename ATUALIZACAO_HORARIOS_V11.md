@@ -1,8 +1,8 @@
-# ArkEdus V11 — Ajustes visuais e funcionais da grade de horários
+# Plataforma Educacional V11 — Ajustes visuais e funcionais da grade de horários
 
 ## Melhorias entregues
 
-1. **Visual mais claro e alinhado ao padrão ArkEdus**
+1. **Visual mais claro e alinhado ao padrão Plataforma Educacional**
    - Redução do aspecto escuro na tela da grade.
    - Cores dos cartões ajustadas para uma paleta mais escolar e mais fácil de ler.
    - Painéis, tabela e controles com visual semelhante às outras páginas da plataforma.

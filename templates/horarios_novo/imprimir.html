@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Horários · {{ escola['nome_instituicao'] }} · ArkEdus</title>
+<title>Horários · {{ escola['nome_instituicao'] }} · Plataforma Educacional</title>
 <link rel="icon" href="{{ url_for('static',filename='img/logo-arkedus.png') }}">
 <style>
 :root{font-family:Arial,Helvetica,sans-serif;color:#152b46;background:#eef3f8}
@@ -14,13 +14,13 @@
 .sheet-footer{margin-top:15px;border-top:1px solid #e0e8ee;padding-top:10px;display:flex;justify-content:space-between;color:#667c90;font-size:10px;gap:20px}.empty{padding:30px;text-align:center;color:#607185}
 @media print{@page{size:A4 landscape;margin:9mm}body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-controls{display:none!important}.sheets{padding:0}.sheet{width:100%;max-width:none;min-height:0;border:0;border-radius:0;box-shadow:none;margin:0;padding:0;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.school-logo{width:65px;height:65px}.school-name{font-size:18px}.sheet-meta{padding:12px 0}.schedule th{padding:7px 4px}.schedule td{padding:5px 4px;height:30px}.shift-heading{margin:8px 0 4px}.sheet-footer{margin-top:9px}}
 </style></head><body>
-<div class="print-controls"><div><strong>ArkEdus · Prévia de impressão</strong> <span>— {{ paginas|length }} página(s), uma por {{ 'turma' if modo=='turmas' else 'professor(a)' }}.</span></div><button onclick="window.print()" type="button">Imprimir / Salvar PDF</button></div>
+<div class="print-controls"><div><strong>Plataforma Educacional · Prévia de impressão</strong> <span>— {{ paginas|length }} página(s), uma por {{ 'turma' if modo=='turmas' else 'professor(a)' }}.</span></div><button onclick="window.print()" type="button">Imprimir / Salvar PDF</button></div>
 <main class="sheets">
 {% for pagina in paginas %}
 <article class="sheet {% if pagina.quadros|length > 1 %}multi{% endif %}">
 <header class="sheet-head">
 {% if escola['logo'] %}<img class="school-logo" src="{{ upload_url(escola['logo']) }}" alt="Logo da instituição">
-{% else %}<img class="school-logo" src="{{ url_for('static',filename='img/logo-arkedus.png') }}" alt="ArkEdus">{% endif %}
+{% else %}<img class="school-logo" src="{{ url_for('static',filename='img/logo-arkedus.png') }}" alt="Plataforma Educacional">{% endif %}
 <div><p class="school-name">{{ escola['nome_instituicao'] }}</p><div class="school-caption">Quadro de horários · Ano letivo {{ escola['ano_letivo'] or 'vigente' }}</div></div>
 </header>
 <div class="sheet-meta"><div><h1>{{ pagina.tipo }}: {{ pagina.nome }}</h1><p>{{ pagina.subtitulo }} · Segunda a sexta-feira</p></div><div class="sheet-badge">HORÁRIO SEMANAL</div></div>
@@ -31,7 +31,7 @@
 {% for celula in linha.celulas %}<td class="{% if celula.intervalo %}interval{% elif celula.texto %}aula{% endif %}">{% if celula.intervalo %}INTERVALO{% elif celula.texto %}<strong>{{ celula.texto }}</strong>{% if celula.sub %}<span class="cell-sub">{{ celula.sub }}</span>{% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>{% else %}<tr><td colspan="6">Nenhum período configurado neste turno.</td></tr>{% endfor %}
 </tbody></table></section>
 {% endfor %}
-<footer class="sheet-footer"><span>Gerado pela plataforma ArkEdus • {{ escola['nome_instituicao'] }}</span><span>Documento para organização escolar · {{ pagina.tipo }}</span></footer>
+<footer class="sheet-footer"><span>Gerado pela plataforma Plataforma Educacional • {{ escola['nome_instituicao'] }}</span><span>Documento para organização escolar · {{ pagina.tipo }}</span></footer>
 </article>
 {% else %}<div class="sheet empty">Não há horários para imprimir com os filtros selecionados.</div>{% endfor %}
 </main></body></html>

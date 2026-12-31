@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Primeiro acesso · ARK EDUS</title><link rel="icon" href="{{ url_for('static',filename='img/logo-arkedus.png') }}">
+<title>Primeiro acesso · Plataforma Educacional</title><link rel="icon" href="{{ url_for('static',filename='img/logo-arkedus.png') }}">
 <style>
 *{box-sizing:border-box}body{margin:0;padding:28px 15px;min-height:100vh;background:#f3f7fa;color:#123553;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}main{max-width:620px;margin:auto;background:#fff;border:1px solid #dfebf0;box-shadow:0 15px 45px #092a4912;border-radius:20px;padding:clamp(20px,4vw,36px)}.cabecalho{display:flex;gap:14px;align-items:center;margin-bottom:22px}.cabecalho img{max-width:85px;max-height:70px;object-fit:contain}h1{margin:0;font-size:clamp(23px,4vw,29px)}p{line-height:1.6;color:#526a7e}.aviso{background:#effbfa;border-left:4px solid #008b99;padding:14px 16px;border-radius:9px;margin-bottom:17px}label{font-size:14px;font-weight:700;display:block;margin:17px 0 7px}input:not([type=checkbox]){width:100%;border:1px solid #ccdde6;border-radius:10px;padding:13px;font-size:16px}input:focus{outline:3px solid #bde9ef;border-color:#00899b}.check{display:flex;gap:10px;align-items:start;margin:12px 0}.check label{margin:0;font-weight:500;line-height:1.5}.check input{margin-top:4px;min-width:18px;min-height:18px}button{border:0;background:linear-gradient(105deg,#10345b,#008c9b);color:#fff;font-size:16px;font-weight:800;padding:14px;width:100%;border-radius:12px;margin:20px 0 8px;cursor:pointer}.alerta{background:#fff1f0;border:1px solid #f1beb6;padding:11px 13px;border-radius:10px;margin:11px 0}.nota{font-size:13px;margin-top:20px;padding-top:14px;border-top:1px solid #edf2f5}a{color:#056f87}
 </style></head><body><main>
-<div class="cabecalho"><img src="{{ url_for('static',filename='img/logo-arkedus.png') }}" alt="ARK EDUS"><div><h1>Bem-vindo à ArkEdus</h1><p style="margin:5px 0">Confirmação dos termos de uso</p></div></div>
-<p>Olá! Antes de começar a estudar, precisamos apresentar os termos e explicar como a ArkEdus utiliza os seus dados escolares.</p>
+<div class="cabecalho"><img src="{{ url_for('static',filename='img/logo-arkedus.png') }}" alt="Plataforma Educacional"><div><h1>Bem-vindo à Plataforma Educacional</h1><p style="margin:5px 0">Confirmação dos termos de uso</p></div></div>
+<p>Olá! Antes de começar a estudar, precisamos apresentar os termos e explicar como a Plataforma Educacional utiliza os seus dados escolares.</p>
 <div class="aviso"><strong>Se você é menor de idade</strong>, peça ajuda de um responsável para ler e compreender estas informações. A escola poderá orientar sua família.</div>
 {% with mensagens=get_flashed_messages(with_categories=true) %}{% for categoria,mensagem in mensagens %}<div class="alerta" role="alert">{{ mensagem }}</div>{% endfor %}{% endwith %}
 <form method="post" autocomplete="off">
 <input type="hidden" name="portal_csrf" value="{{ csrf }}">
-<p>A ArkEdus exibe atividades, notas autorizadas, professores e missões conforme seus vínculos escolares. As informações são utilizadas para fins educacionais. Não publicamos ranking aberto entre estudantes e não vendemos dados pessoais.</p>
+<p>A Plataforma Educacional exibe atividades, notas autorizadas, professores e missões conforme seus vínculos escolares. As informações são utilizadas para fins educacionais. Não publicamos ranking aberto entre estudantes e não vendemos dados pessoais.</p>
 <div class="check"><input id="aceite_termos" type="checkbox" name="aceite_termos" value="1" required><label for="aceite_termos">Li e aceito os <a href="{{ url_for('site_termos') }}" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="{{ url_for('site_privacidade') }}" target="_blank" rel="noopener">Política de Privacidade</a>, com orientação de um responsável quando necessário.</label></div>
 <button type="submit">Aceitar termos e continuar</button>
 </form>

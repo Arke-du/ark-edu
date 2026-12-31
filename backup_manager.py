@@ -1,4 +1,4 @@
-"""Backups automáticos da ARK EDUS.
+"""Backups automáticos da Plataforma Educacional.
 
 O módulo usa a API de backup do SQLite, permitindo gerar uma cópia consistente
 mesmo com a plataforma em uso. Os arquivos são compactados, validados e
@@ -242,7 +242,7 @@ class BackupManager:
                     raise BackupError(f"Falha na integridade do banco: {resultado}")
 
             manifesto = {
-                "aplicacao": "ARK EDUS",
+                "aplicacao": "Plataforma Educacional",
                 "criado_em": datetime.now(timezone.utc).isoformat(),
                 "banco": self.db_path.name,
                 "inclui_uploads": bool(self.include_uploads and self.upload_folder and self.upload_folder.exists()),

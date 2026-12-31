@@ -1,4 +1,4 @@
-# ArkEdus V46 — Filtro de frequência por modo e datas da chamada consolidada
+# Plataforma Educacional V46 — Filtro de frequência por modo e datas da chamada consolidada
 
 Esta versão atualiza a V45, preservando as funções anteriores e o banco experimental do Diário de Classe.
 

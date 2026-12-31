@@ -1,4 +1,4 @@
-"""Regras centralizadas de planos e assinaturas da ARK EDUS."""
+"""Regras centralizadas de planos e assinaturas da Plataforma Educacional."""
 from __future__ import annotations
 
 import sqlite3

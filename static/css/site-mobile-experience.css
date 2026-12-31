@@ -1,4 +1,4 @@
-/* ARK EDUS — site público em celulares */
+/* Plataforma Educacional — site público em celulares */
 @media screen and (max-width: 980px) {
   .site-header { z-index: 200; }
   .nav-wrap { min-height: 68px; height: auto; padding-block: 10px; }
@@ -8,7 +8,7 @@
   .mobile-nav-actions { margin-top: 8px; padding: 12px 4px 4px; }
   .mobile-nav-actions .btn { min-height: 48px; }
   .nav-toggle { min-width: 44px; min-height: 44px; border-radius: 10px; color: #103b6a; cursor: pointer; }
-  .nav-toggle:focus-visible { outline: 3px solid #1f5bd7; outline-offset: 2px; }
+  .nav-toggle:focus-visible { outline: 3px solid #246b96; outline-offset: 2px; }
 }
 @media screen and (max-width: 680px) {
   html, body { max-width: 100%; overflow-x: clip; }

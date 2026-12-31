@@ -1,4 +1,4 @@
-/* ARKEDUS V22 — DIÁRIO DE CLASSE: interface modular, responsiva e integrada */
+/* Plataforma Educacional V22 — DIÁRIO DE CLASSE: interface modular, responsiva e integrada */
 .diario-page{--d-navy:#0c3158;--d-navy-2:#113e6d;--d-teal:#078f9b;--d-teal-2:#0aaab1;--d-ink:#153552;--d-muted:#697f91;--d-line:#dfe9ef;--d-bg:#f4f8fb;--d-soft:#eaf5f8;color:var(--d-ink);max-width:1600px;margin:0 auto;padding:4px 5px 32px;font-family:inherit;line-height:1.4}
 .diario-page *{box-sizing:border-box}
 .diario-sprite{position:absolute;width:0;height:0;overflow:hidden}

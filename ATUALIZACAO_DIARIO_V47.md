@@ -1,4 +1,4 @@
-# ArkEdus V47 — Frequência consolidada em grade de alunos × datas
+# Plataforma Educacional V47 — Frequência consolidada em grade de alunos × datas
 
 ## Objetivo
 

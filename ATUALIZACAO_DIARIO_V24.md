@@ -1,4 +1,4 @@
-# ArkEdus V24 — Frequência horizontal e conteúdos por data
+# Plataforma Educacional V24 — Frequência horizontal e conteúdos por data
 
 - Base: versão completa V23. Mantidos vínculos e privilégios por usuário.
 - Frequência exibe até três semanas de aulas programadas, com estudantes nas linhas e datas/períodos nas colunas. Aulas duplas no mesmo dia aparecem em colunas separadas.

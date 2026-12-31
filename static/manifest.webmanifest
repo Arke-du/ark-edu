@@ -1,15 +1,15 @@
 {
   "id": "/login",
-  "name": "ArkEdus — Plataforma Educacional",
-  "short_name": "ArkEdus",
+  "name": "Plataforma Educacional",
+  "short_name": "PE",
   "description": "Avaliações digitais, correção de cartões-resposta e resultados escolares.",
   "lang": "pt-BR",
   "start_url": "/login?origem=app",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#052752",
-  "theme_color": "#052752",
+  "background_color": "#10284b",
+  "theme_color": "#10284b",
   "icons": [
     {
       "src": "/static/img/arkedus-app-192.png",

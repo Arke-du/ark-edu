@@ -1,4 +1,4 @@
-/* ArkEdus V47 — frequência escolhida nos filtros e datas geradas; navegação assíncrona e persistência de lançamentos de classe.
+/* Plataforma Educacional V47 — frequência escolhida nos filtros e datas geradas; navegação assíncrona e persistência de lançamentos de classe.
    Os valores são validados novamente pelo servidor; jamais confiar apenas no JS. */
 (() => {
   'use strict';

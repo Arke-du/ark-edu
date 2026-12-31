@@ -1,4 +1,4 @@
-# ArkEdus — correção do Portal do Aluno no celular
+# Plataforma Educacional — correção do Portal do Aluno no celular
 
 ## Erros corrigidos
 1. **Questões cortadas para a direita:** textos longos, inclusive URLs e alternativas, passam a quebrar linha dentro dos cartões, sem alterar enunciados ou respostas.

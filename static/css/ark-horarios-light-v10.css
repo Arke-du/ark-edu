@@ -1,4 +1,4 @@
-/* ArkEdus V10: aparência clara consistente com o sistema, sem alterar a matriz colorida. */
+/* Plataforma Educacional V10: aparência clara consistente com o sistema, sem alterar a matriz colorida. */
 :root{--ark-cell:54px;--ark-ink:#0b2f57;--ark-navy:#0c315c;--ark-teal:#00a6b7;--ark-border:#dce6f0;color:#263d57;background:#f5f8fc}
 body{background:#f5f8fc!important;color:#20394f!important}
 .ark-t-page{background:transparent;max-width:100%;min-width:0;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:#20394f}

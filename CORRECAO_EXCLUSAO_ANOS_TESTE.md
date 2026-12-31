@@ -1,10 +1,10 @@
-# ArkEdus — Remoção de anos de teste e confirmação visual
+# Plataforma Educacional — Remoção de anos de teste e confirmação visual
 
 ## Situação observada
 A Escola Municipal Nossa Senhora Aparecida exibe 2028 ativo e 2027 em planejamento, ambos com 16 turmas e 0 alunos / 0 provas (2027 possui 16 vínculos docentes). O ano 2026 tem dados acadêmicos e não pode ser excluído.
 
 ## Correção
-A página `/anos-letivos` agora mostra **Excluir ano** para anos sem estudantes ou provas. Ao clicar, aparece uma janela ArkEdus (azul-marinho/turquesa), com detalhes da escola, ano e quantidades, campo para digitar `EXCLUIR` e botão inicialmente bloqueado. A validação continua obrigatória no servidor.
+A página `/anos-letivos` agora mostra **Excluir ano** para anos sem estudantes ou provas. Ao clicar, aparece uma janela Plataforma Educacional (azul-marinho/turquesa), com detalhes da escola, ano e quantidades, campo para digitar `EXCLUIR` e botão inicialmente bloqueado. A validação continua obrigatória no servidor.
 
 A exclusão transacional aceita turmas realmente vazias e remove exclusivamente seus vínculos docentes. Se qualquer aluno, matrícula, prova, aplicação ou outro registro dependente estiver associado ao período ou às suas turmas, a exclusão será BLOQUEADA. Planos de progressão não aplicados do ano são removidos. O sistema mantém logs e recupera o ano anterior com dados, quando o ano ativo errado é removido.
 

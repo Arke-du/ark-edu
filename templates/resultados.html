@@ -3,16 +3,16 @@
 .arkedu-plan-watermark{display:none}
 @media print{.arkedu-plan-watermark{display:block;position:fixed;inset:42% 0 auto 0;text-align:center;font-size:42px;font-weight:900;letter-spacing:4px;opacity:.09;transform:rotate(-24deg);z-index:99999;pointer-events:none}}
 
-.ia-result-btn{background:linear-gradient(135deg,#17468f,#6d5dfc)!important;border-color:transparent!important;color:#fff!important}.ia-result-modal{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:20px;background:rgba(15,23,42,.55);backdrop-filter:blur(3px)}.ia-result-modal.open{display:grid}.ia-result-card{width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:20px;background:#fff;box-shadow:0 28px 80px rgba(15,23,42,.28)}.ia-result-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;border-bottom:1px solid #e2e8f0}.ia-result-head h3{margin:0;color:#123b72;font-size:21px}.ia-result-head p{margin:5px 0 0;color:#64748b;font-size:12px}.ia-result-body{padding:20px 22px;display:grid;gap:15px}.ia-loading{padding:28px;border:1px dashed #bfd2ef;border-radius:14px;background:#f8fbff;color:#31557e;text-align:center;font-weight:800}.ia-analysis-section{padding:14px 16px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}.ia-analysis-section h4{margin:0 0 8px;color:#123b72;font-size:14px}.ia-analysis-section p{margin:0;color:#475569;line-height:1.6;font-size:13px}.ia-analysis-section ul{margin:0;padding-left:19px;color:#475569;font-size:13px;line-height:1.55}.ia-next{background:#eff6ff;border-color:#bfdbfe}.ia-result-foot{display:flex;justify-content:flex-end;gap:9px;padding:0 22px 20px}.ia-result-error{padding:14px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px}.ia-copy{border:1px solid #cbd5e1;background:#fff;color:#17468f}.ia-close{border:0;background:#17468f;color:#fff}.ia-result-foot button,.ia-result-head button{min-height:40px;border-radius:10px;padding:8px 14px;font:inherit;font-weight:850;cursor:pointer}
+.ia-result-btn{background:linear-gradient(135deg,#17468f,#6d5dfc)!important;border-color:transparent!important;color:#fff!important}.ia-result-modal{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:20px;background:rgba(15,23,42,.55);backdrop-filter:blur(3px)}.ia-result-modal.open{display:grid}.ia-result-card{width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:20px;background:#fff;box-shadow:0 28px 80px rgba(15,23,42,.28)}.ia-result-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;border-bottom:1px solid #e2e8f0}.ia-result-head h3{margin:0;color:#10284b;font-size:21px}.ia-result-head p{margin:5px 0 0;color:#64748b;font-size:12px}.ia-result-body{padding:20px 22px;display:grid;gap:15px}.ia-loading{padding:28px;border:1px dashed #bfd2ef;border-radius:14px;background:#f8fbff;color:#31557e;text-align:center;font-weight:800}.ia-analysis-section{padding:14px 16px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}.ia-analysis-section h4{margin:0 0 8px;color:#10284b;font-size:14px}.ia-analysis-section p{margin:0;color:#475569;line-height:1.6;font-size:13px}.ia-analysis-section ul{margin:0;padding-left:19px;color:#475569;font-size:13px;line-height:1.55}.ia-next{background:#eff6ff;border-color:#bfdbfe}.ia-result-foot{display:flex;justify-content:flex-end;gap:9px;padding:0 22px 20px}.ia-result-error{padding:14px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px}.ia-copy{border:1px solid #cbd5e1;background:#fff;color:#17468f}.ia-close{border:0;background:#17468f;color:#fff}.ia-result-foot button,.ia-result-head button{min-height:40px;border-radius:10px;padding:8px 14px;font:inherit;font-weight:850;cursor:pointer}
 .ia-saved-card{border:1px solid #cfe0f7;background:linear-gradient(135deg,#f8fbff,#f5f3ff)}.ia-saved-actions{display:flex;gap:9px;flex-wrap:wrap}.ia-saved-meta{color:#64748b;font-size:12px;margin-top:5px}.ia-saved-preview{margin:10px 0 0;color:#475569;line-height:1.55;font-size:13px}.ia-print-report{display:none}.ia-print-report h3{margin:0 0 8px;font-size:17px}.ia-print-report h4{margin:12px 0 5px;font-size:13px}.ia-print-report p,.ia-print-report li{font-size:11px;line-height:1.45}.ia-print-report ul{margin:4px 0 8px;padding-left:18px}
 @media print{.ia-print-report{display:block!important}.ia-print-report.print-hidden{display:none!important}.ia-print-report .r-section{padding:10px 12px!important}.ia-print-report{break-before:page;page-break-before:always}.ia-print-report h3{font-size:14pt!important}.ia-print-report h4{font-size:10.5pt!important}.ia-print-report p,.ia-print-report li{font-size:9pt!important;line-height:1.35!important}}
 </style>
-{% if exibir_marca_dagua_arkedu %}<div class="arkedu-plan-watermark">ARK EDUS • PLANO GRATUITO</div>{% endif %}
+{% if exibir_marca_dagua_arkedu %}<div class="arkedu-plan-watermark">Plataforma Educacional • PLANO GRATUITO</div>{% endif %}
 {% extends "layout/base.html" %}
-{% block titulo %}Resultados da Prova | ARK EDUS{% endblock %}
+{% block titulo %}Resultados da Prova | Plataforma Educacional{% endblock %}
 {% block estilos %}
 <style>
-.resultados-page{--azul:#123b82;--azul2:#2563eb;--texto:#172033;--muted:#667085;--borda:#dfe6ef;--fundo:#f5f8fc;--verde:#15803d;--vermelho:#c93737;--laranja:#b45309;max-width:1540px;margin:0 auto;padding:26px;color:var(--texto)}
+.resultados-page{--azul:#123b82;--azul2:#246b96;--texto:#172033;--muted:#667085;--borda:#dfe6ef;--fundo:#f5f8fc;--verde:#15803d;--vermelho:#c93737;--laranja:#b45309;max-width:1540px;margin:0 auto;padding:26px;color:var(--texto)}
 .r-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:20px}.r-acoes{display:flex;gap:9px;flex-wrap:wrap}.r-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 15px;border:1px solid var(--borda);border-radius:10px;background:#fff;color:var(--azul);font:inherit;font-weight:800;text-decoration:none;cursor:pointer}.r-btn.primary{background:var(--azul);border-color:var(--azul);color:#fff}.r-titulo h1{margin:14px 0 5px;font-size:31px;color:#0f2f63}.r-titulo p{margin:0;color:var(--muted)}
 .r-card{background:#fff;border:1px solid var(--borda);border-radius:17px;box-shadow:0 10px 30px rgba(15,23,42,.05);margin-bottom:18px;overflow:hidden}.r-prova{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:22px}.r-logo{width:74px;height:74px;border:1px solid var(--borda);border-radius:14px;display:grid;place-items:center;padding:8px;background:#fff}.r-logo img{max-width:100%;max-height:100%;object-fit:contain}.r-prova h2{margin:0 0 5px;font-size:22px}.r-prova-meta{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:13px}.r-status{padding:8px 12px;border-radius:999px;background:#eaf8f2;color:var(--verde);font-size:12px;font-weight:900}
 .r-section{padding:22px}.r-section+.r-section{border-top:1px solid #edf1f5}.r-section-head{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:16px}.r-section-head h3{margin:0;font-size:18px}.r-section-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
@@ -546,7 +546,7 @@
   }
 
   /* -------------------------------------------------------
-     COLORIDO: padrão visual ARK EDUS
+     COLORIDO: padrão visual Plataforma Educacional
      ------------------------------------------------------- */
   body.print-colorido{
     -webkit-print-color-adjust:exact!important;
@@ -702,7 +702,7 @@
   }
 
   body.print-colorido #tab-habilidades .r-bar i{
-    background:linear-gradient(90deg,#123b82,#2563eb)!important;
+    background:linear-gradient(90deg,#123b82,#246b96)!important;
   }
 
   body.print-colorido #tab-descritores .r-bar i{
@@ -1223,7 +1223,7 @@
       {% endif %}
     </div>
     <div>
-      <strong style="letter-spacing:.01em">{{ prova['nome_instituicao'] or 'ARK EDUS' }}</strong><br>
+      <strong style="letter-spacing:.01em">{{ prova['nome_instituicao'] or 'Plataforma Educacional' }}</strong><br>
       <span><b>Relatório de resultados:</b> {{ prova['nome'] }}</span><br>
       <span>
         <b>Turma:</b> {{ prova['turma_nome'] or '—' }} ·
@@ -1492,11 +1492,11 @@
     </div>
   </section>
 
-  <div style="text-align:center;color:#98a2b3;font-size:11px">Relatório gerado em {{ gerado_em }} · ARK EDUS</div>
+  <div style="text-align:center;color:#98a2b3;font-size:11px">Relatório gerado em {{ gerado_em }} · Plataforma Educacional</div>
 </div>
 <div class="print-footer">
-  <span>Relatório gerado automaticamente pelo ARK EDUS em {{ gerado_em }}</span>
-  <span>{{ prova['nome_instituicao'] or 'ARK EDUS' }}</span>
+  <span>Relatório gerado automaticamente pelo Plataforma Educacional em {{ gerado_em }}</span>
+  <span>{{ prova['nome_instituicao'] or 'Plataforma Educacional' }}</span>
 </div>
 
 <div class="ia-result-modal" id="modalAnaliseIA" role="dialog" aria-modal="true" aria-labelledby="tituloAnaliseIA">
@@ -1529,7 +1529,7 @@
           </label>
           <label class="modal-option">
             <input type="radio" name="estilo_relatorio" value="colorido">
-            <div><strong>Colorido</strong><span>Imprime com as cores do ARK EDUS, indicadores e mapa de respostas.</span></div>
+            <div><strong>Colorido</strong><span>Imprime com as cores do Plataforma Educacional, indicadores e mapa de respostas.</span></div>
           </label>
         </div>
       </div>

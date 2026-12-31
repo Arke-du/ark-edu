@@ -1,4 +1,4 @@
-# ArkEdus V50 — Frequência consolidada por mês com barra horizontal e rolagem interna
+# Plataforma Educacional V50 — Frequência consolidada por mês com barra horizontal e rolagem interna
 
 ## O que mudou
 
@@ -29,7 +29,7 @@
 ## Publicação
 
 1. Faça backup do banco principal e do experimental.
-2. Extraia este ZIP na raiz do repositório da ArkEdus e revise as diferenças.
+2. Extraia este ZIP na raiz do repositório da Plataforma Educacional e revise as diferenças.
 3. Execute na raiz do projeto:
 
 ```bash

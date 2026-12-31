@@ -1,12 +1,12 @@
 {% extends 'layout/base.html' %}
-{% block titulo %}Matriz Curricular | ARK EDUS{% endblock %}
+{% block titulo %}Matriz Curricular | Plataforma Educacional{% endblock %}
 {% block conteudo %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/matriz-lote.css') }}">
 <div class="ark-matriz" id="ark-matriz">
   <div class="ark-matriz-nav"><a href="{{ url_for('horarios_novo.index', escola_id=escola) }}" class="ark-matriz-voltar">← Voltar aos horários</a><span class="ark-matriz-contexto">Planejamento pedagógico</span></div>
   <header class="ark-matriz-hero">
     <div>
-      <span class="ark-matriz-eyebrow">ARK EDUS · Organização curricular</span>
+      <span class="ark-matriz-eyebrow">Plataforma Educacional · Organização curricular</span>
       <h1>Matriz curricular</h1>
       <p>Configure a quantidade de aulas semanais de vários componentes e turmas em uma única operação, sem repetir o mesmo trabalho turma por turma.</p>
     </div>
@@ -88,7 +88,7 @@
   </form>
 
   <dialog id="matriz-confirmacao" class="ark-matriz-modal" aria-labelledby="matriz-confirmacao-titulo">
-    <div class="ark-matriz-modal-header"><span aria-hidden="true">▦</span><strong>ARK EDUS · Matriz curricular</strong></div>
+    <div class="ark-matriz-modal-header"><span aria-hidden="true">▦</span><strong>Plataforma Educacional · Matriz curricular</strong></div>
     <div class="ark-matriz-modal-body"><h2 id="matriz-confirmacao-titulo">Confirmar substituição de cargas</h2><p id="matriz-confirmacao-texto">As cargas preenchidas serão aplicadas às turmas selecionadas.</p><div class="ark-matriz-modal-aviso">Cargas já configuradas para os componentes informados serão substituídas. Os demais componentes e horários distribuídos serão preservados.</div></div>
     <div class="ark-matriz-modal-footer"><button type="button" id="matriz-cancelar" class="ark-matriz-btn-outline">Cancelar</button><button type="button" id="matriz-confirmar" class="ark-matriz-btn-salvar">Confirmar e aplicar</button></div>
   </dialog>

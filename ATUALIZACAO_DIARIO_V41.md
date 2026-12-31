@@ -1,4 +1,4 @@
-# ArkEdus V41 — Diário de Classe com salvamento automático
+# Plataforma Educacional V41 — Diário de Classe com salvamento automático
 
 **Base utilizada:** V40 (`ArkEdus_V40_Diario_Filtros_Progresso_Pendencias.zip`).
 

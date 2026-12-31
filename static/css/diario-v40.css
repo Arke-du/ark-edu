@@ -1,4 +1,4 @@
-/* ArkEdus V40 · Diário mais leve, filtro progressivo e acompanhamento por bimestre. */
+/* Plataforma Educacional V40 · Diário mais leve, filtro progressivo e acompanhamento por bimestre. */
 @import url('diario-v39.css');
 .dc-root .dc-header-v40{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .dc-root .dc-header-v40 .dc-mark{width:45px;height:45px}.dc-root .dc-header-v40 h1{font-size:26px!important}

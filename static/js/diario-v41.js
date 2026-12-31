@@ -1,4 +1,4 @@
-/* ArkEdus V41 — navegação assíncrona e persistência de lançamentos de classe.
+/* Plataforma Educacional V41 — navegação assíncrona e persistência de lançamentos de classe.
    Os valores são validados novamente pelo servidor; jamais confiar apenas no JS. */
 (() => {
   'use strict';

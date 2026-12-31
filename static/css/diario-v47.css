@@ -1,4 +1,4 @@
-/* ArkEdus V47: chamada consolidada na mesma matriz de alunos x datas do modo por disciplina. */
+/* Plataforma Educacional V47: chamada consolidada na mesma matriz de alunos x datas do modo por disciplina. */
 @import url('diario-v46.css');
 .dc-root .dc-consolidated-matrix-panel{margin-top:16px;overflow:hidden}
 .dc-root .dc-consolidated-header{display:flex;align-items:center;justify-content:space-between;gap:18px}

@@ -1,10 +1,10 @@
 {% extends 'layout/base.html' %}
-{% block titulo %}Planejamento de Horários | ARK EDUS{% endblock %}
+{% block titulo %}Planejamento de Horários | Plataforma Educacional{% endblock %}
 {% block conteudo %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-v8.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ark-horarios-light-v10.css') }}">
 <section class="ark-horarios">
-  <div class="ark-h-nav"><span>Gestão pedagógica / Horários</span><span class="ark-h-pill">ARK EDUS · PLANEJADOR</span></div>
+  <div class="ark-h-nav"><span>Gestão pedagógica / Horários</span><span class="ark-h-pill">Plataforma Educacional · PLANEJADOR</span></div>
   <header class="ark-h-hero">
     <div><span class="ark-h-eyebrow">ORGANIZAÇÃO ESCOLAR · MATRIZ INTEGRADA</span><h1>Planejamento de horários</h1>
     <p>Turnos, componentes e cargas horárias conectados ao cadastro da instituição. Monte as grades sem repetir os cadastros.</p></div>
@@ -51,7 +51,7 @@
 {% if pode_excluir %}
 <dialog id="ark-h-excluir-modal" class="ark-h-modal"><form id="ark-h-excluir-form" method="post" action="{{ url_for('horarios_novo.excluir_turno') }}">
 <input type="hidden" name="escola_id" value="{{ escola }}"><input type="hidden" name="csrf_token" value="{{ session.get('portal_csrf','') }}"><input type="hidden" name="turno" id="ark-h-turno-excluir">
-<div class="ark-h-modal-heading"><span>ARK EDUS · CONFIRMAÇÃO</span><button type="button" class="ark-h-close" id="ark-h-cancelar-topo" aria-label="Fechar">×</button></div>
+<div class="ark-h-modal-heading"><span>Plataforma Educacional · CONFIRMAÇÃO</span><button type="button" class="ark-h-close" id="ark-h-cancelar-topo" aria-label="Fechar">×</button></div>
 <div class="ark-h-modal-body"><h2>Excluir configuração do turno?</h2><p>Você está prestes a remover os <strong>períodos e intervalos</strong> de <strong id="ark-h-turno-label"></strong>. As turmas, alunos, matrizes e vínculos permanecem cadastrados.</p><p class="ark-h-alert">As aulas alocadas e a disponibilidade deste turno serão removidas. A matriz curricular será preservada.</p><label>Digite <strong>EXCLUIR</strong> para confirmar:<input id="ark-h-palavra" name="confirmacao" autocomplete="off" spellcheck="false" required></label></div>
 <div class="ark-h-modal-actions"><button type="button" id="ark-h-cancelar" class="ark-h-btn ark-h-btn-outline">Cancelar</button><button type="submit" id="ark-h-confirmar" class="ark-h-btn ark-h-btn-danger" disabled>Excluir turno</button></div></form></dialog>
 <script src="{{ url_for('static',filename='js/ark-horarios-index-v8.js') }}" defer></script>

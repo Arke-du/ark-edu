@@ -1,4 +1,4 @@
-# ArkEdus V10 — Horários no padrão visual da plataforma
+# Plataforma Educacional V10 — Horários no padrão visual da plataforma
 
 ## O que muda
 

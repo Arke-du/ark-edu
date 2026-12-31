@@ -1,4 +1,4 @@
-# ArkEdus V51 — Frequência consolidada com grade totalmente expandida
+# Plataforma Educacional V51 — Frequência consolidada com grade totalmente expandida
 
 ## Mudanças em relação à V50
 

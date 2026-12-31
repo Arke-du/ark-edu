@@ -1,4 +1,4 @@
-/* ArkEdus V44 — navegação assíncrona e pré-visualização de relatórios. */
+/* Plataforma Educacional V44 — navegação assíncrona e pré-visualização de relatórios. */
 (() => {
   'use strict';
   let controller = null;

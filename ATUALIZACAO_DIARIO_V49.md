@@ -1,4 +1,4 @@
-# ArkEdus V49 — Frequência consolidada mensal
+# Plataforma Educacional V49 — Frequência consolidada mensal
 
 ## Alterações
 - Retirados os dois indicadores de intervalo de datas no canto direito da consolidada.
@@ -12,7 +12,7 @@
 - Corrigida a dupla associação dos cliques da grade consolidada e do modo tradicional.
 
 ## Publicação
-Faça backup dos bancos principal e experimental antes do deploy. Extraia o ZIP sobre o repositório ArkEdus, revise as diferenças e publique. Reinicie o serviço conforme seu provedor. Os arquivos HTML/JS/CSS podem precisar de atualização forçada (Ctrl+F5).
+Faça backup dos bancos principal e experimental antes do deploy. Extraia o ZIP sobre o repositório Plataforma Educacional, revise as diferenças e publique. Reinicie o serviço conforme seu provedor. Os arquivos HTML/JS/CSS podem precisar de atualização forçada (Ctrl+F5).
 
 ## Verificações
 Testes isolados e compilação dos templates não substituem a validação com dados reais na hospedagem.

@@ -1,4 +1,4 @@
-/* Configuração em lote da matriz curricular — ARK EDUS. */
+/* Configuração em lote da matriz curricular — Plataforma Educacional. */
 (() => {
   'use strict';
   const root = document.getElementById('ark-matriz');

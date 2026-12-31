@@ -1,4 +1,4 @@
-/* ArkEdus V11 — grade semanal unificada, com visual mais claro e opção de tela ampliada. */
+/* Plataforma Educacional V11 — grade semanal unificada, com visual mais claro e opção de tela ampliada. */
 (() => {
 'use strict';
 const d = window.ARK_HORARIO_V9;

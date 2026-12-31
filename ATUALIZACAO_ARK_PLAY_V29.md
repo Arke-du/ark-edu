@@ -1,4 +1,4 @@
-# ArkEdus V29 — ARK PLAY, perfis e primeiro acesso do estudante
+# Plataforma Educacional V29 — ARK PLAY, perfis e primeiro acesso do estudante
 
 ## O que mudou
 

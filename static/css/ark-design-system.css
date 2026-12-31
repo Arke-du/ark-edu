@@ -1,11 +1,11 @@
 /* ========================================================================== 
-   ARK EDUS — DESIGN SYSTEM GLOBAL
+   Plataforma Educacional — DESIGN SYSTEM GLOBAL
    Carregado por último no layout/base.html para garantir consistência visual.
    ========================================================================== */
 
 :root {
     --ark-primary: #123b82;
-    --ark-primary-strong: #0d2d62;
+    --ark-primary-strong: #10284b;
     --ark-accent: #10b7c7;
     --ark-accent-strong: #0891b2;
     --ark-text: #0f172a;
@@ -316,7 +316,7 @@ a[class*="botao"] {
 .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .content select:focus,
 .content textarea:focus {
-    border-color: #2563eb !important;
+    border-color: #246b96 !important;
     box-shadow: 0 0 0 4px rgba(37, 99, 235, .10) !important;
     outline: none !important;
 }
@@ -443,7 +443,7 @@ body.ark-legacy-page .voltar {
 }
 
 /* ========================================================================== 
-   ARK EDUS — REFINAMENTO VISUAL INSTITUCIONAL
+   Plataforma Educacional — REFINAMENTO VISUAL INSTITUCIONAL
    ========================================================================== */
 :root {
     --ark-primary: #0a2b52;

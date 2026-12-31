@@ -1,4 +1,4 @@
-# ArkEdus V27 — Missões, pontos e agenda do estudante
+# Plataforma Educacional V27 — Missões, pontos e agenda do estudante
 
 ## Alterações entregues
 

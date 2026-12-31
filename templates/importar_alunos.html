@@ -1,12 +1,12 @@
 {% extends "layout/base.html" %}
 
-{% block titulo %}Importar alunos | ARK EDUS{% endblock %}
+{% block titulo %}Importar alunos | Plataforma Educacional{% endblock %}
 
 {% block estilos %}
 <style>
     .importacao-pagina{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
     .importacao-topo{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:22px}
-    .importacao-etiqueta{display:inline-block;margin-bottom:8px;color:#2563eb;font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .importacao-etiqueta{display:inline-block;margin-bottom:8px;color:#246b96;font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
     .importacao-topo h1{margin:0;color:#123b82;font-size:clamp(1.7rem,3vw,2.35rem)}
     .importacao-topo p{margin:8px 0 0;color:#64748b;line-height:1.55}
     .importacao-voltar{display:inline-flex;align-items:center;min-height:42px;padding:0 15px;border:1px solid #dbe4f0;border-radius:11px;background:#fff;color:#334155;font-weight:800;text-decoration:none;white-space:nowrap}
@@ -141,7 +141,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="importacao-ajuda">Se uma matrícula já estiver cadastrada na instituição, a ARK EDUS reutiliza o cadastro do estudante. Se ele já estiver matriculado no mesmo ano letivo, a linha será ignorada para evitar duplicidade.</p>
+                <p class="importacao-ajuda">Se uma matrícula já estiver cadastrada na instituição, a Plataforma Educacional reutiliza o cadastro do estudante. Se ele já estiver matriculado no mesmo ano letivo, a linha será ignorada para evitar duplicidade.</p>
                 <div class="importacao-rodape">
                     <a class="importacao-btn importacao-btn-secundario" href="/alunos/importar">← Escolher outro PDF</a>
                     <button class="importacao-btn importacao-btn-primario" type="submit">Confirmar importação</button>

@@ -1,5 +1,5 @@
 {% extends 'layout/base.html' %}
-{% block titulo %}Relatórios do Diário | ArkEdus{% endblock %}
+{% block titulo %}Relatórios do Diário | Plataforma Educacional{% endblock %}
 {% block estilos %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v45.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/diario-relatorios-v45.css') }}">
@@ -73,7 +73,7 @@
         <div class="dc-report-signatures"><div><span></span><strong>Professor(a)</strong></div><div><span></span><strong>Coordenação / Gestão escolar</strong></div></div>
       </section>
     {% endfor %}
-    <footer class="dc-report-footer"><span>ArkEdus · Diário de Classe experimental · Documento gerado para conferência</span><span>Não substitui o documento escolar oficial</span></footer>
+    <footer class="dc-report-footer"><span>Plataforma Educacional · Diário de Classe experimental · Documento gerado para conferência</span><span>Não substitui o documento escolar oficial</span></footer>
   </article>
   {% else %}
   <div class="dc-report-empty"><div class="dc-report-empty-icon">▤</div><h2>Organize o relatório em poucos cliques</h2><p>Selecione escola, turma e disciplina para visualizar o diário. A pré-visualização aparecerá aqui automaticamente, sem atualizar a página inteira.</p><div class="dc-report-empty-tags"><span>Frequência</span><span>Conteúdos</span><span>Notas</span><span>Diário completo</span></div></div>

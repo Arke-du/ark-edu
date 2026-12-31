@@ -1,4 +1,4 @@
-/* ArkEdus V23: Diário conectado à grade semanal — UI contextual */
+/* Plataforma Educacional V23: Diário conectado à grade semanal — UI contextual */
 .dc-root{--dc-navy:#102f54;--dc-dark:#163e64;--dc-teal:#078e9c;--dc-line:#dde8ef;--dc-bg:#f7fafc;--dc-muted:#637b8e;--dc-green:#15794e;max-width:1740px;margin:0 auto;padding:4px 6px 34px;color:#183850;font:inherit;line-height:1.45}
 .dc-root *{box-sizing:border-box}
 .dc-root .diario-sprite{position:absolute;width:0;height:0;overflow:hidden}

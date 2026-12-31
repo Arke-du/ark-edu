@@ -1,10 +1,10 @@
 :root {
     /* ===========================
-       PALETA OFICIAL ARK EDUS
+       PALETA OFICIAL Plataforma Educacional
     =========================== */
 
-    --azul: #0D2D62;
-    --azul-escuro: #0D2D62;
+    --azul: #10284b;
+    --azul-escuro: #10284b;
     --azul-hover: #0891B2;
     --azul-claro: #EAF8FA;
 
@@ -17,7 +17,7 @@
     --borda: #E5E7EB;
 
     --texto: #1E293B;
-    --texto-forte: #0D2D62;
+    --texto-forte: #10284b;
     --texto-suave: #64748B;
 
     --sombra: 0 12px 35px rgba(13, 45, 98, 0.10);
@@ -80,8 +80,8 @@ body {
 
     background: linear-gradient(
         90deg,
-        #0D2D62 0%,
-        #0D2D62 50%,
+        #10284b 0%,
+        #10284b 50%,
         #0891B2 100%
     );
 

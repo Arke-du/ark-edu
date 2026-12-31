@@ -1,4 +1,4 @@
-"""Seguranca do contato publico ARK EDUS.
+"""Seguranca do contato publico Plataforma Educacional.
 
 Este modulo nao grava mensagens, e-mails ou IPs em texto puro. Para limitar
 spam entre processos Gunicorn usa o mesmo SQLite persistente da plataforma.

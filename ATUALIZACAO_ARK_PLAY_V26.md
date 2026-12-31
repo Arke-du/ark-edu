@@ -1,4 +1,4 @@
-# ArkEdus V26 — ARK PLAY intuitivo, conquistas e criação de questões
+# Plataforma Educacional V26 — ARK PLAY intuitivo, conquistas e criação de questões
 
 Base: V25, preservando os recursos das versões anteriores. **Não substitua nem envie arquivos SQLite em produção.**
 

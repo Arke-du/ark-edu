@@ -1,4 +1,4 @@
-/* Matriz curricular — usa os tokens da identidade visual ARK EDUS */
+/* Matriz curricular — usa os tokens da identidade visual Plataforma Educacional */
 .ark-matriz{width:100%;max-width:1430px;margin:0 auto;padding:2px 2px 36px;color:#142b4a;--mt-navy:#103661;--mt-teal:#089fb4;--mt-line:#dfe8ef}
 .ark-matriz *, .ark-matriz *::before,.ark-matriz *::after{box-sizing:border-box}
 .ark-matriz-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 17px}

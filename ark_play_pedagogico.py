@@ -1,6 +1,6 @@
 """ARK PLAY pedagógico V25 — missões, revisões espaçadas e acompanhamento.
 
-Somente consulta o cadastro escolar e o banco de questões da ArkEdus.
+Somente consulta o cadastro escolar e o banco de questões da Plataforma Educacional.
 Os resultados pedagógicos são gravados num SQLite próprio, sem afetar notas,
 matrículas, médias ou resultados de avaliações oficiais.
 """

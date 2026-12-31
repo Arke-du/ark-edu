@@ -1,4 +1,4 @@
-/* ArkEdus V45 — padronização visual, formulário de regras e frequência em etapas */
+/* Plataforma Educacional V45 — padronização visual, formulário de regras e frequência em etapas */
 @import url('diario-v44.css');
 .dc-root .dc-btn,.dc-root button.dc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border-radius:10px;font-weight:780;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
 .dc-root .dc-btn:focus-visible,.dc-root button:focus-visible,.dc-root select:focus-visible,.dc-root input:focus-visible{outline:2px solid #078a98;outline-offset:2px}

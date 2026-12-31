@@ -1,6 +1,6 @@
-# ArkEdus V22 — Refinamento visual do Diário de Classe
+# Plataforma Educacional V22 — Refinamento visual do Diário de Classe
 
-Base: ArkEdus V21 — Diário por perfil, experimental.
+Base: Plataforma Educacional V21 — Diário por perfil, experimental.
 
 ## Novidades de interface
 

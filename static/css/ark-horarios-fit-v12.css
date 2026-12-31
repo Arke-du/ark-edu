@@ -1,4 +1,4 @@
-/* ArkEdus V12 — quadro escolar integrado / semana inteira em tela ampliada.
+/* Plataforma Educacional V12 — quadro escolar integrado / semana inteira em tela ampliada.
    Arquivo de overrides, preservando todas as interações V10/V11. */
 :root{--ark-cell:26px;--ark-name:156px;--ark-slot-font:10px}
 .ark-t-page{background:#f6f9fc;color:#153657;min-width:0}

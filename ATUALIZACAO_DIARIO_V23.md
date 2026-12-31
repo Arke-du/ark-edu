@@ -1,4 +1,4 @@
-# ArkEdus V23 — Diário por aula e avaliações configuráveis
+# Plataforma Educacional V23 — Diário por aula e avaliações configuráveis
 
 Base: ZIP completo da V22. Esta entrega preserva as rotas e permissões por vínculo da V21/V22.
 

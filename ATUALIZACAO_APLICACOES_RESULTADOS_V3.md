@@ -1,4 +1,4 @@
-# ARKEDUS — Aplicações, publicação de resultados e histórico do aluno (V3)
+# Plataforma Educacional — Aplicações, publicação de resultados e histórico do aluno (V3)
 
 ## Alterações incluídas
 

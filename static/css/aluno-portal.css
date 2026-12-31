@@ -8,7 +8,7 @@
 .aluno-sidebar-rodape{padding:14px 13px;border-top:1px solid #e2e8f0;display:grid;gap:5px;overflow-wrap:anywhere}
 .aluno-sidebar-rodape strong{color:var(--azul);font-size:13px}
 .aluno-sidebar-rodape small{color:#64748b;font-size:12px;line-height:1.4}
-.aluno-btn-sair{margin-top:7px;color:#0d2d62;border:1px solid #d5dce8;background:white;width:100%;border-radius:10px;padding:10px;font-weight:800;cursor:pointer}
+.aluno-btn-sair{margin-top:7px;color:#10284b;border:1px solid #d5dce8;background:white;width:100%;border-radius:10px;padding:10px;font-weight:800;cursor:pointer}
 .aluno-rodape{text-align:center;color:#64748b;font-size:12px;padding:18px}
 .aluno-titulo{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}
 .aluno-titulo h1{color:#123b82;font-size:30px;margin:2px 0 7px}
@@ -18,17 +18,17 @@
 .aluno-metricas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .aluno-card{background:white;border:1px solid #e1e8f2;border-radius:18px;padding:24px;box-shadow:0 8px 28px rgba(15,39,77,.04)}
 .aluno-metrica span{display:block;color:#64748b;font-size:13px;font-weight:700}
-.aluno-metrica strong{display:block;font-size:30px;color:#0d2d62;margin-top:6px}
+.aluno-metrica strong{display:block;font-size:30px;color:#10284b;margin-top:6px}
 .aluno-cartoes{display:grid;gap:14px}
 .aluno-avaliacao{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.aluno-avaliacao h3{font-size:18px;color:#0d2d62;margin:8px 0 6px}
+.aluno-avaliacao h3{font-size:18px;color:#10284b;margin:8px 0 6px}
 .aluno-avaliacao p{color:#64748b;margin:0;font-size:13px;line-height:1.8}
 .aluno-avaliacao-acoes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .aluno-status{display:inline-flex;align-items:center;background:#edf7fb;color:#087b99;border-radius:50px;padding:6px 11px;font-size:12px;font-weight:800}
 .aluno-status.entregue{background:#e8f6ed;color:#15723d}
 .aluno-status.encerrada{background:#fef2f2;color:#9b3232}
 .aluno-status.agendada{background:#fff6e6;color:#916411}
-.aluno-btn{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:11px 17px;border:0;border-radius:11px;background:linear-gradient(115deg,#0d2d62,#0891b2);color:#fff;text-decoration:none;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.aluno-btn{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:11px 17px;border:0;border-radius:11px;background:linear-gradient(115deg,#10284b,#0891b2);color:#fff;text-decoration:none;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .aluno-btn-sec{border:1px solid #c8d7e9;background:#fff;color:#123b82}
 .aluno-btn[disabled]{opacity:.5;cursor:not-allowed}
 .aluno-vazio{text-align:center;padding:50px 24px;color:#64748b}
@@ -65,10 +65,10 @@
 .aluno-revisar input{width:16px;height:16px;accent-color:#d59711}
 .aluno-questao-acoes{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e5eaf1;margin-top:21px;padding-top:17px}
 .aluno-mapa{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.aluno-mapa button{border:1px solid #dae2ec;border-radius:10px;min-height:42px;background:#f1f5f9;color:#0d2d62;cursor:pointer;font-weight:800}
+.aluno-mapa button{border:1px solid #dae2ec;border-radius:10px;min-height:42px;background:#f1f5f9;color:#10284b;cursor:pointer;font-weight:800}
 .aluno-mapa button.respondida{background:#e3fbfa;border-color:#5bbcc4;color:#096d78}
 .aluno-mapa button.revisar{background:#fff2bd;border-color:#ecc44f;color:#885b07}
-.aluno-mapa button.atual{outline:2px solid #0d2d62;outline-offset:1px}
+.aluno-mapa button.atual{outline:2px solid #10284b;outline-offset:1px}
 .aluno-legenda{display:flex;flex-wrap:wrap;gap:11px;margin:14px 0;font-size:11px;color:#64748b}
 .aluno-legenda span:before{content:' ';display:inline-block;width:9px;height:9px;border-radius:2px;background:#e0e7ef;margin-right:5px}
 .aluno-legenda span:nth-child(1):before{background:#52bac4}.aluno-legenda span:nth-child(3):before{background:#ecc44f}
@@ -81,29 +81,29 @@
 .aluno-salvamento{font-size:12px;color:#64748b;margin-top:12px;min-height:16px}
 .aluno-menu-toggle,.aluno-menu-fundo{display:none}
 @media(max-width:1150px){.aluno-prova-grid{grid-template-columns:1fr}.aluno-prova-grid aside{order:-1}}
-@media(max-width:900px){.aluno-menu-toggle{display:block;position:fixed;top:25px;left:12px;z-index:1500;border:0;background:white;color:#0d2d62;border-radius:10px;font-size:22px;padding:7px 12px}.sidebar{transform:translateX(-105%);transition:transform .2s;z-index:1601}.sidebar.aberta{transform:translateX(0)}.aluno-menu-fundo:not([hidden]){display:block;position:fixed;inset:0;background:#0a183077;z-index:1600}.main{margin-left:0!important;width:100%!important}.topbar{padding-left:68px!important}}
+@media(max-width:900px){.aluno-menu-toggle{display:block;position:fixed;top:25px;left:12px;z-index:1500;border:0;background:white;color:#10284b;border-radius:10px;font-size:22px;padding:7px 12px}.sidebar{transform:translateX(-105%);transition:transform .2s;z-index:1601}.sidebar.aberta{transform:translateX(0)}.aluno-menu-fundo:not([hidden]){display:block;position:fixed;inset:0;background:#0a183077;z-index:1600}.main{margin-left:0!important;width:100%!important}.topbar{padding-left:68px!important}}
 @media(max-width:670px){.aluno-conteudo{padding:22px 14px 34px}.aluno-metricas{grid-template-columns:1fr}.aluno-card{padding:18px}.aluno-titulo h1{font-size:25px}.aluno-prova-topo h1{font-size:22px}.aluno-topbar-usuario strong{max-width:95px}}
 /* Identificação de avaliações impressas e digitais e histórico de respostas */
 .aluno-formato{padding:5px 10px;border:1px solid #cbd5e1;border-radius:999px;color:#334155;font-size:11px;font-weight:800;background:#f8fafc}
 .aluno-formato.digital{border-color:#a5e3eb;background:#eafafd;color:#087b99}
-.aluno-nota{color:#123b72;font-size:17px;font-weight:900}
+.aluno-nota{color:#10284b;font-size:17px;font-weight:900}
 .aluno-resultado-sub{font-size:12px;color:#64748b;max-width:200px;line-height:1.4}
 .aluno-revisao-grid{display:grid;gap:14px;max-width:960px}
-.aluno-revisao-item h3{margin:0 0 13px;color:#123b72;font-size:16px}
+.aluno-revisao-item h3{margin:0 0 13px;color:#10284b;font-size:16px}
 .aluno-resposta-lista{display:grid;gap:9px;margin-top:15px}
 .aluno-resposta-alternativa{border:1px solid #e2e8f0;border-radius:11px;padding:12px 13px;display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#334155}
 .aluno-resposta-alternativa.marcada{background:#eff6ff;border-color:#93c5fd}
 .aluno-resposta-alternativa.correta{background:#ecfdf5;border-color:#86efac}
 .aluno-resposta-alternativa.incorreta{background:#fff1f2;border-color:#fda4af}
-.aluno-resposta-letra{font-weight:900;color:#123b72;min-width:20px}
+.aluno-resposta-letra{font-weight:900;color:#10284b;min-width:20px}
 .aluno-resposta-caption{font-size:12px;color:#64748b;margin:12px 0 0;line-height:1.5}
 .aluno-resposta-discursiva{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:14px;margin:10px 0;color:#334155}
 .aluno-resposta-aviso{border-radius:12px;background:#f1f5fb;padding:15px 18px;color:#345374;line-height:1.5;font-size:14px}
 
-.aluno-titulo-link{color:inherit;text-decoration:none}.aluno-titulo-link:hover{text-decoration:underline;text-underline-offset:3px;color:#2563eb}
+.aluno-titulo-link{color:inherit;text-decoration:none}.aluno-titulo-link:hover{text-decoration:underline;text-underline-offset:3px;color:#246b96}
 
 
-/* ARKEDUS MOBILE FIX V2: menu e texto de provas sem cortes */
+/* Plataforma Educacional MOBILE FIX V2: menu e texto de provas sem cortes */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* As questões são dados da avaliação: preservamos os textos e apenas quebramos
    linhas longas, inclusive links de referências bibliográficas. */
@@ -229,7 +229,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     border: 1px solid #dce4ed;
     border-radius: 10px;
     background: #f8fafc;
-    color: #0d2d62;
+    color: #10284b;
     font: 700 25px/1 Arial,sans-serif;
     cursor: pointer;
   }
@@ -287,7 +287,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 
-/* ARKEDUS MOBILE IMAGE FIX V3: enunciado_html e imagens em dispositivos móveis */
+/* Plataforma Educacional MOBILE IMAGE FIX V3: enunciado_html e imagens em dispositivos móveis */
 .aluno-enunciado-rico {
   white-space: normal !important;
   overflow-wrap: anywhere;
@@ -349,7 +349,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 
 /* =====================================================
-   ARK EDUS V31 · CABEÇALHO DO ESTUDANTE
+   Plataforma Educacional V31 · CABEÇALHO DO ESTUDANTE
    Separa nome da área, seletor de ano e identificação
    do estudante sem sobreposição ou colunas espremidas.
    ===================================================== */

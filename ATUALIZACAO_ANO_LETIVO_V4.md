@@ -1,4 +1,4 @@
-# ArkEdus — Gestão de Ano Letivo V4
+# Plataforma Educacional — Gestão de Ano Letivo V4
 
 ## Instalação segura
 

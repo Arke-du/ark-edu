@@ -1,4 +1,4 @@
-# ArkEdus V36 — Exclusão com confirmação e retorno ao ano anterior
+# Plataforma Educacional V36 — Exclusão com confirmação e retorno ao ano anterior
 
 O administrador precisa digitar `EXCLUIR` para solicitar a exclusão.
 

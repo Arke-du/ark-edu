@@ -8,7 +8,7 @@
   .app > .main { margin-left:0 !important; width:100% !important; max-width:100% !important; min-width:0 !important; overflow-x:clip; }
   .app > .main > .topbar { padding-left:68px !important; min-height:66px; }
   .app > .main > .content { width:100%; max-width:100%; min-width:0; padding:14px 12px 26px !important; }
-  .ark-mobile-menu-toggle { display:flex !important; position:fixed; top:12px; left:12px; z-index:2200; align-items:center; justify-content:center; width:44px; height:44px; border:1px solid #d7e3f1; border-radius:12px; background:#fff; color:#0d2d62; box-shadow:0 2px 12px rgba(13,45,98,.13); font-size:24px; cursor:pointer; }
+  .ark-mobile-menu-toggle { display:flex !important; position:fixed; top:12px; left:12px; z-index:2200; align-items:center; justify-content:center; width:44px; height:44px; border:1px solid #d7e3f1; border-radius:12px; background:#fff; color:#10284b; box-shadow:0 2px 12px rgba(13,45,98,.13); font-size:24px; cursor:pointer; }
   .ark-mobile-menu-backdrop { display:none; position:fixed; inset:0; z-index:2050; background:rgba(9,24,46,.55); }
   body.ark-mobile-menu-open .ark-mobile-menu-backdrop { display:block; }
   .content .provas-topo-linha, .content .provas-topo-acoes { flex-wrap:wrap; min-width:0; }

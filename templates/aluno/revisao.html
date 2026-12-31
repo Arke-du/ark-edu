@@ -1,5 +1,5 @@
 {% extends 'aluno/base.html' %}
-{% block titulo %}Revisão | {{ prova.prova_nome }} | ARK EDUS{% endblock %}
+{% block titulo %}Revisão | {{ prova.prova_nome }} | Plataforma Educacional{% endblock %}
 {% block conteudo %}
 <div class="aluno-titulo">
  <div><span class="aluno-etiqueta">{{ 'Avaliação digital entregue' if prova.tipo_aplicacao=='digital' else 'Avaliação impressa' }}</span>
@@ -11,7 +11,7 @@
   <strong style="color:#0c7c65">✓ Avaliação entregue. Suas respostas foram registradas.</strong>
   <p class="aluno-resposta-caption">Você pode consultar o que respondeu, mas não poderá alterar suas respostas após a entrega.</p>
  {% else %}
-  <strong style="color:#123b72">Aplicação impressa</strong>
+  <strong style="color:#10284b">Aplicação impressa</strong>
   <p class="aluno-resposta-caption">A nota e as respostas só aparecem conforme forem registradas e corrigidas pela instituição.</p>
  {% endif %}
  {% if prova.nota_visivel %}
@@ -40,10 +40,10 @@
   {% endif %}
   {% if questao.imagem %}<img class="aluno-imagem" src="{{ upload_url(questao.imagem) }}" alt="Imagem da questão" loading="lazy">{% endif %}
   {% if questao.discursiva %}
-   <strong style="color:#123b72;font-size:13px">Sua resposta</strong>
+   <strong style="color:#10284b;font-size:13px">Sua resposta</strong>
    <div class="aluno-resposta-discursiva">{{ questao.marcada or ('Resposta manuscrita registrada na avaliação impressa.' if questao.manuscrita else 'Nenhuma resposta registrada.') }}</div>
    {% if prova.resultado_liberado %}
-    {% if questao.nota_discursiva is not none %}<p style="font-size:13px;color:#123b72;font-weight:800">Pontuação: {{ questao.nota_discursiva }}</p>{% endif %}
+    {% if questao.nota_discursiva is not none %}<p style="font-size:13px;color:#10284b;font-weight:800">Pontuação: {{ questao.nota_discursiva }}</p>{% endif %}
     {% if questao.comentario %}<p class="aluno-resposta-caption"><strong>Comentário do professor:</strong> {{ questao.comentario }}</p>{% endif %}
    {% endif %}
   {% else %}
@@ -67,7 +67,7 @@
  </section>
  {% endfor %}
  {% else %}
- <div class="aluno-card"><h2 style="color:#123b72;margin-top:0">Respostas ainda não disponíveis</h2><p style="color:#64748b">A avaliação está vinculada ao seu cadastro, mas ainda não possui respostas registradas para consulta.</p></div>
+ <div class="aluno-card"><h2 style="color:#10284b;margin-top:0">Respostas ainda não disponíveis</h2><p style="color:#64748b">A avaliação está vinculada ao seu cadastro, mas ainda não possui respostas registradas para consulta.</p></div>
  {% endif %}
 </div>
 {% endblock %}

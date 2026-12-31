@@ -99,17 +99,17 @@ if PERSISTENT_DISK_PATH and not os.environ.get("BACKUP_DIR"):
     os.environ["BACKUP_DIR"] = os.path.join(PERSISTENT_DISK_PATH, "backups")
 
 # Diagnóstico visível no log do Render. Não imprime segredos.
-print(f"[ARK EDUS] Banco de dados: {DB_PATH}")
-print(f"[ARK EDUS] Uploads: {UPLOAD_FOLDER}")
+print(f"[Plataforma Educacional] Banco de dados: {DB_PATH}")
+print(f"[Plataforma Educacional] Uploads: {UPLOAD_FOLDER}")
 if os.environ.get("RENDER") and not PERSISTENT_DISK_PATH and not os.environ.get("DATABASE_PATH"):
     print(
-        "[ARK EDUS][ATENCAO] Render sem armazenamento persistente configurado. "
+        "[Plataforma Educacional][ATENCAO] Render sem armazenamento persistente configurado. "
         "Configure um Persistent Disk em /var/data e DATABASE_PATH=/var/data/plataforma.db."
     )
 
 app = Flask(__name__)
 
-# ARKEDUS MOBILE / PWA — arquivos públicos, sem dados de usuários.
+# Plataforma Educacional MOBILE / PWA — arquivos públicos, sem dados de usuários.
 @app.get('/manifest.webmanifest')
 def pwa_manifest():
     resposta = send_from_directory(app.static_folder, 'manifest.webmanifest', mimetype='application/manifest+json')
@@ -2886,11 +2886,11 @@ def site_contato():
         if destino and app.config.get("MAIL_USERNAME") and app.config.get("MAIL_PASSWORD"):
             try:
                 corpo = (
-                    f"Novo contato pelo site ARK EDUS\n\n"
+                    f"Novo contato pelo site Plataforma Educacional\n\n"
                     f"Nome: {nome}\nE-mail: {email}\nTelefone: {telefone or 'Não informado'}\n"
                     f"Assunto: {assunto}\n\nMensagem:\n{mensagem}"
                 )
-                mail.send(Message(subject=f"ARK EDUS — {assunto}", recipients=[destino], body=corpo, reply_to=email))
+                mail.send(Message(subject=f"Plataforma Educacional — {assunto}", recipients=[destino], body=corpo, reply_to=email))
                 flash("Mensagem enviada com sucesso. Em breve entraremos em contato.", "success")
             except Exception:
                 app.logger.exception("Falha ao enviar contato comercial")
@@ -6144,7 +6144,7 @@ def biblioteca_atividades():
     if disc: filtros.append('q.disciplina=?');args.append(disc)
     if dif: filtros.append('q.dificuldade=?');args.append(dif)
     where=' WHERE '+' AND '.join(filtros) if filtros else ''
-    itens=cur.execute(f"""SELECT q.id,q.disciplina,q.assunto,q.enunciado,q.dificuldade,q.habilidade,COALESCE(u.nome,'ARK EDUS') autor,
+    itens=cur.execute(f"""SELECT q.id,q.disciplina,q.assunto,q.enunciado,q.dificuldade,q.habilidade,COALESCE(u.nome,'Plataforma Educacional') autor,
         (SELECT COUNT(*) FROM prova_questoes pq WHERE pq.questao_id=q.id) usos
         FROM questoes q LEFT JOIN usuarios u ON u.id=q.criado_por {where} ORDER BY usos DESC,q.id DESC LIMIT 60""",args).fetchall()
     disciplinas=[r[0] for r in cur.execute("SELECT DISTINCT disciplina FROM questoes WHERE TRIM(COALESCE(disciplina,''))<>'' ORDER BY disciplina").fetchall()]
@@ -7296,7 +7296,7 @@ def questoes():
         cursor.execute(f"""
             SELECT
                 q.*,
-                COALESCE(u.nome, 'ARK EDUS') AS autor_nome,
+                COALESCE(u.nome, 'Plataforma Educacional') AS autor_nome,
                 COALESCE(e.nome_instituicao, 'Banco compartilhado') AS instituicao_nome,
                 (SELECT COUNT(*) FROM prova_questoes pq WHERE pq.questao_id = q.id) AS total_usos
             FROM questoes q
@@ -7402,7 +7402,7 @@ def visualizar_questao(questao_id):
         cursor.execute("""
             SELECT
                 q.*,
-                COALESCE(u.nome, 'ARK EDUS') AS autor_nome,
+                COALESCE(u.nome, 'Plataforma Educacional') AS autor_nome,
                 COALESCE(e.nome_instituicao, 'Banco compartilhado') AS instituicao_nome,
                 (
                     SELECT COUNT(*)
@@ -7521,7 +7521,7 @@ def api_bncc_opcoes():
 
 
 def _mapear_bncc_dev_item(item):
-    """Normaliza registros da API pública bncc.dev para o formato usado pela ARK EDUS."""
+    """Normaliza registros da API pública bncc.dev para o formato usado pela Plataforma Educacional."""
     if not isinstance(item, dict):
         return None
     codigo = str(item.get("codigo") or item.get("code") or "").strip().upper()
@@ -10479,7 +10479,7 @@ def _chamar_cloudflare(prompt, *, timeout=35, json_mode=False):
             {
                 "role": "system",
                 "content": (
-                    "Você é a ARK IA, assistente pedagógica da plataforma ARK EDUS. "
+                    "Você é a ARK IA, assistente pedagógica da plataforma Plataforma Educacional. "
                     "Siga rigorosamente o formato solicitado pelo usuário."
                 ),
             },
@@ -10638,12 +10638,12 @@ def ia_gerar_questao():
             return jsonify({"ok": False, "erro": "Informe um tema/conteúdo ou uma habilidade BNCC."}), 400
 
         instrucoes = """
-Você é a ARK IA, assistente pedagógica da plataforma ARK EDUS.
+Você é a ARK IA, assistente pedagógica da plataforma Plataforma Educacional.
 Crie UMA questão escolar objetiva de múltipla escolha, clara, original e adequada à etapa informada.
 A questão será revisada por um professor antes de ser salva.
 Não cite que foi criada por IA. Evite ambiguidades, pegadinhas e alternativas obviamente absurdas.
 Produza exatamente 4 alternativas e somente uma correta.
-IMPORTANTE: no array alternativas, escreva SOMENTE o texto de cada resposta. NÃO inclua rótulos como A), B), C), D), (A), "Alternativa A" ou semelhantes, pois a interface da ARK EDUS já exibe as letras separadamente.
+IMPORTANTE: no array alternativas, escreva SOMENTE o texto de cada resposta. NÃO inclua rótulos como A), B), C), D), (A), "Alternativa A" ou semelhantes, pois a interface da Plataforma Educacional já exibe as letras separadamente.
 Retorne SOMENTE um objeto JSON válido com estas chaves:
 enunciado (string), alternativas (array de 4 strings), gabarito (A|B|C|D),
 explicacao (string curta), dificuldade (Fácil|Média|Difícil), habilidade_bncc (string),
@@ -10893,7 +10893,7 @@ def ia_analisar_resultados(prova_id):
             "regra_discursiva_sem_nota":"correta=100%, parcial=50%, incorreta/em branco=0%"
         }
         instrucoes="""
-Você é a ARK IA, analista pedagógica da plataforma ARK EDUS.
+Você é a ARK IA, analista pedagógica da plataforma Plataforma Educacional.
 Produza uma análise pedagógica DETALHADA, útil para professor, coordenação e planejamento de recomposição.
 Analise SOMENTE os dados agregados fornecidos. Não invente alunos, causas, conteúdos, habilidades ou evidências ausentes.
 Não trate ausência de nota como ausência de aprendizagem quando houver classificação de questão discursiva.
@@ -10999,7 +10999,7 @@ def _questoes_de_imagem_com_ia(caminho_imagem, extensao, defaults):
     imagem_b64 = base64.b64encode(dados).decode("ascii")
 
     instrucao = f"""
-Você está importando uma questão escolar a partir de uma FOTO ou PRINT de livro para a plataforma ARK EDUS.
+Você está importando uma questão escolar a partir de uma FOTO ou PRINT de livro para a plataforma Plataforma Educacional.
 Leia apenas o conteúdo visível. Retorne SOMENTE JSON válido.
 
 Regras:
@@ -12315,7 +12315,7 @@ def visualizar_prova(prova_id):
             "id": prova["escola_id"],
             "nome": (
                 prova["nome_instituicao"]
-                or "ARK EDUS"
+                or "Plataforma Educacional"
             ),
             "cidade": (
                 prova["cidade"]
@@ -12699,7 +12699,7 @@ def cartao_resposta(prova_id):
         alunos = cursor.fetchall()
 
         instituicao = {
-            "nome": prova["nome_instituicao"] or "ARK EDUS",
+            "nome": prova["nome_instituicao"] or "Plataforma Educacional",
             "cidade": prova["cidade"] or "",
             "estado": prova["estado"] or "",
             "logo": prova["logo"],
@@ -18995,7 +18995,7 @@ def recuperar_senha():
         ))
 
         mensagem = Message(
-            subject="Código de recuperação de senha | ARK EDUS",
+            subject="Código de recuperação de senha | Plataforma Educacional",
             recipients=[usuario["email"]],
             sender=app.config.get("MAIL_DEFAULT_SENDER")
         )
@@ -19574,7 +19574,7 @@ def garantir_schema_persistente_critico():
         """)
         preparar_schema_curriculo(cursor)
         banco.commit()
-        print("[ARK EDUS] Schema persistente crítico verificado sem apagar dados.")
+        print("[Plataforma Educacional] Schema persistente crítico verificado sem apagar dados.")
     finally:
         banco.close()
 
@@ -22362,7 +22362,7 @@ def _sincronizar_acertos_objetivos_com_gabarito_atual(cursor, prova_id):
     """Repara resultados JÁ GRAVADOS sem exigir nova importação.
 
     Recalcula as respostas objetivas já existentes usando o questao_id e o
-    gabarito atual cadastrado na questão. Na ARK EDUS os modelos alteram apenas
+    gabarito atual cadastrado na questão. Na Plataforma Educacional os modelos alteram apenas
     a ordem das questões, não a letra das alternativas. QR e histórico ficam
     somente como fallback para registros legados sem gabarito atual.
     """
@@ -22570,7 +22570,7 @@ def _recalcular_notas_aplicacoes_por_peso(
 
 
 # =========================================================
-# MÓDULO DE APLICAÇÕES DE AVALIAÇÕES — ARK EDUS
+# MÓDULO DE APLICAÇÕES DE AVALIAÇÕES — Plataforma Educacional
 # =========================================================
 
 def _garantir_tabelas_aplicacoes():
@@ -24840,7 +24840,7 @@ def importar_cartoes_aplicacao(aplicacao_id):
                 # mesma página seja decodificada mais de uma vez, isso permite
                 # recuperar com segurança páginas cujo QR ficou borrado no scan.
                 # Quando o PDF inteiro mantém exatamente a ordem alfabética dos
-                # cartões gerados pela própria ARK EDUS, os QRs que foram lidos
+                # cartões gerados pela própria Plataforma Educacional, os QRs que foram lidos
                 # servem como prova dessa ordem e as poucas páginas sem QR podem
                 # ser associadas ao aluno correto sem serem descartadas.
                 if len(paginas) > 1 and all(n is not None for _, n in paginas):
@@ -26986,7 +26986,7 @@ def aceite_legal():
         ])
         banco.commit(); banco.close()
         registrar_auditoria("ACEITE_LEGAL", recurso="documentos_legais", detalhes={"termos":TERMOS_VERSAO,"privacidade":PRIVACIDADE_VERSAO})
-        flash("Documentos aceitos. Bem-vindo à ARK EDUS!", "success")
+        flash("Documentos aceitos. Bem-vindo à Plataforma Educacional!", "success")
         return redirect(url_for("index"))
     return render_template("lgpd/aceite.html", termos_versao=TERMOS_VERSAO, privacidade_versao=PRIVACIDADE_VERSAO, canal_privacidade=CANAL_PRIVACIDADE)
 

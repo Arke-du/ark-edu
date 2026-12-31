@@ -428,7 +428,7 @@ def importar(path, limpar=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Importa planilhas da BNCC para o banco SQLite da ARK EDUS."
+        description="Importa planilhas da BNCC para o banco SQLite da Plataforma Educacional."
     )
     parser.add_argument("arquivo", help="Caminho do arquivo .xlsx, .xlsm ou .csv.")
     parser.add_argument(

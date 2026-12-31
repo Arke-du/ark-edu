@@ -1,4 +1,4 @@
-# ArkEdus V32 — Progressão resumida e ano letivo vigente do estudante
+# Plataforma Educacional V32 — Progressão resumida e ano letivo vigente do estudante
 
 ## Alterações
 

@@ -1,5 +1,5 @@
-/* ArkEdus PWA: sem cache de páginas privadas, APIs, PDFs ou arquivos enviados. */
-const CACHE_NAME = 'arkedus-pwa-estatico-v1';
+/* Plataforma Educacional PWA: sem cache de páginas privadas, APIs, PDFs ou arquivos enviados. */
+const CACHE_NAME = 'arkedus-pwa-estatico-v2';
 const CACHE_PREFIX = 'arkedus-pwa-estatico-';
 const STATIC_ASSETS = [
   '/offline',

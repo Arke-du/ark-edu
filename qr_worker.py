@@ -112,7 +112,7 @@ def decode(path):
     h, w = img.shape[:2]
 
     # 1) Tentativa rápida no recorte EXATO onde o QR é impresso nos cartões
-    # ARK EDUS. Nos PDFs de scanner, um crop muito amplo fazia o OpenCV gastar
+    # Plataforma Educacional. Nos PDFs de scanner, um crop muito amplo fazia o OpenCV gastar
     # vários segundos e, em algumas páginas, nem decodificar um QR perfeitamente
     # legível. O recorte justo + ampliação resolve isso em centésimos de segundo.
     recortes_rapidos = [

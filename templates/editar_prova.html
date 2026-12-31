@@ -1,12 +1,12 @@
 {% extends "layout/base.html" %}
 
-{% block titulo %}Editar avaliação | ARK EDUS{% endblock %}
+{% block titulo %}Editar avaliação | Plataforma Educacional{% endblock %}
 
 {% block estilos %}
 <style>
     .editar-prova-pagina {
         --ark-azul: #123b82;
-        --ark-azul-claro: #2563eb;
+        --ark-azul-claro: #246b96;
         --ark-borda: #dbe4f0;
         --ark-texto: #0f172a;
         --ark-suave: #64748b;
@@ -147,7 +147,7 @@
     .editar-prova-switch input { position:absolute; opacity:0; pointer-events:none; }
     .editar-prova-switch span { position:absolute; inset:0; border-radius:999px; background:#cbd5e1; cursor:pointer; transition:.2s; }
     .editar-prova-switch span::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(15,23,42,.2); transition:.2s; }
-    .editar-prova-switch input:checked + span { background:#2563eb; }
+    .editar-prova-switch input:checked + span { background:#246b96; }
     .editar-prova-switch input:checked + span::after { transform:translateX(20px); }
     .editar-prova-media-campo { display:none; margin-top:13px; }
     .editar-prova-media-campo.ativo { display:grid; }
@@ -160,7 +160,7 @@
         border: 1px solid #bfdbfe;
         border-radius: 12px;
         background: #eff6ff;
-        color: #1e3a8a;
+        color: #10284b;
     }
 
     .editar-prova-svg {

@@ -1,4 +1,4 @@
-# ArkEdus V6 — Carga horária e vínculo de turmas por componente
+# Plataforma Educacional V6 — Carga horária e vínculo de turmas por componente
 
 ## Novidades
 
@@ -12,7 +12,7 @@
 ## Instalação
 
 1. Faça backup do banco de dados SQLite e dos arquivos do projeto.
-2. Na raiz do repositório da ArkEdus, copie os arquivos do pacote `ArkEdus_V6_Carga_Horaria_Turmas_Atualizacao.zip`, respeitando as pastas. Ou aplique `APLICAR_ATUALIZACAO_V6.patch` com `git apply --check` e depois `git apply`.
+2. Na raiz do repositório da Plataforma Educacional, copie os arquivos do pacote `ArkEdus_V6_Carga_Horaria_Turmas_Atualizacao.zip`, respeitando as pastas. Ou aplique `APLICAR_ATUALIZACAO_V6.patch` com `git apply --check` e depois `git apply`.
 3. Revise o `git diff` antes de enviar.
 4. Execute `git add . && git commit -m "Adiciona carga horária e turmas nos componentes" && git push origin main`.
 5. Aguarde o deploy no Render; abra a edição de uma instituição de **teste** para conferir os dados e a migração.

@@ -1,4 +1,4 @@
-# ArkEdus V31 — Ajustes do portal e histórico de estudantes
+# Plataforma Educacional V31 — Ajustes do portal e histórico de estudantes
 
 ## Melhorias
 - Reorganizado o cabeçalho do portal: nome da área, seletor do ano letivo e identificação do aluno em colunas independentes; responsividade revisada.

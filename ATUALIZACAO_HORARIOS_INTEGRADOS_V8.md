@@ -1,6 +1,6 @@
-# ArkEdus V8 — Instituições + Turnos + Planejador de Horários
+# Plataforma Educacional V8 — Instituições + Turnos + Planejador de Horários
 
-Base: ArkEdus V7 (Matriz Curricular em Lote). Esta atualização é incremental e **não altera os dados existentes** ao aplicar os arquivos.
+Base: Plataforma Educacional V7 (Matriz Curricular em Lote). Esta atualização é incremental e **não altera os dados existentes** ao aplicar os arquivos.
 
 ## Novidades
 

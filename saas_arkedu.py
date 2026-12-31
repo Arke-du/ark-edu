@@ -1,4 +1,4 @@
-"""Módulo SaaS da ARK EDUS.
+"""Módulo SaaS da Plataforma Educacional.
 
 Adiciona cadastro de professor autônomo, planos, assinaturas e limites sem
 alterar o fluxo das instituições já existentes.
@@ -297,7 +297,7 @@ def _asaas_criar_assinatura(assinatura_id, customer_id, metodo, vencimento):
     return _asaas_request('POST', '/subscriptions', json_data={
         'customer': customer_id, 'billingType': billing, 'value': 39.90,
         'nextDueDate': vencimento, 'cycle': 'MONTHLY',
-        'description': 'ARK EDUS - Plano Professor',
+        'description': 'Plataforma Educacional - Plano Professor',
         'externalReference': f'arkedu-assinatura-{assinatura_id}',
     })
 
@@ -325,13 +325,13 @@ def _asaas_localizar_assinatura_pix(assinatura_id, customer_id):
 
 
 def _asaas_criar_checkout_cartao(assinatura_id, customer_id, vencimento, callback_urls):
-    """Checkout hospedado: PAN, CVV e validade nunca chegam à ARK EDUS."""
+    """Checkout hospedado: PAN, CVV e validade nunca chegam à Plataforma Educacional."""
     data = _asaas_request('POST', '/checkouts', json_data={
         'billingTypes': ['CREDIT_CARD'], 'chargeTypes': ['RECURRENT'],
         'customer': customer_id, 'minutesToExpire': 60,
         'externalReference': f'arkedu-assinatura-{assinatura_id}',
         'callback': callback_urls,
-        'items': [{'name': 'ARK EDUS - Plano Professor',
+        'items': [{'name': 'Plataforma Educacional - Plano Professor',
                    'description': 'Assinatura mensal', 'quantity': 1, 'value': 39.90}],
         'subscription': {'cycle': 'MONTHLY', 'nextDueDate': (
             (datetime.now(timezone.utc) + timedelta(minutes=30)).strftime('%Y-%m-%d %H:%M:%S')

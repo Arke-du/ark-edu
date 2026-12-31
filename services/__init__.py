@@ -1,1 +1,1 @@
-# Serviços de negócio da ARK EDUS.
+# Serviços de negócio da Plataforma Educacional.

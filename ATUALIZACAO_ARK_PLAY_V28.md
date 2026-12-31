@@ -1,4 +1,4 @@
-# ARK EDUS V28 — ARK PLAY: filtros, imagens e usabilidade
+# Plataforma Educacional V28 — ARK PLAY: filtros, imagens e usabilidade
 
 ## Alterações
 
