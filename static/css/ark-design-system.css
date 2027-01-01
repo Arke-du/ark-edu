@@ -4,15 +4,15 @@
    ========================================================================== */
 
 :root {
-    --ark-primary: #123b82;
-    --ark-primary-strong: #10284b;
-    --ark-accent: #10b7c7;
-    --ark-accent-strong: #0891b2;
-    --ark-text: #0f172a;
+    --ark-primary: #012456;
+    --ark-primary-strong: #012456;
+    --ark-accent: #1bcb32;
+    --ark-accent-strong: #159d42;
+    --ark-text: #122640;
     --ark-text-muted: #64748b;
     --ark-surface: #ffffff;
-    --ark-surface-soft: #f8fafc;
-    --ark-border: #e2e8f0;
+    --ark-surface-soft: #eef5fa;
+    --ark-border: #eef5fa;
     --ark-border-strong: #cbd5e1;
     --ark-danger: #dc2626;
     --ark-success: #15803d;
@@ -20,7 +20,7 @@
     --ark-radius-sm: 10px;
     --ark-radius-md: 14px;
     --ark-radius-lg: 20px;
-    --ark-shadow: 0 12px 32px rgba(15, 23, 42, .06);
+    --ark-shadow: 0 12px 32px rgba(1, 36, 86, .06);
     --ark-font: "Segoe UI", Inter, Arial, sans-serif;
 }
 
@@ -84,8 +84,8 @@ body {
     padding: 5px 10px !important;
     border: 0 !important;
     border-radius: 999px !important;
-    background: #eff6ff !important;
-    color: #1d4ed8 !important;
+    background: #eef4fa !important;
+    color: #012456 !important;
     font-size: 12px !important;
     font-weight: 800 !important;
     letter-spacing: .05em !important;
@@ -158,7 +158,7 @@ a[class*="botao"] {
     border-color: var(--ark-primary) !important;
     background: var(--ark-primary) !important;
     color: #fff !important;
-    box-shadow: 0 8px 20px rgba(18, 59, 130, .16) !important;
+    box-shadow: 0 8px 20px rgba(1, 36, 86, .16) !important;
 }
 
 .btn-primario:hover,
@@ -194,7 +194,7 @@ a[class*="botao"] {
     border-color: var(--ark-primary) !important;
     background: var(--ark-primary) !important;
     color: #fff !important;
-    box-shadow: 0 8px 20px rgba(18, 59, 130, .16) !important;
+    box-shadow: 0 8px 20px rgba(1, 36, 86, .16) !important;
     transform: none !important;
     filter: none !important;
 }
@@ -316,8 +316,8 @@ a[class*="botao"] {
 .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .content select:focus,
 .content textarea:focus {
-    border-color: #246b96 !important;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, .10) !important;
+    border-color: #125079 !important;
+    box-shadow: 0 0 0 4px rgba(18, 80, 121, .10) !important;
     outline: none !important;
 }
 
@@ -336,7 +336,7 @@ a[class*="botao"] {
     color: #334155;
 }
 .content table tbody tr:hover td {
-    background: #f8fbff !important;
+    background: #f7fafc !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -347,7 +347,7 @@ a[class*="botao"] {
 .content input:focus-visible,
 .content select:focus-visible,
 .content textarea:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, .22) !important;
+    outline: 3px solid rgba(18, 80, 121, .22) !important;
     outline-offset: 2px !important;
 }
 
@@ -376,7 +376,7 @@ body.ark-legacy-page {
     margin: 0 !important;
     min-height: 100vh;
     padding: 36px !important;
-    background: #f6f8fc !important;
+    background: #eef5fa !important;
     color: var(--ark-text) !important;
     font-family: var(--ark-font) !important;
 }
@@ -446,17 +446,17 @@ body.ark-legacy-page .voltar {
    Plataforma Educacional — REFINAMENTO VISUAL INSTITUCIONAL
    ========================================================================== */
 :root {
-    --ark-primary: #0a2b52;
-    --ark-primary-strong: #071f3d;
-    --ark-accent: #11a8b8;
-    --ark-text: #152238;
+    --ark-primary: #012456;
+    --ark-primary-strong: #012456;
+    --ark-accent: #1bcb32;
+    --ark-text: #012456;
     --ark-text-muted: #64748b;
-    --ark-border: #dfe7f0;
-    --ark-border-strong: #c9d5e3;
+    --ark-border: #eef5fa;
+    --ark-border-strong: #cedfec;
     --ark-radius-sm: 8px;
     --ark-radius-md: 12px;
     --ark-radius-lg: 16px;
-    --ark-shadow: 0 10px 28px rgba(7,31,61,.07);
+    --ark-shadow: 0 10px 28px rgba(1, 36, 86,.07);
     --ark-font: "Segoe UI Variable", "Aptos", "Segoe UI", Inter, Arial, sans-serif;
 }
 
@@ -467,7 +467,7 @@ html {
 }
 
 body {
-    background: #f5f7fb;
+    background: #eef5fa;
     color: var(--ark-text);
 }
 
@@ -480,7 +480,7 @@ body {
 body.ark-legacy-page > header h1,
 body.ark-legacy-page .container h1,
 body.ark-legacy-page main h1 {
-    color: #0a2b52 !important;
+    color: #012456 !important;
     font-size: clamp(30px, 3vw, 38px) !important;
     font-weight: 750 !important;
     line-height: 1.12 !important;
@@ -488,14 +488,14 @@ body.ark-legacy-page main h1 {
 }
 
 .content h2 {
-    color: #0a2b52 !important;
+    color: #012456 !important;
     font-weight: 720 !important;
     letter-spacing: -.025em !important;
 }
 
 .content h3,
 .content h4 {
-    color: #152238 !important;
+    color: #012456 !important;
     font-weight: 700 !important;
     letter-spacing: -.015em !important;
 }
@@ -514,9 +514,9 @@ body.ark-legacy-page main h1 {
 .ark-page-eyebrow,
 [class$="-etiqueta"],
 [class*="-etiqueta "] {
-    border: 1px solid #d9e6f4 !important;
-    background: #edf4fb !important;
-    color: #103d70 !important;
+    border: 1px solid #eef5fa !important;
+    background: #eef5fa !important;
+    color: #012456 !important;
     font-size: 11px !important;
     font-weight: 750 !important;
     letter-spacing: .075em !important;
@@ -530,7 +530,7 @@ a[class*="voltar"]:hover,
 button[class*="voltar"]:hover,
 .ark-back-link:hover,
 .voltar:hover {
-    color: #103d70 !important;
+    color: #012456 !important;
     font-weight: 650 !important;
 }
 
@@ -555,10 +555,10 @@ a[class*="botao"] {
 [class*="btn-criar"],
 [class*="btn-editar"],
 [class*="botao-principal"] {
-    border-color: #0a2b52 !important;
-    background: #0a2b52 !important;
+    border-color: #012456 !important;
+    background: #012456 !important;
     color: #fff !important;
-    box-shadow: 0 7px 16px rgba(10,43,82,.16) !important;
+    box-shadow: 0 7px 16px rgba(1, 36, 86,.16) !important;
 }
 
 .btn-primario:hover,
@@ -571,10 +571,10 @@ a[class*="botao"] {
 [class*="btn-criar"]:hover,
 [class*="btn-editar"]:hover,
 [class*="botao-principal"]:hover {
-    border-color: #0a2b52 !important;
-    background: #0a2b52 !important;
+    border-color: #012456 !important;
+    background: #012456 !important;
     color: #fff !important;
-    box-shadow: 0 9px 20px rgba(10,43,82,.20) !important;
+    box-shadow: 0 9px 20px rgba(1, 36, 86,.20) !important;
     transform: translateY(-1px) !important;
     filter: none !important;
 }
@@ -592,17 +592,17 @@ a[class*="botao"] {
 [class*="btn-cancelar"]:hover,
 [class*="btn-limpar"]:hover {
     background: #fff !important;
-    color: #103d70 !important;
-    border-color: #c9d5e3 !important;
+    color: #012456 !important;
+    border-color: #cedfec !important;
 }
 
 .ark-card,
 .card,
 [class$="-card"],
 [class*="-card "] {
-    border-color: #dfe7f0 !important;
+    border-color: #eef5fa !important;
     border-radius: 16px !important;
-    box-shadow: 0 10px 28px rgba(7,31,61,.07) !important;
+    box-shadow: 0 10px 28px rgba(1, 36, 86,.07) !important;
 }
 
 .content label {
@@ -613,7 +613,7 @@ a[class*="botao"] {
 .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .content select,
 .content textarea {
-    border-color: #c9d5e3 !important;
+    border-color: #cedfec !important;
     border-radius: 10px !important;
     font-size: 14px !important;
 }
@@ -621,13 +621,13 @@ a[class*="botao"] {
 .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .content select:focus,
 .content textarea:focus {
-    border-color: #174f8f !important;
-    box-shadow: 0 0 0 4px rgba(23,79,143,.10) !important;
+    border-color: #174a78 !important;
+    box-shadow: 0 0 0 4px rgba(1, 36, 86,.10) !important;
 }
 
 .content table th,
 body.ark-legacy-page table th {
-    background: #0a2b52 !important;
+    background: #012456 !important;
     color: #fff !important;
     font-size: 12px !important;
     font-weight: 700 !important;
@@ -636,11 +636,11 @@ body.ark-legacy-page table th {
 
 .content table td {
     color: #334155;
-    border-color: #e8edf3 !important;
+    border-color: #eef5fa !important;
 }
 
 .content table tbody tr:hover td {
-    background: #f7faff !important;
+    background: #eef5fa !important;
 }
 
 @media (max-width: 700px) {
@@ -667,15 +667,15 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
     background-position: right 12px center;
     background-size: 16px;
     padding-right: 38px !important;
-    border: 1px solid #d3e2e9;
+    border: 1px solid #cedfec;
     border-radius: 11px;
     min-height: 42px;
-    color: #183a56;
+    color: #012456;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
 .content select:not([multiple]):not([size]):not(.select2-hidden-accessible):focus-visible {
     outline: none;
-    border-color: #0895a7;
-    box-shadow: 0 0 0 3px rgba(11,154,168,.16);
+    border-color: #0f8d49;
+    box-shadow: 0 0 0 3px rgba(27, 203, 50,.16);
 }
-.content select:not([multiple]):not([size]):disabled {background-color:#f4f7f9;color:#81939e;cursor:not-allowed}
+.content select:not([multiple]):not([size]):disabled {background-color:#eef5fa;color:#81939e;cursor:not-allowed}

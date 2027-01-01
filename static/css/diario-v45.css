@@ -1,33 +1,33 @@
 /* Plataforma Educacional V45 — padronização visual, formulário de regras e frequência em etapas */
 @import url('diario-v44.css');
 .dc-root .dc-btn,.dc-root button.dc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border-radius:10px;font-weight:780;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
-.dc-root .dc-btn:focus-visible,.dc-root button:focus-visible,.dc-root select:focus-visible,.dc-root input:focus-visible{outline:2px solid #078a98;outline-offset:2px}
+.dc-root .dc-btn:focus-visible,.dc-root button:focus-visible,.dc-root select:focus-visible,.dc-root input:focus-visible{outline:2px solid #0f8d49;outline-offset:2px}
 .dc-root .dc-btn:disabled{opacity:.48;cursor:not-allowed;box-shadow:none!important}
 .dc-root .dc-btn-danger{background:#fff;border:1px solid #f0cacd;color:#a73444}
 .dc-root .dc-btn-danger:hover{background:#fff3f4}
 .dc-root .dc-btn-sm{min-height:31px!important;padding:5px 10px!important;font-size:11px!important}
 /* Escolha explícita do alvo da recuperação, com autosave. */
-.dc-root .dc-grades-table .dc-recovery-target{min-width:95px;max-width:115px;min-height:41px;padding:8px;border:1px solid #d2e2e7;border-radius:10px;background:#fff;color:#1c4963;font-weight:700;font-size:12px}
+.dc-root .dc-grades-table .dc-recovery-target{min-width:95px;max-width:115px;min-height:41px;padding:8px;border:1px solid #d1f5d5;border-radius:10px;background:#fff;color:#012456;font-weight:700;font-size:12px}
 .dc-root .dc-grades-table .dc-recovery-target.dc-save-error{border-color:#d33c4a;box-shadow:0 0 0 2px #fae4e6}
 .dc-root .dc-grades-table th{white-space:nowrap}
 /* Regras: elimina o fluxo vertical de checkboxes exibido no navegador anterior. */
 .dc-root .dc-rule-creator{padding:16px 20px!important}
 .dc-root .dc-rule-creator>summary{display:inline-flex;align-items:center;gap:7px;list-style:none}
 .dc-root .dc-rule-creator>summary::-webkit-details-marker{display:none}
-.dc-root .dc-rule-creator>form{border-top:1px solid #e1eaf0;margin:18px -20px 0;padding:4px 20px 18px}
+.dc-root .dc-rule-creator>form{border-top:1px solid #eef5fa;margin:18px -20px 0;padding:4px 20px 18px}
 .dc-root .dc-rule-creator .dc-eval-fields{display:grid!important;grid-template-columns:minmax(230px,1.55fr) minmax(140px,.75fr) minmax(250px,1.5fr)!important;align-items:end;gap:17px!important;padding:16px 0 0!important}
 .dc-root .dc-rule-creator .dc-eval-fields>*{min-width:0;width:100%;margin:0}
-.dc-root .dc-rule-creator .dc-eval-fields input:not([type=checkbox]),.dc-root .dc-rule-creator .dc-eval-fields select{width:100%;max-width:100%;min-height:46px;border:1px solid #d4e2e7;border-radius:10px;padding:10px 12px;background:#fff;color:#1e435b;font-size:13px}
+.dc-root .dc-rule-creator .dc-eval-fields input:not([type=checkbox]),.dc-root .dc-rule-creator .dc-eval-fields select{width:100%;max-width:100%;min-height:46px;border:1px solid #d1f5d5;border-radius:10px;padding:10px 12px;background:#fff;color:#012456;font-size:13px}
 .dc-root .dc-rule-creator .dc-eval-fields .dc-bimester-fieldset{display:block!important;border:0!important;padding:0!important;min-height:0}
-.dc-root .dc-rule-creator .dc-bimester-fieldset legend{display:block;width:100%;margin-bottom:10px;padding:0;font-weight:800;font-size:12px;color:#24475e}
+.dc-root .dc-rule-creator .dc-bimester-fieldset legend{display:block;width:100%;margin-bottom:10px;padding:0;font-weight:800;font-size:12px;color:#012456}
 .dc-root .dc-rule-creator .dc-bimester-pills{display:flex!important;flex-direction:row!important;align-items:stretch;gap:7px;flex-wrap:wrap}
 .dc-root .dc-rule-creator .dc-bimester-pills label.dc-bimester-option{display:inline-flex!important;position:relative!important;align-items:center!important;justify-content:center!important;gap:0!important;cursor:pointer;margin:0!important;padding:0!important;min-width:0}
 .dc-root .dc-rule-creator .dc-bimester-option input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important}
-.dc-root .dc-rule-creator .dc-bimester-option span{display:inline-flex;align-items:center;justify-content:center;padding:10px 11px;border-radius:10px;border:1px solid #d5e4e9;min-height:44px;background:#fff;color:#486578;font-size:11px;font-weight:800;white-space:nowrap}
-.dc-root .dc-rule-creator .dc-bimester-option input:checked+span{background:#e7f7f8;border-color:#0c8b9a;color:#066f7c;box-shadow:inset 0 0 0 1px #0c8b9a}
-.dc-root .dc-rule-creator .dc-bimester-option input:focus-visible+span{outline:2px solid #168d9c;outline-offset:2px}
+.dc-root .dc-rule-creator .dc-bimester-option span{display:inline-flex;align-items:center;justify-content:center;padding:10px 11px;border-radius:10px;border:1px solid #d1f5d5;min-height:44px;background:#fff;color:#486578;font-size:11px;font-weight:800;white-space:nowrap}
+.dc-root .dc-rule-creator .dc-bimester-option input:checked+span{background:#eefaf0;border-color:#0f8d49;color:#0f8d49;box-shadow:inset 0 0 0 1px #0f8d49}
+.dc-root .dc-rule-creator .dc-bimester-option input:focus-visible+span{outline:2px solid #0f8d49;outline-offset:2px}
 .dc-root .dc-rule-creator .dc-eval-choices{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px!important;padding:0!important}
-.dc-root .dc-rule-creator .dc-eval-choices fieldset{min-width:0!important;border:1px solid #dce8ed!important;border-radius:13px;padding:12px}
+.dc-root .dc-rule-creator .dc-eval-choices fieldset{min-width:0!important;border:1px solid #eef5fa!important;border-radius:13px;padding:12px}
 .dc-root .dc-rule-creator .dc-option-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dc-root .dc-rule-creator .dc-option-list label{min-height:34px;margin:0!important}
 .dc-root .dc-rule-creator .dc-eval-head{padding:12px 0!important}
@@ -36,11 +36,11 @@
 .dc-root .dc-rule-group-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px}
 .dc-root .dc-rule-edit-box>summary{list-style:none;cursor:pointer}
 .dc-root .dc-rule-edit-box>summary::-webkit-details-marker{display:none}
-.dc-root .dc-rule-edit-box[open]{flex-basis:100%;border:1px solid #dce6ec;border-radius:12px;background:#fff;padding:12px}
+.dc-root .dc-rule-edit-box[open]{flex-basis:100%;border:1px solid #eef5fa;border-radius:12px;background:#fff;padding:12px}
 .dc-root .dc-rule-edit-box[open]>summary{margin-bottom:10px}
 .dc-root .dc-rule-inline-form{display:grid;grid-template-columns:minmax(140px,.6fr) minmax(240px,1.6fr) auto;align-items:end;gap:11px}
-.dc-root .dc-rule-inline-form label,.dc-root .dc-rule-row-editor label{display:grid;gap:6px;font-size:11px;font-weight:750;color:#28536a;min-width:0}
-.dc-root .dc-rule-inline-form input:not([type=checkbox]),.dc-root .dc-rule-inline-form select,.dc-root .dc-rule-row-editor input:not([type=checkbox]),.dc-root .dc-rule-row-editor select{width:100%;height:40px;border:1px solid #d4e2e7;border-radius:9px;padding:8px;color:#1a4059;background:#fff}
+.dc-root .dc-rule-inline-form label,.dc-root .dc-rule-row-editor label{display:grid;gap:6px;font-size:11px;font-weight:750;color:#012456;min-width:0}
+.dc-root .dc-rule-inline-form input:not([type=checkbox]),.dc-root .dc-rule-inline-form select,.dc-root .dc-rule-row-editor input:not([type=checkbox]),.dc-root .dc-rule-row-editor select{width:100%;height:40px;border:1px solid #d1f5d5;border-radius:9px;padding:8px;color:#012456;background:#fff}
 .dc-root .dc-rule-inline-form .dc-confirm{grid-column:1/-1;display:flex!important;flex-direction:row;align-items:center;gap:7px}
 .dc-root .dc-rule-row-actions{display:flex;align-items:center;justify-content:flex-start;gap:7px}
 .dc-root .dc-rule-row-editor{display:grid;grid-template-columns:85px minmax(150px,1fr) auto;align-items:end;gap:8px;padding:12px 0 4px}
@@ -55,37 +55,37 @@
 .dc-root .dc-frequency-tabs .dc-frequency-switch small{font-size:10px;font-weight:500;line-height:1.3;opacity:.85}
 .dc-root .dc-consolidated-panel>.dc-panel-heading{padding:23px 24px 18px}
 .dc-root .dc-consolidated-panel form{padding:0 24px 24px}
-.dc-consolidated-step{border-bottom:1px solid #e4edf1;padding:19px 0}
+.dc-consolidated-step{border-bottom:1px solid #eef5fa;padding:19px 0}
 .dc-consolidated-step:last-of-type{border-bottom:0}
-.dc-consolidated-step-title{display:flex;align-items:center;gap:12px;margin-bottom:13px;color:#164260}
-.dc-consolidated-step-title>b{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#e1f4f5;color:#087b8d;font-size:13px}
+.dc-consolidated-step-title{display:flex;align-items:center;gap:12px;margin-bottom:13px;color:#012456}
+.dc-consolidated-step-title>b{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#eefaf0;color:#0f8d49;font-size:13px}
 .dc-consolidated-step-title>div{display:grid;gap:3px}
 .dc-consolidated-step-title strong{font-size:14px}
 .dc-consolidated-step-title small{font-size:11px;color:#637f90}
 .dc-root .dc-consolidated-options{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;padding:0}
 .dc-root .dc-consolidated-options label{max-width:none;min-width:0}
-.dc-consolidated-targets{border:1px dashed #c9dfe7;background:#f8fbfc;color:#4f6e81;border-radius:12px;padding:14px 17px;font-size:12px;line-height:1.6}
-.dc-consolidated-targets.is-valid{border-style:solid;background:#eef9f7;border-color:#b8ddd7;color:#1c5863}
+.dc-consolidated-targets{border:1px dashed #d1f5d5;background:#eefaf0;color:#4f6e81;border-radius:12px;padding:14px 17px;font-size:12px;line-height:1.6}
+.dc-consolidated-targets.is-valid{border-style:solid;background:#eefaf0;border-color:#d1f5d5;color:#0f8d49}
 .dc-consolidated-targets ul{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:8px 0 0;padding:0}
-.dc-consolidated-targets li{background:#fff;border:1px solid #d8e9ea;border-radius:8px;padding:6px 10px;font-weight:650}
+.dc-consolidated-targets li{background:#fff;border:1px solid #eefaf0;border-radius:8px;padding:6px 10px;font-weight:650}
 .dc-consolidated-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:8px 0 13px}
-.dc-consolidated-actions #dc-consolidated-progress{margin-left:auto;color:#4d7489;font-size:12px;font-weight:700}
-.dc-consolidated-table-wrap{border:1px solid #dce7ed;border-radius:12px;overflow:auto;max-height:600px}
+.dc-consolidated-actions #dc-consolidated-progress{margin-left:auto;color:#125079;font-size:12px;font-weight:700}
+.dc-consolidated-table-wrap{border:1px solid #eef5fa;border-radius:12px;overflow:auto;max-height:600px}
 .dc-consolidated-table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;font-size:12px}
 .dc-consolidated-table th,.dc-consolidated-table td{border-bottom:1px solid #e4ebef;padding:9px 12px}
-.dc-consolidated-table thead th{position:sticky;top:0;z-index:2;background:#153a5c;color:#fff;font-weight:800;text-align:center}
+.dc-consolidated-table thead th{position:sticky;top:0;z-index:2;background:#012456;color:#fff;font-weight:800;text-align:center}
 .dc-consolidated-table thead th:first-child{text-align:left;width:54%}
-.dc-consolidated-table tbody th{text-align:left;font-size:12px;color:#23445a;font-weight:680}
+.dc-consolidated-table tbody th{text-align:left;font-size:12px;color:#012456;font-weight:680}
 .dc-consolidated-table tbody td{text-align:center}
-.dc-consolidated-table tr:nth-child(even){background:#f7fafb}
+.dc-consolidated-table tr:nth-child(even){background:#eefaf0}
 .dc-root .dc-state-choice{width:38px;height:36px;border:1px solid #d9e5e9;border-radius:9px;background:#fff;color:#4d6c7a;font-weight:800;cursor:pointer}
 .dc-root .dc-state-choice[data-state-choice="P"].is-selected{background:#dff4ec;border-color:#7cc4a9;color:#087952}
 .dc-root .dc-state-choice[data-state-choice="F"].is-selected{background:#feebee;border-color:#eeb7c1;color:#bc3045}
-.dc-root .dc-state-choice[data-state-choice="J"].is-selected{background:#efeafd;border-color:#cabef0;color:#7653b3}
+.dc-root .dc-state-choice[data-state-choice="J"].is-selected{background:#eef5fa;border-color:#cedfec;color:#146b98}
 .dc-root .dc-consolidated-footer{padding:18px 0 2px}
 @media(max-width:950px){.dc-root .dc-rule-creator .dc-eval-fields{grid-template-columns:1fr 1fr!important}.dc-root .dc-rule-creator .dc-formula-field{grid-column:1/-1}.dc-root .dc-consolidated-options{grid-template-columns:1fr 1fr}.dc-root .dc-consolidated-options button{grid-column:1/-1}}
 @media(max-width:660px){.dc-root .dc-rule-creator .dc-eval-fields,.dc-root .dc-rule-creator .dc-eval-choices{grid-template-columns:1fr!important}.dc-root .dc-rule-creator .dc-option-list{grid-template-columns:1fr}.dc-root .dc-frequency-tabs{gap:4px}.dc-root .dc-frequency-tabs .dc-frequency-switch{padding:9px}.dc-root .dc-frequency-tabs .dc-frequency-switch small{font-size:9px}.dc-root .dc-consolidated-panel form{padding:0 12px 18px}.dc-root .dc-consolidated-options{grid-template-columns:1fr}.dc-consolidated-table thead th:first-child{width:47%}.dc-consolidated-table th,.dc-consolidated-table td{padding:7px 5px}.dc-root .dc-rule-inline-form,.dc-root .dc-rule-row-editor{grid-template-columns:1fr}.dc-consolidated-table tbody th{font-size:10px}}
 /* A linha anterior da V44 era flex; no novo quadro deve manter a semântica de tabela. */
 .dc-root .dc-consolidated-table tr.dc-consolidated-student{display:table-row!important;min-height:0!important;padding:0!important;gap:0!important;border:0!important}
-.dc-root .dc-consolidated-table tr.dc-consolidated-student:nth-child(even){background:#f7fafb!important}
+.dc-root .dc-consolidated-table tr.dc-consolidated-student:nth-child(even){background:#eefaf0!important}
 .dc-root .dc-consolidated-table tr.dc-consolidated-student:nth-child(odd){background:#fff!important}

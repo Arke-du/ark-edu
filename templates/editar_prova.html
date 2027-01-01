@@ -5,10 +5,10 @@
 {% block estilos %}
 <style>
     .editar-prova-pagina {
-        --ark-azul: #123b82;
-        --ark-azul-claro: #246b96;
-        --ark-borda: #dbe4f0;
-        --ark-texto: #0f172a;
+        --ark-azul: #012456;
+        --ark-azul-claro: #125079;
+        --ark-borda: #eef5fa;
+        --ark-texto: #122640;
         --ark-suave: #64748b;
         display: grid;
         gap: 18px;
@@ -40,7 +40,7 @@
 
     .editar-prova-topo h1 {
         margin: 0;
-        color: #17468f;
+        color: #123b70;
         font-size: clamp(28px, 3vw, 36px);
         font-weight: 900;
         line-height: 1.12;
@@ -61,7 +61,7 @@
         border: 1px solid var(--ark-borda);
         border-radius: 18px;
         background: #ffffff;
-        box-shadow: 0 10px 30px rgba(15, 23, 42, .055);
+        box-shadow: 0 10px 30px rgba(1, 36, 86, .055);
         overflow: hidden;
     }
 
@@ -128,8 +128,8 @@
 
     .editar-prova-grupo input:focus,
     .editar-prova-grupo select:focus {
-        border-color: #60a5fa;
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, .1);
+        border-color: #7fb3ce;
+        box-shadow: 0 0 0 4px rgba(18, 80, 121, .1);
     }
 
     .editar-prova-media-card {
@@ -137,17 +137,17 @@
         padding: 15px;
         border: 1px solid var(--ark-borda);
         border-radius: 13px;
-        background: #f8fbff;
+        background: #f7fafc;
     }
 
     .editar-prova-media-linha { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-    .editar-prova-media-texto strong { display:block; color:#1e293b; font-size:12px; }
+    .editar-prova-media-texto strong { display:block; color:#012456; font-size:12px; }
     .editar-prova-media-texto span { display:block; margin-top:3px; color:#64748b; font-size:11px; }
     .editar-prova-switch { position:relative; width:46px; height:26px; flex:0 0 46px; }
     .editar-prova-switch input { position:absolute; opacity:0; pointer-events:none; }
     .editar-prova-switch span { position:absolute; inset:0; border-radius:999px; background:#cbd5e1; cursor:pointer; transition:.2s; }
-    .editar-prova-switch span::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(15,23,42,.2); transition:.2s; }
-    .editar-prova-switch input:checked + span { background:#246b96; }
+    .editar-prova-switch span::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(1, 36, 86,.2); transition:.2s; }
+    .editar-prova-switch input:checked + span { background:#125079; }
     .editar-prova-switch input:checked + span::after { transform:translateX(20px); }
     .editar-prova-media-campo { display:none; margin-top:13px; }
     .editar-prova-media-campo.ativo { display:grid; }
@@ -157,10 +157,10 @@
         align-items: flex-start;
         gap: 12px;
         padding: 14px 15px;
-        border: 1px solid #bfdbfe;
+        border: 1px solid #cbddea;
         border-radius: 12px;
-        background: #eff6ff;
-        color: #10284b;
+        background: #eef4fa;
+        color: #012456;
     }
 
     .editar-prova-svg {
@@ -229,20 +229,20 @@
     }
 
     .editar-prova-btn-secundario:hover {
-        border-color: #93c5fd;
-        background: #eff6ff;
+        border-color: #afd1e2;
+        background: #eef4fa;
     }
 
     .editar-prova-btn-principal {
         border: 1px solid var(--ark-azul);
         background: linear-gradient(135deg, var(--ark-azul), var(--ark-azul-claro));
         color: #ffffff;
-        box-shadow: 0 8px 20px rgba(37, 99, 235, .2);
+        box-shadow: 0 8px 20px rgba(18, 80, 121, .2);
     }
 
     .editar-prova-btn-principal:hover {
         transform: translateY(-1px);
-        box-shadow: 0 12px 25px rgba(37, 99, 235, .27);
+        box-shadow: 0 12px 25px rgba(18, 80, 121, .27);
     }
 
     @media (max-width: 720px) {

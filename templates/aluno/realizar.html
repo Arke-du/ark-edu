@@ -16,13 +16,13 @@
   </section>
  </div>
  <aside class="aluno-prova-coluna">
-  <div class="aluno-card"><h2 style="color:#123b82;font-size:18px;margin:0 0 16px">Mapa de questões</h2>
+  <div class="aluno-card"><h2 style="color:#012456;font-size:18px;margin:0 0 16px">Mapa de questões</h2>
   <div class="aluno-mapa" id="mapaQuestoes"></div>
   <div class="aluno-legenda"><span>Respondida</span><span>Pendente</span><span>Revisar</span></div>
   <form id="formFinalizar" action="{{ url_for('aluno_finalizar_prova',aplicacao_id=prova.id) }}" method="post"><input type="hidden" name="portal_csrf" value="{{ csrf }}"><button type="submit" class="aluno-btn aluno-btn-sec aluno-exam-fim">Finalizar avaliação</button></form></div>
-  <div class="aluno-card"><h2 style="font-size:17px;color:#123b82;margin:0 0 13px">Informações da avaliação</h2>
+  <div class="aluno-card"><h2 style="font-size:17px;color:#012456;margin:0 0 13px">Informações da avaliação</h2>
   <div class="aluno-lista-item"><strong>Quantidade de questões</strong><p>{{ questoes|length }}</p><strong>Tempo de realização</strong><p>{{ prova.duracao_minutos }} minutos</p><strong>Aplicação até</strong><p>{{ prova.fim_em|replace('T',' ') }}</p></div>
-  <p style="background:#eefafb;border-radius:10px;padding:12px;color:#087b99;font-size:12px;line-height:1.5;margin-bottom:0">✓ Suas respostas são gravadas automaticamente, enquanto houver conexão e tempo disponível.</p></div>
+  <p style="background:#eefaf0;border-radius:10px;padding:12px;color:#0f8d49;font-size:12px;line-height:1.5;margin-bottom:0">✓ Suas respostas são gravadas automaticamente, enquanto houver conexão e tempo disponível.</p></div>
  </aside>
 </div>
 {% endblock %}

@@ -1,11 +1,11 @@
 /* =====================================================
    Plataforma Educacional — VÍNCULOS DO PROFESSOR
    Paleta atualizada:
-   Azul-marinho: #10284b
-   Ciano: #10B7C7
-   Ciano escuro: #0891B2
-   Fundo: #F6F8FC
-   Texto: #1E293B
+   Azul-marinho: #012456
+   Ciano: #1bcb32
+   Ciano escuro: #159d42
+   Fundo: #eef5fa
+   Texto: #012456
 ===================================================== */
 
 /* =====================================================
@@ -40,7 +40,7 @@
 .vp-card-etiqueta {
     display: inline-block;
     margin-bottom: 7px;
-    color: #0891B2;
+    color: #159d42;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -49,7 +49,7 @@
 
 .vp-titulo {
     margin: 0 0 8px;
-    color: #10284b;
+    color: #012456;
     font-size: 30px;
     font-weight: 800;
     line-height: 1.15;
@@ -70,7 +70,7 @@
     gap: 8px;
     min-height: 42px;
     padding: 0 16px;
-    border: 1px solid #d9e2ef;
+    border: 1px solid #eef5fa;
     border-radius: 10px;
     background: #ffffff;
     color: #334155;
@@ -78,7 +78,7 @@
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 3px 10px rgba(1, 36, 86, 0.05);
     transition:
         background-color 0.2s ease,
         border-color 0.2s ease,
@@ -87,9 +87,9 @@
 }
 
 .vp-botao-voltar:hover {
-    border-color: #b7c7dc;
-    background: #f8fafc;
-    color: #10284b;
+    border-color: #cedfec;
+    background: #eef5fa;
+    color: #012456;
     transform: translateY(-1px);
 }
 
@@ -147,9 +147,9 @@
 }
 
 .vp-alerta-info {
-    border-color: #B9EBF0;
-    background: #EAF8FA;
-    color: #0891B2;
+    border-color: #d1f5d5;
+    background: #eefaf0;
+    color: #159d42;
 }
 
 .vp-alerta-texto {
@@ -172,7 +172,7 @@
 }
 
 .vp-alerta-fechar:hover {
-    background: rgba(15, 23, 42, 0.06);
+    background: rgba(1, 36, 86, 0.06);
     opacity: 1;
 }
 
@@ -183,10 +183,10 @@
 .vp-card {
     margin-bottom: 20px;
     padding: 24px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #eef5fa;
     border-radius: 16px;
     background: #ffffff;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 8px 24px rgba(1, 36, 86, 0.05);
 }
 
 .vp-card-cabecalho {
@@ -198,7 +198,7 @@
 
 .vp-card-cabecalho h2 {
     margin: 0 0 5px;
-    color: #1e293b;
+    color: #012456;
     font-size: 18px;
     font-weight: 800;
     line-height: 1.3;
@@ -218,10 +218,10 @@
     justify-content: center;
     width: 42px;
     height: 42px;
-    border: 1px solid #D6F4F7;
+    border: 1px solid #eefaf0;
     border-radius: 11px;
-    background: #EAF8FA;
-    color: #10B7C7;
+    background: #eefaf0;
+    color: #1bcb32;
 }
 
 .vp-card-icone svg {
@@ -246,7 +246,7 @@
     background:
         linear-gradient(
             135deg,
-            rgba(239, 246, 255, 0.95),
+            rgba(18, 80, 121, 0.95),
             rgba(255, 255, 255, 1)
         );
 }
@@ -259,9 +259,9 @@
     width: 62px;
     height: 62px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #10284b, #0891B2);
+    background: linear-gradient(135deg, #012456, #159d42);
     color: #ffffff;
-    box-shadow: 0 8px 18px rgba(13, 45, 98, 0.20);
+    box-shadow: 0 8px 18px rgba(1, 36, 86, 0.20);
 }
 
 .vp-professor-avatar svg {
@@ -281,7 +281,7 @@
 .vp-professor-label {
     display: block;
     margin-bottom: 4px;
-    color: #0891B2;
+    color: #159d42;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -290,7 +290,7 @@
 
 .vp-professor-informacoes h2 {
     margin: 0 0 10px;
-    color: #10284b;
+    color: #012456;
     font-size: 20px;
     font-weight: 800;
     line-height: 1.3;
@@ -316,7 +316,7 @@
     width: 16px;
     height: 16px;
     fill: none;
-    stroke: #0891B2;
+    stroke: #159d42;
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -385,8 +385,8 @@
 }
 
 .vp-select-container select:focus {
-    border-color: #10B7C7;
-    box-shadow: 0 0 0 3px rgba(16, 183, 199, 0.13);
+    border-color: #1bcb32;
+    box-shadow: 0 0 0 3px rgba(27, 203, 50, 0.13);
 }
 
 .vp-select-container svg {
@@ -409,7 +409,7 @@
     justify-content: flex-end;
     margin-top: 20px;
     padding-top: 18px;
-    border-top: 1px solid #edf2f7;
+    border-top: 1px solid #eef5fa;
 }
 
 .vp-botao-salvar {
@@ -421,13 +421,13 @@
     padding: 0 18px;
     border: 0;
     border-radius: 10px;
-    background: linear-gradient(135deg, #10284b, #0891B2);
+    background: linear-gradient(135deg, #012456, #159d42);
     color: #ffffff;
     font-family: inherit;
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 7px 16px rgba(13, 45, 98, 0.18);
+    box-shadow: 0 7px 16px rgba(1, 36, 86, 0.18);
     transition:
         transform 0.2s ease,
         box-shadow 0.2s ease,
@@ -436,7 +436,7 @@
 
 .vp-botao-salvar:hover {
     transform: translateY(-1px);
-    box-shadow: 0 9px 20px rgba(13, 45, 98, 0.23);
+    box-shadow: 0 9px 20px rgba(1, 36, 86, 0.23);
     filter: brightness(1.03);
 }
 
@@ -527,10 +527,10 @@
     justify-content: center;
     min-height: 30px;
     padding: 0 11px;
-    border: 1px solid #B9EBF0;
+    border: 1px solid #d1f5d5;
     border-radius: 999px;
-    background: #EAF8FA;
-    color: #0891B2;
+    background: #eefaf0;
+    color: #159d42;
     font-size: 11px;
     font-weight: 800;
 }
@@ -542,7 +542,7 @@
 .vp-tabela-container {
     width: 100%;
     overflow-x: auto;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #eef5fa;
     border-radius: 12px;
 }
 
@@ -556,13 +556,13 @@
 .vp-tabela th,
 .vp-tabela td {
     padding: 13px 15px;
-    border-bottom: 1px solid #edf2f7;
+    border-bottom: 1px solid #eef5fa;
     text-align: left;
     vertical-align: middle;
 }
 
 .vp-tabela th {
-    background: #f8fafc;
+    background: #eef5fa;
     color: #64748b;
     font-size: 10px;
     font-weight: 800;
@@ -580,7 +580,7 @@
 }
 
 .vp-tabela tbody tr:hover {
-    background: #F4FBFC;
+    background: #eefaf0;
 }
 
 .vp-tabela tbody tr:last-child td {
@@ -600,7 +600,7 @@
 }
 
 .vp-turma-nome strong {
-    color: #1e293b;
+    color: #012456;
     font-weight: 800;
     overflow-wrap: anywhere;
 }
@@ -613,8 +613,8 @@
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    background: #EAF8FA;
-    color: #10B7C7;
+    background: #eefaf0;
+    color: #1bcb32;
 }
 
 .vp-turma-icone svg {
@@ -639,9 +639,9 @@
 }
 
 .vp-turno {
-    border: 1px solid #D6F4F7;
-    background: #EAF8FA;
-    color: #0891B2;
+    border: 1px solid #eefaf0;
+    background: #eefaf0;
+    color: #159d42;
 }
 
 .vp-componente {
@@ -715,7 +715,7 @@
     padding: 35px 20px;
     border: 1px dashed #cbd5e1;
     border-radius: 13px;
-    background: #f8fafc;
+    background: #eef5fa;
     text-align: center;
 }
 
@@ -727,8 +727,8 @@
     height: 50px;
     margin-bottom: 13px;
     border-radius: 14px;
-    background: #EAF8FA;
-    color: #10B7C7;
+    background: #eefaf0;
+    color: #1bcb32;
 }
 
 .vp-estado-vazio-icone svg {
@@ -766,7 +766,7 @@
 
 .vp-vinculo-mobile {
     padding: 16px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #eef5fa;
     border-radius: 12px;
     background: #ffffff;
 }
@@ -790,7 +790,7 @@
     margin-bottom: 15px;
     padding: 13px;
     border-radius: 10px;
-    background: #f8fafc;
+    background: #eef5fa;
 }
 
 .vp-vinculo-mobile-dados > div {
@@ -1033,7 +1033,7 @@
     width: auto !important;
     margin: 0 0 6px !important;
     padding: 0 !important;
-    color: #0891B2 !important;
+    color: #159d42 !important;
     background: transparent !important;
     border: 0 !important;
     font-size: 11px !important;
@@ -1047,7 +1047,7 @@
     display: block !important;
     margin: 0 0 8px !important;
     padding: 0 !important;
-    color: #10284b !important;
+    color: #012456 !important;
     background: transparent !important;
     font-size: 30px !important;
     font-weight: 800 !important;
@@ -1075,13 +1075,13 @@
     min-height: 42px !important;
     margin: 0 !important;
     padding: 0 16px !important;
-    border: 1px solid #d8e1ec !important;
+    border: 1px solid #eef5fa !important;
     border-radius: 10px !important;
     background: #ffffff !important;
     color: #334155 !important;
     font-size: 13px !important;
     font-weight: 700 !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
+    box-shadow: 0 3px 10px rgba(1, 36, 86, 0.05) !important;
 }
 
 .vp-botao-voltar svg {
@@ -1103,10 +1103,10 @@
     height: auto !important;
     margin: 0 0 20px !important;
     padding: 24px !important;
-    border: 1px solid #e2e8f0 !important;
+    border: 1px solid #eef5fa !important;
     border-radius: 16px !important;
     background: #ffffff !important;
-    box-shadow: 0 7px 22px rgba(15, 23, 42, 0.05) !important;
+    box-shadow: 0 7px 22px rgba(1, 36, 86, 0.05) !important;
     position: relative !important;
     float: none !important;
     overflow: visible !important;
@@ -1118,7 +1118,7 @@
     gap: 18px !important;
     background: linear-gradient(
         135deg,
-        #EAF8FA 0%,
+        #eefaf0 0%,
         #ffffff 75%
     ) !important;
 }
@@ -1132,7 +1132,7 @@
     height: 62px !important;
     margin: 0 !important;
     border-radius: 16px !important;
-    background: linear-gradient(135deg, #10284b, #0891B2) !important;
+    background: linear-gradient(135deg, #012456, #159d42) !important;
     color: #ffffff !important;
 }
 
@@ -1154,7 +1154,7 @@
 .vp-professor-label {
     display: block !important;
     margin: 0 0 4px !important;
-    color: #0891B2 !important;
+    color: #159d42 !important;
     font-size: 10px !important;
     font-weight: 800 !important;
     letter-spacing: 0.08em !important;
@@ -1165,7 +1165,7 @@
     display: block !important;
     margin: 0 0 10px !important;
     padding: 0 !important;
-    color: #10284b !important;
+    color: #012456 !important;
     font-size: 20px !important;
     font-weight: 800 !important;
     line-height: 1.3 !important;
@@ -1193,7 +1193,7 @@
     width: 16px !important;
     height: 16px !important;
     fill: none !important;
-    stroke: #0891B2 !important;
+    stroke: #159d42 !important;
     stroke-width: 1.8 !important;
 }
 
@@ -1221,7 +1221,7 @@
     display: block !important;
     margin: 0 0 5px !important;
     padding: 0 !important;
-    color: #1e293b !important;
+    color: #012456 !important;
     font-size: 18px !important;
     font-weight: 800 !important;
     line-height: 1.3 !important;
@@ -1244,10 +1244,10 @@
     width: 42px !important;
     height: 42px !important;
     margin: 0 !important;
-    border: 1px solid #D6F4F7 !important;
+    border: 1px solid #eefaf0 !important;
     border-radius: 11px !important;
-    background: #EAF8FA !important;
-    color: #10B7C7 !important;
+    background: #eefaf0 !important;
+    color: #1bcb32 !important;
 }
 
 .vp-card-icone svg {
@@ -1339,7 +1339,7 @@
     width: 100% !important;
     margin: 20px 0 0 !important;
     padding: 18px 0 0 !important;
-    border-top: 1px solid #edf2f7 !important;
+    border-top: 1px solid #eef5fa !important;
 }
 
 .vp-botao-salvar {
@@ -1353,7 +1353,7 @@
     padding: 0 18px !important;
     border: 0 !important;
     border-radius: 10px !important;
-    background: linear-gradient(135deg, #10284b, #0891B2) !important;
+    background: linear-gradient(135deg, #012456, #159d42) !important;
     color: #ffffff !important;
     font-size: 13px !important;
     font-weight: 800 !important;
@@ -1394,10 +1394,10 @@
     justify-content: center !important;
     min-height: 30px !important;
     padding: 0 11px !important;
-    border: 1px solid #B9EBF0 !important;
+    border: 1px solid #d1f5d5 !important;
     border-radius: 999px !important;
-    background: #EAF8FA !important;
-    color: #0891B2 !important;
+    background: #eefaf0 !important;
+    color: #159d42 !important;
     font-size: 11px !important;
     font-weight: 800 !important;
 }
@@ -1406,7 +1406,7 @@
     display: block !important;
     width: 100% !important;
     overflow-x: auto !important;
-    border: 1px solid #e2e8f0 !important;
+    border: 1px solid #eef5fa !important;
     border-radius: 12px !important;
 }
 
@@ -1438,13 +1438,13 @@
     height: auto !important;
     padding: 13px 15px !important;
     border: 0 !important;
-    border-bottom: 1px solid #edf2f7 !important;
+    border-bottom: 1px solid #eef5fa !important;
     text-align: left !important;
     vertical-align: middle !important;
 }
 
 .vp-tabela th {
-    background: #f8fafc !important;
+    background: #eef5fa !important;
     color: #64748b !important;
     font-size: 10px !important;
     font-weight: 800 !important;
@@ -1472,8 +1472,8 @@
     width: 34px !important;
     height: 34px !important;
     border-radius: 9px !important;
-    background: #EAF8FA !important;
-    color: #10B7C7 !important;
+    background: #eefaf0 !important;
+    color: #1bcb32 !important;
 }
 
 .vp-turma-icone svg {
@@ -1498,8 +1498,8 @@
 }
 
 .vp-turno {
-    background: #EAF8FA !important;
-    color: #0891B2 !important;
+    background: #eefaf0 !important;
+    color: #159d42 !important;
 }
 
 .vp-componente {
@@ -1559,7 +1559,7 @@
     padding: 30px !important;
     border: 1px dashed #cbd5e1 !important;
     border-radius: 13px !important;
-    background: #f8fafc !important;
+    background: #eef5fa !important;
     text-align: center !important;
 }
 
@@ -1571,8 +1571,8 @@
     height: 50px !important;
     margin: 0 0 13px !important;
     border-radius: 14px !important;
-    background: #EAF8FA !important;
-    color: #10B7C7 !important;
+    background: #eefaf0 !important;
+    color: #1bcb32 !important;
 }
 
 .vp-estado-vazio-icone svg {
@@ -1642,7 +1642,7 @@
         display: block !important;
         margin: 0 0 12px !important;
         padding: 16px !important;
-        border: 1px solid #e2e8f0 !important;
+        border: 1px solid #eef5fa !important;
         border-radius: 12px !important;
         background: #ffffff !important;
     }
@@ -1662,7 +1662,7 @@
         margin-bottom: 15px !important;
         padding: 13px !important;
         border-radius: 10px !important;
-        background: #f8fafc !important;
+        background: #eef5fa !important;
     }
 
     .vp-mobile-label {

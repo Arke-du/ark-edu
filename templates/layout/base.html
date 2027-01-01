@@ -12,8 +12,8 @@
     <title>{% block titulo %}Plataforma Educacional{% endblock %}</title>
 
     {# Mesmo favicon usado nas páginas públicas da Plataforma Educacional. #}
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-arkedus.png') }}">
-    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='img/logo-arkedus.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/plataforma-educacional-icone.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='img/plataforma-educacional-icone.png') }}">
 
     <link
         rel="stylesheet"
@@ -86,9 +86,9 @@
         }
 
         .ark-toast {
-            --ark-toast-cor: #246b96;
-            --ark-toast-fundo-icone: #eff6ff;
-            --ark-toast-cor-icone: #1d4ed8;
+            --ark-toast-cor: #125079;
+            --ark-toast-fundo-icone: #eef4fa;
+            --ark-toast-cor-icone: #012456;
             position: relative;
             display: grid;
             grid-template-columns: 42px minmax(0, 1fr) 34px;
@@ -97,11 +97,11 @@
             min-height: 70px;
             overflow: hidden;
             padding: 13px 13px 13px 15px;
-            border: 1px solid #dbe4f0;
+            border: 1px solid #eef5fa;
             border-left: 5px solid var(--ark-toast-cor);
             border-radius: 15px;
             background: #ffffff;
-            box-shadow: 0 18px 45px rgba(15, 23, 42, .16);
+            box-shadow: 0 18px 45px rgba(1, 36, 86, .16);
             pointer-events: auto;
             animation: arkToastEntrada .28s ease-out both;
         }
@@ -143,9 +143,9 @@
         .ark-toast-info,
         .ark-toast-informacao,
         .ark-toast-message {
-            --ark-toast-cor: #246b96;
-            --ark-toast-fundo-icone: #eff6ff;
-            --ark-toast-cor-icone: #1d4ed8;
+            --ark-toast-cor: #125079;
+            --ark-toast-fundo-icone: #eef4fa;
+            --ark-toast-cor-icone: #012456;
         }
 
         .ark-toast-icone {
@@ -176,7 +176,7 @@
         .ark-toast-titulo {
             display: block;
             margin-bottom: 3px;
-            color: #123b82;
+            color: #012456;
             font-size: 14px;
             font-weight: 900;
             line-height: 1.25;
@@ -206,8 +206,8 @@
         }
 
         .ark-toast-fechar:hover {
-            background: #f1f5f9;
-            color: #0f172a;
+            background: #eef5fa;
+            color: #122640;
         }
 
         .ark-toast-saindo {
@@ -293,8 +293,8 @@
 
         .sidebar-usuario-link:hover,
         .sidebar-usuario-ativo {
-            border-color: #b8e8ef;
-            background: #eefbfd;
+            border-color: #d1f5d5;
+            background: #eefaf0;
             transform: translateY(-1px);
         }
 
@@ -304,8 +304,8 @@
             width: 38px;
             height: 38px;
             border-radius: 11px;
-            background: #e2f7fa;
-            color: #079bb6;
+            background: #eefaf0;
+            color: #1bcb32;
         }
 
         .sidebar-usuario-icone svg {
@@ -331,7 +331,7 @@
         }
 
         .sidebar-usuario-seta {
-            color: #079bb6;
+            color: #1bcb32;
             font-size: 25px;
             font-weight: 700;
             line-height: 1;
@@ -341,7 +341,7 @@
 .menu .ark-diario-nav{margin:0 0 7px}
 .menu .ark-diario-nav summary{display:flex;align-items:center;gap:14px;min-height:50px;padding:13px 16px;cursor:pointer;list-style:none;border-radius:14px;color:var(--texto);font-weight:700;outline-offset:2px}
 .menu .ark-diario-nav summary::-webkit-details-marker{display:none}
-.menu .ark-diario-nav summary:hover,.menu .ark-diario-nav summary.ativo-menu{background:rgba(16,183,199,.10);color:var(--azul)}
+.menu .ark-diario-nav summary:hover,.menu .ark-diario-nav summary.ativo-menu{background:rgba(27, 203, 50,.10);color:var(--azul)}
 .menu .ark-diario-nav summary svg{width:21px;min-width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .menu .ark-diario-nav summary .ark-diario-chevron{width:16px;min-width:16px;height:16px;margin-left:auto;transition:transform .15s}
 .menu .ark-diario-nav[open] .ark-diario-chevron{transform:rotate(180deg)}
@@ -349,12 +349,13 @@
 .menu .ark-diario-subnav>a{min-height:39px!important;padding:8px 11px!important;margin:0 0 2px!important;border-radius:10px!important;font-size:13px!important;font-weight:600!important;gap:10px!important}
 .menu .ark-diario-subnav svg{width:17px;min-width:17px;height:17px}
 </style>
-<style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4ff;color:#174ea6;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
+<style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4fa;color:#125079;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
     <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#10284b">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
+    <meta name="theme-color" content="#012456">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/plataforma-app-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=1">
 </head>
 
 <body>
@@ -372,7 +373,7 @@
         <div class="sidebar-logo">
             <a href="/">
                 <img
-                    src="{{ url_for('static', filename='img/logo.png') }}"
+                    src="{{ url_for('static', filename='img/plataforma-educacional-logo.png') }}"
                     alt="Plataforma Educacional"
                 >
             </a>
@@ -960,7 +961,7 @@
         <section class="content">
             {% block conteudo %}{% endblock %}
         </section>
-        <footer style="padding:18px 24px;text-align:center;color:#64748b;font-size:12px;border-top:1px solid #e5edf5;margin-top:24px">
+        <footer style="padding:18px 24px;text-align:center;color:#64748b;font-size:12px;border-top:1px solid #eef5fa;margin-top:24px">
             © 2026 Plataforma Educacional · <a href="{{ url_for('site_termos') }}" target="_blank">Termos de Uso</a> · <a href="{{ url_for('site_privacidade') }}" target="_blank">Política de Privacidade</a> · <a href="{{ url_for('seguranca_privacidade') }}">LGPD</a>
         </footer>
     </main>

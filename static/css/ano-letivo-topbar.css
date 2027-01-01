@@ -139,13 +139,13 @@
     width: 330px;
     overflow: hidden;
 
-    color: #172033;
+    color: #012456;
     background: #ffffff;
 
-    border: 1px solid #dfe6ef;
+    border: 1px solid #eef5fa;
     border-radius: 18px;
 
-    box-shadow: 0 22px 55px rgba(15, 23, 42, 0.20);
+    box-shadow: 0 22px 55px rgba(1, 36, 86, 0.20);
 }
 
 .ano-topo-menu[hidden] {
@@ -159,11 +159,11 @@
     flex-direction: column;
     gap: 5px;
 
-    border-bottom: 1px solid #edf1f6;
+    border-bottom: 1px solid #eef5fa;
 }
 
 .ano-topo-menu-cabecalho strong {
-    color: #123b82;
+    color: #012456;
     font-size: 15px;
     font-weight: 800;
 }
@@ -194,7 +194,7 @@
     align-items: center;
     gap: 10px;
 
-    color: #1e293b;
+    color: #012456;
     background: transparent;
 
     border: 0;
@@ -206,15 +206,15 @@
 }
 
 .ano-topo-opcao:hover {
-    background: #f2f6fb;
+    background: #eef5fa;
 }
 
 .ano-topo-opcao-ativa {
-    background: #eaf2ff;
+    background: #eef5fa;
 }
 
 .ano-topo-opcao-ativa:hover {
-    background: #e2edff;
+    background: #eef5fa;
 }
 
 .ano-topo-opcao-check {
@@ -227,12 +227,12 @@
     flex: 0 0 auto;
 
     color: #ffffff;
-    background: #eef3f8;
+    background: #eef5fa;
     border-radius: 9px;
 }
 
 .ano-topo-opcao-ativa .ano-topo-opcao-check {
-    background: #2468c5;
+    background: #146b98;
 }
 
 .ano-topo-opcao-check svg {
@@ -253,7 +253,7 @@
 }
 
 .ano-topo-opcao-texto strong {
-    color: #172033;
+    color: #012456;
     font-size: 15px;
     font-weight: 800;
 }
@@ -286,10 +286,10 @@
     align-items: center;
     justify-content: center;
 
-    color: #195cae;
-    background: #f8fafc;
+    color: #125079;
+    background: #eef5fa;
 
-    border-top: 1px solid #edf1f6;
+    border-top: 1px solid #eef5fa;
 
     font-size: 13px;
     font-weight: 800;
@@ -297,7 +297,7 @@
 }
 
 .ano-topo-gerenciar:hover {
-    background: #f0f5fb;
+    background: #eef5fa;
 }
 
 

@@ -1,11 +1,11 @@
 /* Plataforma Educacional PWA: sem cache de páginas privadas, APIs, PDFs ou arquivos enviados. */
-const CACHE_NAME = 'arkedus-pwa-estatico-v2';
-const CACHE_PREFIX = 'arkedus-pwa-estatico-';
+const CACHE_NAME = 'plataforma-pwa-estatico-v3';
+const CACHE_PREFIXES = ['arkedus-pwa-estatico-', 'plataforma-pwa-estatico-'];
 const STATIC_ASSETS = [
   '/offline',
-  '/static/img/arkedus-app-192.png',
-  '/static/img/arkedus-app-512.png',
-  '/static/img/arkedus-app-maskable-512.png'
+  '/static/img/plataforma-app-192.png',
+  '/static/img/plataforma-app-512.png',
+  '/static/img/plataforma-app-maskable-512.png'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)));
@@ -14,7 +14,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => CACHE_PREFIXES.some(prefix => key.startsWith(prefix)) && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });

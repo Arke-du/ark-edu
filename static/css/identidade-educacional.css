@@ -1,0 +1,184 @@
+/* ================================================================
+   PLATAFORMA EDUCACIONAL — IDENTIDADE VISUAL OFICIAL | 2027
+   Baseada na marca enviada. Este arquivo é carregado POR ÚLTIMO.
+   Use as variáveis abaixo em novas páginas; preserve classes legadas.
+   ================================================================ */
+:root {
+  color-scheme: light;
+  --pe-navy: #012456;
+  --pe-navy-deep: #001b40;
+  --pe-navy-soft: #123e70;
+  --pe-green: #1bcb32;
+  --pe-green-dark: #0c8732;
+  --pe-lime: #a8e91d;
+  --pe-green-tint: #eefbef;
+  --pe-bg: #f5f8fc;
+  --pe-paper: #ffffff;
+  --pe-ink: #172d46;
+  --pe-muted: #64748b;
+  --pe-border: #dce5ed;
+  --pe-focus: rgba(27,203,50,.20);
+  --pe-shadow: 0 10px 32px rgba(1,36,86,.075);
+  --pe-radius: 16px;
+  --pe-font: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  /* compatibility aliases shared by classic, mobile, student and modules */
+  --azul: var(--pe-navy); --azul-escuro: var(--pe-navy-deep);
+  --azul-hover: var(--pe-navy-soft); --azul-claro: #edf4f9;
+  --ciano: var(--pe-green); --ciano-escuro: var(--pe-green-dark);
+  --ciano-claro: var(--pe-green-tint);
+  --branco: var(--pe-paper); --fundo: var(--pe-bg);
+  --borda: var(--pe-border); --texto: var(--pe-ink);
+  --texto-forte: var(--pe-navy); --texto-suave: var(--pe-muted);
+  --ark-primary: var(--pe-navy); --ark-primary-strong: var(--pe-navy-deep);
+  --ark-accent: var(--pe-green); --ark-accent-strong: var(--pe-green-dark);
+  --ark-text: var(--pe-ink); --ark-text-muted: var(--pe-muted);
+  --ark-surface: var(--pe-paper); --ark-surface-soft: var(--pe-bg);
+  --ark-border: var(--pe-border); --ark-border-strong: #c7d6e3;
+  --ark-font: var(--pe-font);
+  --blue: var(--pe-navy); --blue2: var(--pe-green-dark);
+  --ink: var(--pe-ink); --muted: var(--pe-muted);
+  --line: var(--pe-border); --soft: var(--pe-bg);
+  --shadow: var(--pe-shadow);
+  accent-color: var(--pe-green-dark);
+}
+html { scroll-behavior: smooth; }
+html, body, button, input, select, textarea { font-family: var(--pe-font) !important; }
+body { background-color: var(--pe-bg); color: var(--pe-ink); }
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 3px solid var(--pe-green) !important; outline-offset: 3px;
+}
+::selection {background: #bef2c2; color:var(--pe-navy);}
+/* Navigation, visual hierarchy and global page structure */
+.sidebar { background: #fff; border-right: 1px solid var(--pe-border); }
+.sidebar-logo { border-color: var(--pe-border); }
+.sidebar-logo img { width: 210px; max-width: 100%; height: auto; object-fit: contain; }
+.menu a, .menu summary { color: var(--pe-ink); border-radius: 11px; }
+.menu a:hover, .menu summary:hover {
+  color: var(--pe-navy) !important; background: #eefaf0 !important;
+  border-color: #d8f3dd !important;
+}
+.menu a.ativo-menu, .menu a.ativo, .menu a[aria-current="page"] {
+  background: var(--pe-green-tint) !important;
+  color: var(--pe-navy) !important;
+  border-color: #c5efce !important;
+  box-shadow: none !important;
+}
+.menu a.ativo-menu::before, .menu a.ativo::before {
+  background: var(--pe-green) !important;
+}
+.menu a.ativo-menu svg, .menu a.ativo svg { color: var(--pe-green-dark) !important; }
+.topbar {background: var(--pe-navy) !important; box-shadow: 0 5px 20px rgba(1,36,86,.13);}
+.topbar-title, .topbar h1, .topbar .user-box strong {color:#fff !important;}
+.topbar .user-box, .topbar [class*="usuario"] {
+  border-color: rgba(255,255,255,.19);
+}
+.content { background: var(--pe-bg); }
+.content h1, .content h2, .content h3, .pagina-titulo-linha h1,
+.ark-page-title { color: var(--pe-navy) !important; }
+.content h1 { letter-spacing: -.035em; }
+/* Cards, structured data and form fields */
+.content .card, .content .card-listagem, .content .form-card,
+.content .ark-card, .content [class$="-card"] {
+  border-color: var(--pe-border) !important;
+  border-radius: var(--pe-radius) !important;
+  box-shadow: var(--pe-shadow) !important;
+}
+.content .card:hover, .content .card-listagem:hover { border-color: #b4e5bc !important; }
+:where(.content, .aluno-conteudo) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  border-color: #c9d6e2 !important;
+  border-radius: 11px !important;
+  background-color: #fff;
+  color: var(--pe-ink);
+}
+:where(.content, .aluno-conteudo) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):focus {
+  border-color: var(--pe-green-dark) !important;
+  box-shadow: 0 0 0 4px var(--pe-focus) !important;
+}
+.content :is(table th,table thead td) { background: var(--pe-navy) !important; color: #fff !important; }
+.content table tbody tr:hover td { background: #f1faF3 !important; }
+.content :is(.status-ativo,.badge-sucesso,.tag-sucesso) { background:#e7f8e9; color:#0c6e2b; }
+/* Primary actions stay navy, green is the active/progress color. */
+:where(.content,.main,.site-header,.site-footer) :is(.btn-primary,.btn-primario,
+  [class*="btn-principal"],[class*="btn-salvar"],[class*="btn-criar"],
+  [class*="btn-adicionar"],[class*="btn-novo"],[class*="botao-principal"]) {
+  background: var(--pe-navy) !important; color: #fff !important;
+  border-color: var(--pe-navy) !important;
+  box-shadow: 0 7px 18px rgba(1,36,86,.16) !important;
+}
+:where(.content,.main,.site-header,.site-footer) :is(.btn-primary,.btn-primario,
+  [class*="btn-principal"],[class*="btn-salvar"],[class*="btn-criar"],
+  [class*="btn-adicionar"],[class*="btn-novo"],[class*="botao-principal"]):hover {
+  background: var(--pe-navy-soft) !important; border-color: var(--pe-navy-soft) !important;
+}
+/* Never recolor dangerous/delete or state-specific controls into "success". */
+:where(.content,.main) :is(.btn-danger,.btn-excluir,.btn-apagar,.btn-deletar) {
+  background:#b91c1c !important; border-color:#b91c1c !important; color:white !important;
+}
+:where(.content,.main) :is(.btn-success,.btn-sucesso) {
+  background:var(--pe-green-dark) !important; border-color:var(--pe-green-dark) !important; color:white !important;
+}
+:where(.content,.main) :is(.btn-secundario,.btn-secondary,.btn-outline) {
+  background:#fff !important; color:var(--pe-navy) !important;
+  border-color:#cbd9e4 !important; box-shadow:none !important;
+}
+:where(.content,.main) :is(.btn-secundario,.btn-secondary,.btn-outline):hover {
+  background:#effaf0 !important; border-color:#a4dfaf !important;
+}
+/* Student area: same visual language, without changing portal interactions. */
+.aluno-conteudo { background:var(--pe-bg); }
+.aluno-avatar { background:var(--pe-green-tint) !important; color:var(--pe-navy) !important; }
+.aluno-sidebar-rodape { border-color:var(--pe-border); }
+/* Public site and SaaS area */
+.site-header { background:rgba(255,255,255,.97); border-bottom:1px solid var(--pe-border); }
+.site-header .brand img { width:210px; max-width: 40vw; height:auto; }
+.site-header .brand img.pe-brand-full {width:210px;max-width:40vw;}
+.main-nav a:hover, .site-footer a:hover {color:var(--pe-green-dark);}
+.site-header .btn-primary, .hero-actions .btn-primary, .site-container .btn-primary {
+  background:var(--pe-navy) !important; color:#fff !important; border-color:var(--pe-navy) !important;
+}
+.site-header .btn-primary:hover, .hero-actions .btn-primary:hover {background:var(--pe-navy-soft) !important;}
+.hero h1 em, .eyebrow, .check-list li::before, .text-link {color:var(--pe-green-dark);}
+.site-footer {background:var(--pe-navy-deep);}
+.cta-box,.institution-hero { background:var(--pe-navy) !important; }
+.mini-chart span,.bars span {background:linear-gradient(180deg,var(--pe-green),var(--pe-green-dark));}
+/* Standalone auth screen: no obsolete background photo or overlaid tint. */
+body:has(.login-area) {
+  min-height:100vh;
+  background:radial-gradient(circle at 14% 12%,#e4f8e8 0,transparent 32%),
+             radial-gradient(circle at 85% 92%,#dbe9f8 0,transparent 40%),
+             var(--pe-bg) !important;
+}
+body:has(.login-area) .card {
+  background:#fff !important; border:1px solid var(--pe-border) !important;
+  border-radius:22px !important; box-shadow:0 26px 65px rgba(1,36,86,.13) !important;
+  backdrop-filter:none !important;
+}
+body:has(.login-area) .logo {max-width:100%; margin-bottom:30px;}
+body:has(.login-area) .logo img {width:min(100%,320px);height:auto;max-width:100%;}
+body:has(.login-area) :is(input,select,textarea) {
+  border:1px solid #cbd9e4 !important; background:#fff !important;
+  border-radius:12px !important; color:var(--pe-ink) !important;
+}
+body:has(.login-area) :is(input,select,textarea):focus {
+  border-color:var(--pe-green-dark) !important;
+  box-shadow:0 0 0 4px var(--pe-focus) !important;
+}
+body:has(.login-area) button[type="submit"] {
+  background:var(--pe-navy) !important; color:#fff !important;
+  border-radius:12px !important; box-shadow:0 8px 18px rgba(1,36,86,.18);
+}
+body:has(.login-area) button[type="submit"]:hover {background:var(--pe-navy-soft) !important;}
+body:has(.login-area) .esqueci a {color:var(--pe-navy) !important;}
+/* Clean presentation and responsive interaction */
+@media (max-width:700px) {
+  .sidebar-logo img {width:180px;max-width:90%;}
+  .site-header .brand img.pe-brand-full {width:165px;max-width:50vw;}
+  .content .card,.content .form-card {border-radius:13px !important;}
+  body:has(.login-area) .card {padding:28px 22px !important;}
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {scroll-behavior:auto !important;animation-duration:.01ms !important;}
+}
+@media print {
+  .content .card, .content .form-card {box-shadow:none !important;}
+}

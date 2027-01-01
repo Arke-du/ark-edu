@@ -2,24 +2,24 @@
 @import url('diario-v48.css');
 .dc-root .dc-consolidated-toolbar{align-items:center}
 .dc-root .dc-consolidated-all-month{margin-left:auto;font-size:11px;color:#527286;font-weight:720}
-.dc-root .dc-consolidated-scroll{max-height:none!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-y:auto!important;overscroll-behavior-x:contain!important;scrollbar-width:thin;scrollbar-color:#83aab9 #f0f6f9;touch-action:pan-x pan-y}
+.dc-root .dc-consolidated-scroll{max-height:none!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-y:auto!important;overscroll-behavior-x:contain!important;scrollbar-width:thin;scrollbar-color:#83aab9 #eef5fa;touch-action:pan-x pan-y}
 .dc-root .dc-consolidated-attend-matrix{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0}
 .dc-root .dc-consolidated-attend-matrix .dc-a-day{min-width:88px;width:88px;max-width:88px}
 .dc-root .dc-consolidated-attend-matrix .dc-a-num{min-width:60px;width:60px;position:sticky;left:0;z-index:2;background:#fff}
 .dc-root .dc-consolidated-attend-matrix .dc-a-student{min-width:255px;width:300px;position:sticky;left:60px;z-index:2;background:#fff}
-.dc-root .dc-consolidated-attend-matrix thead th.dc-a-num,.dc-root .dc-consolidated-attend-matrix thead th.dc-a-student{background:#123454;z-index:4}
-.dc-root .dc-consolidated-attend-matrix tbody tr:nth-child(even) .dc-a-num,.dc-root .dc-consolidated-attend-matrix tbody tr:nth-child(even) .dc-a-student{background:#f2f9fb}
+.dc-root .dc-consolidated-attend-matrix thead th.dc-a-num,.dc-root .dc-consolidated-attend-matrix thead th.dc-a-student{background:#012456;z-index:4}
+.dc-root .dc-consolidated-attend-matrix tbody tr:nth-child(even) .dc-a-num,.dc-root .dc-consolidated-attend-matrix tbody tr:nth-child(even) .dc-a-student{background:#eefaf0}
 .dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-mixed,.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial{box-shadow:none}
 .dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial:after{content:none!important}
-.dc-root .dc-date-popover{position:fixed;z-index:10050;margin:0!important;max-height:min(350px,75vh);overflow:auto!important;border:1px solid #b9d6e3!important;border-radius:13px!important;background:#fff!important;box-shadow:0 14px 38px #153a5b35!important;padding:0!important;text-align:left;font-size:12px!important}
+.dc-root .dc-date-popover{position:fixed;z-index:10050;margin:0!important;max-height:min(350px,75vh);overflow:auto!important;border:1px solid #cedfec!important;border-radius:13px!important;background:#fff!important;box-shadow:0 14px 38px #153a5b35!important;padding:0!important;text-align:left;font-size:12px!important}
 .dc-root .dc-date-popover[hidden]{display:none!important}
-.dc-root .dc-date-popover-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;background:#ebf7f9;color:#103b55}
+.dc-root .dc-date-popover-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;background:#eefaf0;color:#012456}
 .dc-root .dc-date-popover-head strong{margin:0!important;font-size:13px}
-.dc-root .dc-date-popover-close{border:0;background:transparent;border-radius:7px;padding:0 6px;font-size:22px;color:#27586e;cursor:pointer}
-.dc-root .dc-date-popover-close:hover{background:#d7edf0}
-.dc-root .dc-date-popover-body{padding:10px 13px 14px;color:#244c65}
-.dc-root .dc-date-popover-body p{margin:0 0 9px;font-weight:700;color:#187e8a}
+.dc-root .dc-date-popover-close{border:0;background:transparent;border-radius:7px;padding:0 6px;font-size:22px;color:#012456;cursor:pointer}
+.dc-root .dc-date-popover-close:hover{background:#eefaf0}
+.dc-root .dc-date-popover-body{padding:10px 13px 14px;color:#012456}
+.dc-root .dc-date-popover-body p{margin:0 0 9px;font-weight:700;color:#0f8d49}
 .dc-root .dc-date-popover-body ul{display:grid!important;gap:6px!important;margin:0!important;padding:0!important;list-style:none!important}
-.dc-root .dc-date-popover-body li{padding:8px 10px!important;border:1px solid #deebf1!important;border-radius:7px!important;background:#f7fbfd!important}
-.dc-root .dc-consolidated-attend-matrix button.dc-consolidated-date-head[aria-expanded=true]{background:#17516e;border-radius:7px}
+.dc-root .dc-date-popover-body li{padding:8px 10px!important;border:1px solid #eef5fa!important;border-radius:7px!important;background:#eef5fa!important}
+.dc-root .dc-consolidated-attend-matrix button.dc-consolidated-date-head[aria-expanded=true]{background:#012456;border-radius:7px}
 @media(max-width:760px){.dc-root .dc-consolidated-all-month{margin-left:0}.dc-root .dc-consolidated-attend-matrix .dc-a-student{min-width:190px;width:210px}}

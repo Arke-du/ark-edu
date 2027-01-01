@@ -1,11 +1,11 @@
 /* =====================================================
    Plataforma Educacional — TABELAS, MENUS DE AÇÃO E MODAIS
    Paleta atualizada para:
-   --azul: #10284b;
-   --ciano: #10B7C7;
-   --ciano-escuro: #0891B2;
-   --fundo: #F6F8FC;
-   --texto: #1E293B;
+   --azul: #012456;
+   --ciano: #1bcb32;
+   --ciano-escuro: #159d42;
+   --fundo: #eef5fa;
+   --texto: #012456;
    --borda: #E5E7EB;
 ===================================================== */
 
@@ -54,7 +54,7 @@
 }
 
 .tabela tbody tr:hover {
-    background: #F8FAFC;
+    background: #eef5fa;
 }
 
 .tabela small {
@@ -122,8 +122,8 @@
     align-items: center;
     justify-content: center;
 
-    background: rgba(16, 183, 199, 0.08);
-    border: 1px solid rgba(16, 183, 199, 0.18);
+    background: rgba(27, 203, 50, 0.08);
+    border: 1px solid rgba(27, 203, 50, 0.18);
     border-radius: 10px;
 
     color: var(--azul);
@@ -140,8 +140,8 @@
 
 .btn-menu-acoes:hover,
 .btn-menu-acoes:focus {
-    background: #DDF6F8;
-    border-color: rgba(16, 183, 199, 0.22);
+    background: #eefaf0;
+    border-color: rgba(27, 203, 50, 0.22);
     color: var(--azul-escuro);
     outline: none;
 }
@@ -167,7 +167,7 @@
     border: 1px solid var(--borda);
     border-radius: 12px;
 
-    box-shadow: 0 16px 40px rgba(13, 45, 98, 0.16);
+    box-shadow: 0 16px 40px rgba(1, 36, 86, 0.16);
 
     transform: translateY(-50%);
 }
@@ -261,7 +261,7 @@
     position: absolute;
     inset: 0;
 
-    background: rgba(13, 45, 98, 0.58);
+    background: rgba(1, 36, 86, 0.58);
     backdrop-filter: blur(3px);
 }
 
@@ -280,7 +280,7 @@
 
     text-align: center;
 
-    box-shadow: 0 24px 70px rgba(13, 45, 98, 0.25);
+    box-shadow: 0 24px 70px rgba(1, 36, 86, 0.25);
 }
 
 .modal-icone {
@@ -359,13 +359,13 @@
 }
 
 .btn-modal-cancelar {
-    background: #f1f5f9;
+    background: #eef5fa;
     border: 1px solid var(--borda);
     color: var(--texto);
 }
 
 .btn-modal-cancelar:hover {
-    background: #e2e8f0;
+    background: #eef5fa;
 }
 
 .btn-modal-confirmar {
@@ -497,7 +497,7 @@
 }
 
 .tabela-padrao tbody tr:hover {
-    background: #F8FAFC;
+    background: #eef5fa;
 }
 
 .coluna-acoes {
@@ -562,7 +562,7 @@
     border: 1px solid var(--borda);
     border-radius: 13px;
 
-    box-shadow: 0 16px 35px rgba(15, 23, 42, .15);
+    box-shadow: 0 16px 35px rgba(1, 36, 86, .15);
 
     overflow: hidden;
     text-align: left;
@@ -577,12 +577,12 @@
 
     padding: 12px 15px;
 
-    color: #1E293B;
+    color: #012456;
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
 
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #eef5fa;
 }
 
 .dropdown-acoes a:last-child {
@@ -591,7 +591,7 @@
 
 .dropdown-acoes a:hover {
     color: var(--azul);
-    background: #F8FAFC;
+    background: #eef5fa;
 }
 
 .dropdown-acoes .acao-excluir {

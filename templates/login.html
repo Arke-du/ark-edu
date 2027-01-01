@@ -19,12 +19,12 @@ body{
 body{
     font-family:Arial, sans-serif;
     margin:0;
-    color:#0f172a;
+    color:#122640;
 
     background-image:
         linear-gradient(
-            rgba(244, 247, 252, 0.18),
-            rgba(244, 247, 252, 0.18)
+            rgba(18, 80, 121, 0.18),
+            rgba(18, 80, 121, 0.18)
         ),
         url("{{ url_for('static', filename='img/fundo-login.png') }}");
 
@@ -48,7 +48,7 @@ body{
     max-width:450px;
     padding:40px;
     border-radius:24px;
-    box-shadow:0 20px 60px rgba(15,23,42,.16);
+    box-shadow:0 20px 60px rgba(1, 36, 86,.16);
     border:1px solid rgba(255,255,255,.85);
     backdrop-filter:blur(12px);
     -webkit-backdrop-filter:blur(12px);
@@ -75,7 +75,7 @@ body{
 /* ==================== */
 
 h1{
-    color:#10284b;
+    color:#012456;
     text-align:center;
     margin:0;
     font-size:38px;
@@ -104,7 +104,7 @@ input{
     border:1px solid #cbd5e1;
     border-radius:14px;
     font-size:15px;
-    color:#0f172a;
+    color:#122640;
     background:rgba(255,255,255,.92);
     transition:.2s;
 }
@@ -115,14 +115,14 @@ input::placeholder{
 
 input:focus{
     outline:none;
-    border-color:#246b96;
-    box-shadow:0 0 0 4px rgba(37,99,235,.12);
+    border-color:#125079;
+    box-shadow:0 0 0 4px rgba(18, 80, 121,.12);
     background:#fff;
 }
 
 button{
     width:100%;
-    background:linear-gradient(135deg,#10284b,#246b96);
+    background:linear-gradient(135deg,#012456,#125079);
     color:#fff;
     border:none;
     padding:16px;
@@ -135,7 +135,7 @@ button{
 
 button:hover{
     transform:translateY(-2px);
-    box-shadow:0 8px 20px rgba(37,99,235,.25);
+    box-shadow:0 8px 20px rgba(18, 80, 121,.25);
 }
 
 .esqueci{
@@ -144,7 +144,7 @@ button:hover{
 }
 
 .esqueci a{
-    color:#10284b;
+    color:#012456;
     text-decoration:none;
     font-weight:600;
     font-size:14px;
@@ -156,17 +156,17 @@ button:hover{
 
 .info{
     margin-top:30px;
-    background:rgba(239,246,255,.92);
-    border:1px solid #dbeafe;
+    background:rgba(18, 80, 121,.92);
+    border:1px solid #eaf2fa;
     border-radius:14px;
     padding:18px;
-    color:#10284b;
+    color:#012456;
     font-size:14px;
     line-height:1.6;
 }
 
 .info strong{
-    color:#1e40af;
+    color:#123b70;
 }
 
 @media(max-width:500px){
@@ -204,9 +204,10 @@ button:hover{
 </style>
     <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#10284b">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/arkedus-app-192.png') }}">
+    <meta name="theme-color" content="#012456">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/plataforma-app-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=1">
 </head>
 
 <body>
@@ -225,7 +226,7 @@ button:hover{
             {% if mensagens %}
                 <div style="margin-bottom:18px">
                     {% for categoria, mensagem in mensagens %}
-                        <div role="alert" style="padding:13px 15px;margin-bottom:10px;border-radius:12px;font-weight:700;line-height:1.4;{% if categoria in ['erro','error'] %}background:#fff1f2;color:#b42318;border:1px solid #fecdd3{% elif categoria in ['sucesso','success'] %}background:#ecfdf3;color:#087443;border:1px solid #a7f3d0{% else %}background:#eff6ff;color:#1d4f91;border:1px solid #bfdbfe{% endif %}">
+                        <div role="alert" style="padding:13px 15px;margin-bottom:10px;border-radius:12px;font-weight:700;line-height:1.4;{% if categoria in ['erro','error'] %}background:#fff1f2;color:#b42318;border:1px solid #fecdd3{% elif categoria in ['sucesso','success'] %}background:#ecfdf3;color:#087443;border:1px solid #a7f3d0{% else %}background:#eef4fa;color:#125079;border:1px solid #cbddea{% endif %}">
                             {{ mensagem }}
                         </div>
                     {% endfor %}
@@ -235,7 +236,7 @@ button:hover{
 
         <div class="logo">
             <img
-                src="{{ url_for('static', filename='img/logo.png') }}"
+                src="{{ url_for('static', filename='img/plataforma-educacional-logo.png') }}"
                 alt="Plataforma Educacional"
             >
         </div>
@@ -278,10 +279,10 @@ button:hover{
             </a>
         </div>
 
-        <div class="login-novas-contas" style="margin-top:24px;padding-top:22px;border-top:1px solid #e2e8f0;text-align:center">
+        <div class="login-novas-contas" style="margin-top:24px;padding-top:22px;border-top:1px solid #eef5fa;text-align:center">
             <p style="margin:0 0 12px;color:#64748b">Ainda não possui uma conta?</p>
-            <a href="{{ url_for('cadastro_professor_autonomo') }}" style="display:block;padding:13px;border:1px solid #246b96;border-radius:12px;color:#10284b;text-decoration:none;font-weight:700">Criar conta de professor</a>
-            <a href="{{ url_for('pagina_planos') }}" style="display:inline-block;margin-top:13px;color:#10284b;text-decoration:none;font-weight:600">Conhecer os planos</a>
+            <a href="{{ url_for('cadastro_professor_autonomo') }}" style="display:block;padding:13px;border:1px solid #125079;border-radius:12px;color:#012456;text-decoration:none;font-weight:700">Criar conta de professor</a>
+            <a href="{{ url_for('pagina_planos') }}" style="display:inline-block;margin-top:13px;color:#012456;text-decoration:none;font-weight:600">Conhecer os planos</a>
         </div>
 
     </div>

@@ -4,11 +4,11 @@
   .nav-wrap { min-height: 68px; height: auto; padding-block: 10px; }
   .main-nav { top: calc(100% - 2px); left: 14px; right: 14px; gap: 0; padding: 10px; max-height: calc(100dvh - 92px); overflow-y: auto; }
   .main-nav > a { display: flex; align-items: center; min-height: 46px; padding: 10px 13px; border-radius: 10px; }
-  .main-nav > a:focus-visible, .main-nav > a:hover { background: #eef5ff; }
+  .main-nav > a:focus-visible, .main-nav > a:hover { background: #eff5fa; }
   .mobile-nav-actions { margin-top: 8px; padding: 12px 4px 4px; }
   .mobile-nav-actions .btn { min-height: 48px; }
-  .nav-toggle { min-width: 44px; min-height: 44px; border-radius: 10px; color: #103b6a; cursor: pointer; }
-  .nav-toggle:focus-visible { outline: 3px solid #246b96; outline-offset: 2px; }
+  .nav-toggle { min-width: 44px; min-height: 44px; border-radius: 10px; color: #012456; cursor: pointer; }
+  .nav-toggle:focus-visible { outline: 3px solid #125079; outline-offset: 2px; }
 }
 @media screen and (max-width: 680px) {
   html, body { max-width: 100%; overflow-x: clip; }

@@ -3,24 +3,24 @@
        PALETA OFICIAL Plataforma Educacional
     =========================== */
 
-    --azul: #10284b;
-    --azul-escuro: #10284b;
-    --azul-hover: #0891B2;
-    --azul-claro: #EAF8FA;
+    --azul: #012456;
+    --azul-escuro: #012456;
+    --azul-hover: #159d42;
+    --azul-claro: #eefaf0;
 
-    --ciano: #10B7C7;
-    --ciano-escuro: #0891B2;
-    --ciano-claro: rgba(16, 183, 199, 0.12);
+    --ciano: #1bcb32;
+    --ciano-escuro: #159d42;
+    --ciano-claro: rgba(27, 203, 50, 0.12);
 
-    --fundo: #F6F8FC;
+    --fundo: #eef5fa;
     --branco: #FFFFFF;
     --borda: #E5E7EB;
 
-    --texto: #1E293B;
-    --texto-forte: #10284b;
+    --texto: #012456;
+    --texto-forte: #012456;
     --texto-suave: #64748B;
 
-    --sombra: 0 12px 35px rgba(13, 45, 98, 0.10);
+    --sombra: 0 12px 35px rgba(1, 36, 86, 0.10);
     --radius: 18px;
 
     --largura-sidebar: 280px;
@@ -80,13 +80,13 @@ body {
 
     background: linear-gradient(
         90deg,
-        #10284b 0%,
-        #10284b 50%,
-        #0891B2 100%
+        #012456 0%,
+        #012456 50%,
+        #159d42 100%
     );
 
     color: var(--branco);
-    box-shadow: 0 6px 20px rgba(13, 45, 98, 0.12);
+    box-shadow: 0 6px 20px rgba(1, 36, 86, 0.12);
 }
 
 .topbar-conteudo {
@@ -180,7 +180,7 @@ a:hover {
 }
 
 ::selection {
-    background: rgba(16, 183, 199, 0.22);
+    background: rgba(27, 203, 50, 0.22);
     color: var(--azul);
 }
 
@@ -194,13 +194,13 @@ a:hover {
 }
 
 ::-webkit-scrollbar-track {
-    background: #EEF2F7;
+    background: #eef5fa;
 }
 
 ::-webkit-scrollbar-thumb {
     background: #B7C4D4;
     border-radius: 999px;
-    border: 2px solid #EEF2F7;
+    border: 2px solid #eef5fa;
 }
 
 ::-webkit-scrollbar-thumb:hover {

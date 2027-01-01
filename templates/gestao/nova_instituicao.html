@@ -19,12 +19,12 @@
 <form method="POST" enctype="multipart/form-data" id="form-instituicao">
 
     <!-- Acesso por instituição (o Admin Geral define os módulos permitidos). -->
-    <section class="card form-card" style="border:1px solid #d4e5ed;border-radius:14px;padding:20px;margin:18px 0;background:#f7fcfc">
-      <h2 style="color:#163b57;margin:0 0 8px">Módulos habilitados nesta instituição</h2>
+    <section class="card form-card" style="border:1px solid #eef5fa;border-radius:14px;padding:20px;margin:18px 0;background:#eefaf0">
+      <h2 style="color:#012456;margin:0 0 8px">Módulos habilitados nesta instituição</h2>
       <p style="font-size:13px;color:#587388;margin-bottom:14px">Desmarcar um módulo oculta o acesso dos usuários vinculados e bloqueia suas páginas principais. Novas instituições começam com todos habilitados.</p>
       <div style="display:flex;gap:18px;flex-wrap:wrap">
        {% for codigo,nome in [('horarios','Horários'),('diario','Diário de Classe'),('avaliacoes','Avaliações / Provas')] %}
-        <label style="display:flex;gap:9px;align-items:center;border:1px solid #d2e2e8;background:white;border-radius:10px;padding:12px 15px;font-weight:700;color:#234960">
+        <label style="display:flex;gap:9px;align-items:center;border:1px solid #d1f5d5;background:white;border-radius:10px;padding:12px 15px;font-weight:700;color:#012456">
          <input type="checkbox" name="modulos_instituicao" value="{{ codigo }}" {% if true %}checked{% endif %}>
          {{ nome }}
         </label>
@@ -735,7 +735,7 @@
     padding: 24px;
     margin-top: 22px;
     background: #ffffff;
-    border: 1px solid #dbe5f2;
+    border: 1px solid #eef5fa;
     border-radius: 18px;
 }
 
@@ -753,7 +753,7 @@
 
 #card-componentes .bloco-componentes-topo h3 {
     margin: 0 0 6px;
-    color: #123b82;
+    color: #012456;
     font-size: 18px;
     font-weight: 800;
 }
@@ -813,8 +813,8 @@
     gap: 12px;
     margin-top: 20px;
     padding: 18px;
-    background: #f8fafc;
-    border: 1px dashed #b8c8e2;
+    background: #eef5fa;
+    border: 1px dashed #cedfec;
     border-radius: 14px;
 }
 
@@ -826,7 +826,7 @@
 }
 
 #card-componentes .adicionar-componente-label {
-    color: #173f7a;
+    color: #012456;
     font-size: 14px;
     font-weight: 750;
 }
@@ -835,11 +835,11 @@
     width: 100%;
     height: 48px;
     padding: 0 15px;
-    color: #173f7a;
+    color: #012456;
     font-family: inherit;
     font-size: 15px;
     background: #ffffff;
-    border: 1px solid #c9d5e7;
+    border: 1px solid #cedfec;
     border-radius: 11px;
     outline: none;
     box-sizing: border-box;
@@ -851,8 +851,8 @@
 }
 
 #card-componentes .novo-componente-input:focus {
-    border-color: #2458a6;
-    box-shadow: 0 0 0 3px rgba(36, 88, 166, .12);
+    border-color: #125079;
+    box-shadow: 0 0 0 3px rgba(18, 80, 121, .12);
 }
 
 #card-componentes .btn-adicionar-componente {
@@ -868,17 +868,17 @@
     font-size: 15px;
     font-weight: 750;
     white-space: nowrap;
-    background: #174898;
-    border: 1px solid #174898;
+    background: #125079;
+    border: 1px solid #125079;
     border-radius: 11px;
     cursor: pointer;
     transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
 
 #card-componentes .btn-adicionar-componente:hover {
-    background: #103b82;
-    border-color: #103b82;
-    box-shadow: 0 7px 16px rgba(23, 72, 152, .18);
+    background: #012456;
+    border-color: #012456;
+    box-shadow: 0 7px 16px rgba(1, 36, 86, .18);
     transform: translateY(-1px);
 }
 
@@ -945,13 +945,13 @@
 }
 
 .upload-logo-caixa:hover {
-    background: #f8fafc;
-    border-color: #2458a6;
+    background: #eef5fa;
+    border-color: #125079;
 }
 
 .upload-logo-input:focus + .upload-logo-caixa {
-    border-color: #2458a6;
-    box-shadow: 0 0 0 3px rgba(36, 88, 166, .12);
+    border-color: #125079;
+    box-shadow: 0 0 0 3px rgba(18, 80, 121, .12);
 }
 
 .upload-logo-botao {
@@ -965,7 +965,7 @@
     font-size: 14px;
     font-weight: 750;
     white-space: nowrap;
-    background: #174898;
+    background: #125079;
     border-radius: 9px;
 }
 

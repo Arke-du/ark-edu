@@ -11,13 +11,13 @@
   <strong style="color:#0c7c65">✓ Avaliação entregue. Suas respostas foram registradas.</strong>
   <p class="aluno-resposta-caption">Você pode consultar o que respondeu, mas não poderá alterar suas respostas após a entrega.</p>
  {% else %}
-  <strong style="color:#10284b">Aplicação impressa</strong>
+  <strong style="color:#012456">Aplicação impressa</strong>
   <p class="aluno-resposta-caption">A nota e as respostas só aparecem conforme forem registradas e corrigidas pela instituição.</p>
  {% endif %}
  {% if prova.nota_visivel %}
   <p class="aluno-nota" style="font-size:26px;margin:16px 0 0">Nota: {{ '%.2f'|format(prova.nota_final)|replace('.',',') }}</p>
  {% elif prova.resultado_liberado and not prova.tem_nota %}
-  <p style="color:#087b99;font-weight:800">Resultado liberado · avaliação sem nota numérica</p>
+  <p style="color:#0f8d49;font-weight:800">Resultado liberado · avaliação sem nota numérica</p>
  {% elif prova.aguarda_correcao and prova.tipo_aplicacao=='digital' and prova.enviada_em %}
   <p class="aluno-resposta-aviso">A correção das questões discursivas ainda está pendente. As respostas continuam disponíveis, mas o resultado completo só será exibido após a correção, respeitando a configuração do professor.</p>
  {% elif prova.tipo_aplicacao=='digital' and prova.politica_resultados=='apos_periodo' %}
@@ -40,10 +40,10 @@
   {% endif %}
   {% if questao.imagem %}<img class="aluno-imagem" src="{{ upload_url(questao.imagem) }}" alt="Imagem da questão" loading="lazy">{% endif %}
   {% if questao.discursiva %}
-   <strong style="color:#10284b;font-size:13px">Sua resposta</strong>
+   <strong style="color:#012456;font-size:13px">Sua resposta</strong>
    <div class="aluno-resposta-discursiva">{{ questao.marcada or ('Resposta manuscrita registrada na avaliação impressa.' if questao.manuscrita else 'Nenhuma resposta registrada.') }}</div>
    {% if prova.resultado_liberado %}
-    {% if questao.nota_discursiva is not none %}<p style="font-size:13px;color:#10284b;font-weight:800">Pontuação: {{ questao.nota_discursiva }}</p>{% endif %}
+    {% if questao.nota_discursiva is not none %}<p style="font-size:13px;color:#012456;font-weight:800">Pontuação: {{ questao.nota_discursiva }}</p>{% endif %}
     {% if questao.comentario %}<p class="aluno-resposta-caption"><strong>Comentário do professor:</strong> {{ questao.comentario }}</p>{% endif %}
    {% endif %}
   {% else %}
@@ -67,7 +67,7 @@
  </section>
  {% endfor %}
  {% else %}
- <div class="aluno-card"><h2 style="color:#10284b;margin-top:0">Respostas ainda não disponíveis</h2><p style="color:#64748b">A avaliação está vinculada ao seu cadastro, mas ainda não possui respostas registradas para consulta.</p></div>
+ <div class="aluno-card"><h2 style="color:#012456;margin-top:0">Respostas ainda não disponíveis</h2><p style="color:#64748b">A avaliação está vinculada ao seu cadastro, mas ainda não possui respostas registradas para consulta.</p></div>
  {% endif %}
 </div>
 {% endblock %}
