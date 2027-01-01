@@ -1,7 +1,7 @@
-"""Paletas globais configuráveis pelo Administrador Geral.
+"""Paleta global fixa.
 
 Não altera dados acadêmicos, usuários, assinaturas nem logos institucionais.
-As duas paletas são persistidas por âmbito no mesmo SQLite da aplicação.
+Preferências antigas não são consultadas.
 """
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ import sqlite3
 from flask import abort, flash, g, make_response, redirect, request, session, url_for
 
 PADRAO = {
-    "plataforma": {"principal": "#140175", "secundaria": "#FF7900", "destaque": "#62F50B"},
-    "site": {"principal": "#140175", "secundaria": "#FF7900", "destaque": "#62F50B"},
+    "plataforma": {"principal": "#140175", "secundaria": "#3454D1", "destaque": "#00CFFD"},
+    "site": {"principal": "#140175", "secundaria": "#3454D1", "destaque": "#00CFFD"},
 }
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -87,7 +87,7 @@ def folha_cores(ambito, cores):
  body:not(.site-editorial) :is(.content,.main) :is(.btn-primary,.btn-primario,.btn-salvar,.botao-principal,[class*="btn-principal"],[class*="btn-criar"],[class*="btn-adicionar"],[class*="btn-novo"]):hover {{background:{hover} !important;border-color:{hover} !important;}}
  body:not(.site-editorial) :is(.pf-btn,.aluno-btn-primario) {{background:{p} !important;color:{texto_p} !important;}}
  body:not(.site-editorial) :is(.pf-tabs a,.pf-admin-link,.pf-stage h3) {{color:{p} !important;}}
- body:not(.site-editorial) :is(.content,.aluno-conteudo) :is(input,select,textarea):focus {{border-color:{s} !important;box-shadow:0 0 0 3px {rgba(s,'.20')} !important;}}
+ body:not(.site-editorial) :is(.content,.aluno-conteudo) :is(input,select,textarea):focus {{border-color:#9CA3AF !important;box-shadow:none !important;}}
  body:not(.site-editorial) :is(input[type="checkbox"],input[type="radio"],progress) {{accent-color:{s};}}
  body:not(.site-editorial) :is(.content,.aluno-conteudo) :is(table th,table thead td) {{background:{p} !important;color:{texto_p} !important;}}
  body:not(.site-editorial) :is(.pf-note,.pf-head) {{background:{fundo} !important;}}
@@ -97,7 +97,7 @@ def folha_cores(ambito, cores):
  body:not(.site-editorial) .aluno-menu-toggle {{color:{p} !important;}}
  body:not(.site-editorial) .login-area h1,body:not(.site-editorial) .login-area .esqueci a,body:not(.site-editorial) .login-area .info strong {{color:{p} !important;}}
  body:not(.site-editorial) .login-area button {{background:{p} !important;color:{texto_p} !important;}}
- body:not(.site-editorial) .login-area input:focus {{border-color:{s} !important;box-shadow:0 0 0 4px {rgba(s,'.18')} !important;}}
+ body:not(.site-editorial) .login-area input:focus {{border-color:#9CA3AF !important;box-shadow:none !important;}}
  body:not(.site-editorial) .wrap .top h1,body:not(.site-editorial) .wrap .section h2,body:not(.site-editorial) .wrap .price,body:not(.site-editorial) .wrap .back {{color:{p} !important;}}
  body:not(.site-editorial) .wrap a.btn:not(.secondary) {{background:{p} !important;color:{texto_p} !important;}}
  body:not(.site-editorial) .wrap a.btn.secondary {{color:{p} !important;border-color:{p} !important;}}
@@ -128,35 +128,9 @@ def folha_cores(ambito, cores):
 
 
 def init_tema_personalizado(app, db_path):
-    def abrir():
-        con = sqlite3.connect(db_path, timeout=15)
-        con.row_factory = sqlite3.Row
-        return con
-
-    # Migração aditiva e idempotente, sem tocar nas demais tabelas.
-    with closing(abrir()) as db:
-        db.execute('''CREATE TABLE IF NOT EXISTS identidade_cores (
-            ambito TEXT PRIMARY KEY CHECK(ambito IN ('plataforma','site')),
-            principal TEXT NOT NULL,
-            secundaria TEXT NOT NULL,
-            destaque TEXT NOT NULL,
-            atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )''')
-        db.commit()
-
+    # Fixed brand palette; legacy database preferences are intentionally ignored.
     def carregar_temas():
-        if hasattr(g, '_temas_personalizados'):
-            return g._temas_personalizados
-        valores = {ambito: dict(cores) for ambito, cores in PADRAO.items()}
-        with closing(abrir()) as db:
-            for reg in db.execute('SELECT ambito, principal, secundaria, destaque FROM identidade_cores'):
-                if reg['ambito'] in PADRAO:
-                    try:
-                        valores[reg['ambito']] = {campo: validar_cor(reg[campo]) for campo in ('principal','secundaria','destaque')}
-                    except ValueError:
-                        app.logger.warning('Paleta inválida no banco ignorada: %s', reg['ambito'])
-        g._temas_personalizados = valores
-        return valores
+        return {ambito: dict(cores) for ambito, cores in PADRAO.items()}
 
     @app.context_processor
     def contexto_tema_personalizado():
@@ -171,38 +145,5 @@ def init_tema_personalizado(app, db_path):
         resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         resp.headers['X-Content-Type-Options'] = 'nosniff'
         return resp
-
-    @app.post('/admin/cores-sistema')
-    def salvar_cores_sistema():
-        if not session.get('usuario_id') or session.get('usuario_cargo') != 'Administrador Geral':
-            abort(403)
-        esperado = session.get('_csrf_marca', '')
-        recebido = request.form.get('csrf_marca', '')
-        if not esperado or not recebido or not secrets.compare_digest(esperado, recebido):
-            abort(403)
-        ambito = request.form.get('ambito', '')
-        if ambito not in PADRAO:
-            abort(400)
-        operacao = request.form.get('operacao', 'salvar')
-        if operacao not in ('salvar','restaurar'):
-            abort(400)
-        try:
-            with closing(abrir()) as db:
-                if operacao == 'restaurar':
-                    db.execute('DELETE FROM identidade_cores WHERE ambito=?', (ambito,))
-                    mensagem = 'Paleta padrão restaurada.'
-                else:
-                    p, s, d = [validar_cor(request.form.get(c)) for c in ('principal','secundaria','destaque')]
-                    db.execute('''INSERT INTO identidade_cores(ambito,principal,secundaria,destaque,atualizado_em)
-                        VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(ambito) DO UPDATE SET
-                        principal=excluded.principal, secundaria=excluded.secundaria,
-                        destaque=excluded.destaque, atualizado_em=CURRENT_TIMESTAMP''', (ambito,p,s,d))
-                    mensagem = 'Cores atualizadas com sucesso.'
-                db.commit()
-            flash(f'{"Site institucional" if ambito == "site" else "Plataforma"}: {mensagem}', 'success')
-        except (ValueError, sqlite3.Error) as ex:
-            app.logger.warning('Falha ao salvar cores da identidade visual: %s', ex)
-            flash('Não foi possível salvar as cores. Confira os valores informados.', 'erro')
-        return redirect(url_for('meu_perfil') + '#cores-sistema')
 
     app.extensions['tema_cores_atual'] = carregar_temas

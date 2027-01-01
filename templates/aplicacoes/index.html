@@ -12,21 +12,21 @@
 .ap-layout-head strong{display:block;font-size:18px;color:#122640}.ap-layout-head span{display:block;margin-top:4px;font-size:13px;color:#64748b;line-height:1.4}
 .ap-layout-close{border:0;background:transparent;font-size:25px;line-height:1;color:#64748b;cursor:pointer}
 .ap-layout-body{padding:18px 22px}.ap-layout-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ap-layout-option{display:flex;gap:10px;align-items:flex-start;padding:15px;border:1px solid #f3f0fa;border-radius:14px;background:#f3f0fa;cursor:pointer}
+.ap-layout-option{display:flex;gap:10px;align-items:flex-start;padding:15px;border:1px solid #F4F6FB;border-radius:14px;background:#F4F6FB;cursor:pointer}
 .ap-layout-option input{margin-top:2px;width:18px;height:18px}.ap-layout-option strong{display:block;font-size:14px;color:#122640}.ap-layout-option small{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:#64748b}
-.ap-layout-note{margin:14px 0 0;padding:11px 12px;border-radius:11px;background:#f3f0fa;color:#475569;font-size:12px;line-height:1.4}
+.ap-layout-note{margin:14px 0 0;padding:11px 12px;border-radius:11px;background:#F4F6FB;color:#475569;font-size:12px;line-height:1.4}
 .ap-layout-footer{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:10px}
 @media(max-width:620px){.ap-layout-options{grid-template-columns:1fr}}
 
 :root{
     --ap-primary:#140175;
     --ap-primary-dark:#140175;
-    --ap-blue:#2b1889;
+    --ap-blue:#2944AB;
     --ap-blue-hover:#140175;
     --ap-text:#140175;
     --ap-muted:#667085;
-    --ap-border:#f3f0fa;
-    --ap-background:#f3f0fa;
+    --ap-border:#F4F6FB;
+    --ap-background:#F4F6FB;
     --ap-success:#087a55;
     --ap-success-soft:#eaf8f2;
     --ap-danger:#c93737;
@@ -261,7 +261,7 @@
     height:36px;
     padding:0 11px;
     border-radius:999px;
-    background:#f3f0fa;
+    background:#F4F6FB;
     color:var(--ap-primary);
     font-size:13px;
     font-weight:900;
@@ -327,7 +327,7 @@
     flex:none;
     padding:8px 12px;
     border-radius:999px;
-    background:#f3f0fa;
+    background:#F4F6FB;
     color:var(--ap-primary);
     font-size:12px;
     font-weight:900;
@@ -347,12 +347,12 @@
 }
 
 .ap-status-em-andamento{
-    background:#fff7e8;
+    background:#EDF3FF;
     color:#b86408;
 }
 
 .ap-status-planejada{
-    background:#f3f0fa;
+    background:#F4F6FB;
     color:var(--ap-primary);
 }
 
@@ -368,9 +368,9 @@
 .ap-metric{
     min-width:0;
     padding:14px 15px;
-    border:1px solid #f3f0fa;
+    border:1px solid #F4F6FB;
     border-radius:13px;
-    background:#f3f0fa;
+    background:#F4F6FB;
 }
 
 .ap-metric small{
@@ -413,7 +413,7 @@
     gap:16px;
     padding:16px 22px;
     border-top:1px solid var(--ap-border);
-    background:#f3f0fa;
+    background:#F4F6FB;
 }
 
 .ap-actions-main{
@@ -438,15 +438,15 @@
 }
 
 .ap-btn-discursive{
-    border-color:#f3f0fa;
+    border-color:#F4F6FB;
     background:#eef4fa;
-    color:#2b1889;
+    color:#2944AB;
 }
 
 .ap-btn-discursive:hover{
     border-color:#cedfec;
-    background:#f3f0fa;
-    color:#2b1889;
+    background:#F4F6FB;
+    color:#2944AB;
 }
 
 /* VAZIO */
@@ -455,7 +455,7 @@
     padding:55px 25px;
     border:1px dashed #cbd5e1;
     border-radius:16px;
-    background:#f3f0fa;
+    background:#F4F6FB;
     text-align:center;
     color:var(--ap-muted);
 }
@@ -467,7 +467,7 @@
     height:58px;
     margin:0 auto 15px;
     border-radius:17px;
-    background:#f3f0fa;
+    background:#F4F6FB;
     color:var(--ap-primary);
     font-size:25px;
     font-weight:900;
@@ -556,7 +556,7 @@
 .ap-modal-name{
     margin-top:20px;
     padding:14px 16px;
-    border:1px solid #f3f0fa;
+    border:1px solid #F4F6FB;
     border-radius:13px;
     background:#f7fafc;
     color:var(--ap-primary);
@@ -582,7 +582,7 @@
     gap:10px;
     padding:16px 22px;
     border-top:1px solid var(--ap-border);
-    background:#f3f0fa;
+    background:#F4F6FB;
 }
 
 /* RESPONSIVIDADE */
@@ -817,10 +817,10 @@
 
                     <div style="margin:6px 0 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                       {% if aplicacao.tipo_aplicacao == 'digital' %}
-                      <span style="background:#eefaf0;border:1px solid #69d982;color:#e46900;border-radius:30px;padding:6px 12px;font-size:12px;font-weight:800">Digital · Portal do Aluno</span>
+                      <span style="background:#EDF3FF;border:1px solid #00CFFD;color:#3454D1;border-radius:30px;padding:6px 12px;font-size:12px;font-weight:800">Digital · Portal do Aluno</span>
                       <small style="color:#64748b">{{ aplicacao.inicio_em|replace('T',' ') }} até {{ aplicacao.fim_em|replace('T',' ') }} · {{ aplicacao.duracao_minutos }} min · Resultados: {{ {'entrega':'na entrega', 'apos_periodo':'após o período', 'oculto':'ocultos'}.get(aplicacao.politica_resultados or 'oculto', 'ocultos') }}</small>
                       {% else %}
-                      <span style="background:#f3f0fa;color:#140175;border-radius:30px;padding:6px 12px;font-size:12px;font-weight:800">Impressa</span>
+                      <span style="background:#F4F6FB;color:#140175;border-radius:30px;padding:6px 12px;font-size:12px;font-weight:800">Impressa</span>
                       {% endif %}
                     </div>
                     <div class="ap-metrics">

@@ -6,13 +6,13 @@
 :root {
     --ark-primary: #140175;
     --ark-primary-strong: #140175;
-    --ark-accent: #ff7900;
+    --ark-accent: #3454D1;
     --ark-accent-strong: #159d42;
     --ark-text: #122640;
     --ark-text-muted: #64748b;
     --ark-surface: #ffffff;
-    --ark-surface-soft: #f3f0fa;
-    --ark-border: #f3f0fa;
+    --ark-surface-soft: #F4F6FB;
+    --ark-border: #F4F6FB;
     --ark-border-strong: #cbd5e1;
     --ark-danger: #dc2626;
     --ark-success: #15803d;
@@ -316,7 +316,7 @@ a[class*="botao"] {
 .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .content select:focus,
 .content textarea:focus {
-    border-color: #2b1889 !important;
+    border-color: #2944AB !important;
     box-shadow: 0 0 0 4px rgba(18, 80, 121, .10) !important;
     outline: none !important;
 }
@@ -376,7 +376,7 @@ body.ark-legacy-page {
     margin: 0 !important;
     min-height: 100vh;
     padding: 36px !important;
-    background: #f3f0fa !important;
+    background: #F4F6FB !important;
     color: var(--ark-text) !important;
     font-family: var(--ark-font) !important;
 }
@@ -448,10 +448,10 @@ body.ark-legacy-page .voltar {
 :root {
     --ark-primary: #140175;
     --ark-primary-strong: #140175;
-    --ark-accent: #ff7900;
+    --ark-accent: #3454D1;
     --ark-text: #140175;
     --ark-text-muted: #64748b;
-    --ark-border: #f3f0fa;
+    --ark-border: #F4F6FB;
     --ark-border-strong: #cedfec;
     --ark-radius-sm: 8px;
     --ark-radius-md: 12px;
@@ -467,7 +467,7 @@ html {
 }
 
 body {
-    background: #f3f0fa;
+    background: #F4F6FB;
     color: var(--ark-text);
 }
 
@@ -514,8 +514,8 @@ body.ark-legacy-page main h1 {
 .ark-page-eyebrow,
 [class$="-etiqueta"],
 [class*="-etiqueta "] {
-    border: 1px solid #f3f0fa !important;
-    background: #f3f0fa !important;
+    border: 1px solid #F4F6FB !important;
+    background: #F4F6FB !important;
     color: #140175 !important;
     font-size: 11px !important;
     font-weight: 750 !important;
@@ -600,7 +600,7 @@ a[class*="botao"] {
 .card,
 [class$="-card"],
 [class*="-card "] {
-    border-color: #f3f0fa !important;
+    border-color: #F4F6FB !important;
     border-radius: 16px !important;
     box-shadow: 0 10px 28px rgba(1, 36, 86,.07) !important;
 }
@@ -636,11 +636,11 @@ body.ark-legacy-page table th {
 
 .content table td {
     color: #334155;
-    border-color: #f3f0fa !important;
+    border-color: #F4F6FB !important;
 }
 
 .content table tbody tr:hover td {
-    background: #f3f0fa !important;
+    background: #F4F6FB !important;
 }
 
 @media (max-width: 700px) {
@@ -675,7 +675,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 }
 .content select:not([multiple]):not([size]):not(.select2-hidden-accessible):focus-visible {
     outline: none;
-    border-color: #e46900;
+    border-color: #3454D1;
     box-shadow: 0 0 0 3px rgba(27, 203, 50,.16);
 }
-.content select:not([multiple]):not([size]):disabled {background-color:#f3f0fa;color:#81939e;cursor:not-allowed}
+.content select:not([multiple]):not([size]):disabled {background-color:#F4F6FB;color:#81939e;cursor:not-allowed}

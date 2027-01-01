@@ -8,7 +8,7 @@
   .mobile-nav-actions { margin-top: 8px; padding: 12px 4px 4px; }
   .mobile-nav-actions .btn { min-height: 48px; }
   .nav-toggle { min-width: 44px; min-height: 44px; border-radius: 10px; color: #140175; cursor: pointer; }
-  .nav-toggle:focus-visible { outline: 3px solid #2b1889; outline-offset: 2px; }
+  .nav-toggle:focus-visible { outline: 3px solid #2944AB; outline-offset: 2px; }
 }
 @media screen and (max-width: 680px) {
   html, body { max-width: 100%; overflow-x: clip; }

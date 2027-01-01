@@ -1,14 +1,14 @@
 /* Aperfeiçoamento V45 de relatório impresso e pré-visualização */
 @import url('diario-relatorios-v44.css');
 .dc-report-root .dc-report-filters{padding:19px 23px}
-.dc-report-root .dc-report-ready{background:#eefaf0;border:1px solid #eefaf0;padding:15px 19px;border-radius:13px}
+.dc-report-root .dc-report-ready{background:#EDF3FF;border:1px solid #EDF3FF;padding:15px 19px;border-radius:13px}
 .dc-report-root .dc-report-document{padding:30px 34px}
 .dc-report-root .dc-print-section-title{break-after:avoid-page;page-break-after:avoid}
 .dc-report-root .dc-print-table-title{break-after:avoid-page;page-break-after:avoid}
 .dc-report-root .dc-report-signatures{break-inside:avoid;page-break-inside:avoid}
 .dc-report-root .dc-report-freq-page{break-inside:avoid-page;page-break-inside:avoid}
 .dc-report-root .dc-report-table td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
-.dc-report-root .dc-report-table thead th{background:#eefaf0;color:#140175}
+.dc-report-root .dc-report-table thead th{background:#EDF3FF;color:#140175}
 .dc-report-root .dc-report-content td:last-child{text-align:left;white-space:pre-wrap}
 @media print{
   .dc-report-root .dc-report-document{padding:0!important;max-width:none!important;overflow:visible!important}
@@ -23,7 +23,7 @@
 }
 
 .dc-report-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
-.dc-report-overview>div{background:#fff;border:1px solid #f3f0fa;border-radius:11px;padding:12px 15px;display:grid;gap:4px}
+.dc-report-overview>div{background:#fff;border:1px solid #F4F6FB;border-radius:11px;padding:12px 15px;display:grid;gap:4px}
 .dc-report-overview span{font-size:10px;color:#6b8798;font-weight:720}
 .dc-report-overview strong{font-size:21px;color:#140175}
 @media(max-width:700px){.dc-report-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}

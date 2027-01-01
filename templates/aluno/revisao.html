@@ -17,7 +17,7 @@
  {% if prova.nota_visivel %}
   <p class="aluno-nota" style="font-size:26px;margin:16px 0 0">Nota: {{ '%.2f'|format(prova.nota_final)|replace('.',',') }}</p>
  {% elif prova.resultado_liberado and not prova.tem_nota %}
-  <p style="color:#e46900;font-weight:800">Resultado liberado · avaliação sem nota numérica</p>
+  <p style="color:#3454D1;font-weight:800">Resultado liberado · avaliação sem nota numérica</p>
  {% elif prova.aguarda_correcao and prova.tipo_aplicacao=='digital' and prova.enviada_em %}
   <p class="aluno-resposta-aviso">A correção das questões discursivas ainda está pendente. As respostas continuam disponíveis, mas o resultado completo só será exibido após a correção, respeitando a configuração do professor.</p>
  {% elif prova.tipo_aplicacao=='digital' and prova.politica_resultados=='apos_periodo' %}

@@ -17,7 +17,7 @@ import uuid
 from flask import abort, flash, jsonify, redirect, request, send_file, session, url_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-CORES = {"roxo": "#140175", "laranja": "#ff7900", "verde": "#62f50b", "ciano": "#00c7fa"}
+CORES = {"roxo": "#140175", "laranja": "#3454D1", "verde": "#00CFFD", "ciano": "#00CFFD"}
 CAMPOS = {
     "logo_plataforma": "Logo da plataforma",
     "logo_site": "Logo do site institucional",

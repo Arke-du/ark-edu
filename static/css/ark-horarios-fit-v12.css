@@ -1,15 +1,15 @@
 /* Plataforma Educacional V12 — quadro escolar integrado / semana inteira em tela ampliada.
    Arquivo de overrides, preservando todas as interações V10/V11. */
 :root{--ark-cell:26px;--ark-name:156px;--ark-slot-font:10px}
-.ark-t-page{background:#f3f0fa;color:#140175;min-width:0}
+.ark-t-page{background:#F4F6FB;color:#140175;min-width:0}
 .ark-t-main{padding:12px 14px 22px;max-width:none!important}
-.ark-t-topbar{background:#fff;border:1px solid #f3f0fa;border-radius:12px;box-shadow:0 5px 18px #123b6220;color:#140175;margin:8px 12px 0;padding:8px 14px;min-height:58px}
-.ark-t-top-right a{color:#140175;background:#f3f0fa;border:1px solid #f3f0fa}
+.ark-t-topbar{background:#fff;border:1px solid #F4F6FB;border-radius:12px;box-shadow:0 5px 18px #123b6220;color:#140175;margin:8px 12px 0;padding:8px 14px;min-height:58px}
+.ark-t-top-right a{color:#140175;background:#F4F6FB;border:1px solid #F4F6FB}
 .ark-t-brand-name strong{color:#140175}.ark-t-brand-name small{color:#64839b}
 .ark-t-page-head{margin:0 0 10px;padding:0 4px}
 .ark-t-page-head h1{margin:2px 0 3px;font-size:clamp(21px,2vw,25px);color:#140175}
 .ark-t-page-head p{font-size:11.5px;max-width:1050px;color:#688098}
-.ark-t-overline{font-size:9px;color:#e46900}
+.ark-t-overline{font-size:9px;color:#3454D1}
 .ark-t-toolbar{gap:9px;padding:8px 10px;margin-bottom:8px;border-radius:10px;box-shadow:0 3px 13px #153a5b0f}
 .ark-t-toolbar-group{gap:4px}
 .ark-t-toolbar-label{font-size:9px}
@@ -22,8 +22,8 @@
 .ark-t-status-row strong{font-size:12px}
 .ark-t-zoom{gap:7px;font-size:10px}
 .ark-t-zoom input{width:76px}
-.ark-t-fit-button{border:1px solid #d1f5d5;background:#eefaf0;color:#e46900;border-radius:6px;padding:5px 7px;font-size:10px;font-weight:850;cursor:pointer}
-.ark-t-fit-button:hover{background:#eefaf0}
+.ark-t-fit-button{border:1px solid #DCE8FF;background:#EDF3FF;color:#3454D1;border-radius:6px;padding:5px 7px;font-size:10px;font-weight:850;cursor:pointer}
+.ark-t-fit-button:hover{background:#EDF3FF}
 .ark-t-grid-caption{padding:10px 13px;gap:10px}
 .ark-t-grid-caption strong{font-size:13px}
 .ark-t-grid-caption small{font-size:10px;margin-top:2px}
@@ -37,21 +37,21 @@
 .ark-t-board table{table-layout:fixed;width:max-content!important;min-width:100%;max-width:none!important;border-collapse:separate;border-spacing:0;margin:0}
 .ark-t-board thead th{border-right:1px solid #cedfec;border-bottom:1px solid #cedfec;font-size:9px;height:auto;white-space:nowrap}
 .ark-t-board thead .ark-t-day{height:25px;padding:2px 0;font-size:10px;letter-spacing:.02em;background:#140175;color:#fff;top:0;z-index:8}
-.ark-t-board thead .ark-t-shift-label{position:sticky;top:25px;height:20px;padding:1px 0;background:#eefaf0;color:#e46900;z-index:7;font-size:9px;letter-spacing:.02em;border-left:2px solid #ff7900}
-.ark-t-board thead .ark-t-shift-label[data-turno="V"]{background:#ebf7f2;color:#e46900;border-left-color:#ff7900}
-.ark-t-board thead .ark-t-shift-label[data-turno="N"]{background:#f3f0fa;color:#3a248c}
-.ark-t-board thead .ark-t-period-head{position:sticky;top:45px;z-index:6;min-width:var(--ark-cell);width:var(--ark-cell);max-width:var(--ark-cell);height:23px;padding:2px 0;font-size:9px;color:#140175;background:#f3f0fa}
-.ark-t-board thead .ark-t-period-head.ark-t-start-day{border-left:2px solid #e46900}
-.ark-t-board thead .ark-t-period-head.ark-t-start-turno:not(.ark-t-start-day){border-left:2px solid #69d982}
+.ark-t-board thead .ark-t-shift-label{position:sticky;top:25px;height:20px;padding:1px 0;background:#EDF3FF;color:#3454D1;z-index:7;font-size:9px;letter-spacing:.02em;border-left:2px solid #3454D1}
+.ark-t-board thead .ark-t-shift-label[data-turno="V"]{background:#ebf7f2;color:#3454D1;border-left-color:#3454D1}
+.ark-t-board thead .ark-t-shift-label[data-turno="N"]{background:#F4F6FB;color:#3a248c}
+.ark-t-board thead .ark-t-period-head{position:sticky;top:45px;z-index:6;min-width:var(--ark-cell);width:var(--ark-cell);max-width:var(--ark-cell);height:23px;padding:2px 0;font-size:9px;color:#140175;background:#F4F6FB}
+.ark-t-board thead .ark-t-period-head.ark-t-start-day{border-left:2px solid #3454D1}
+.ark-t-board thead .ark-t-period-head.ark-t-start-turno:not(.ark-t-start-day){border-left:2px solid #00CFFD}
 .ark-t-board th.ark-t-corner{position:sticky;top:0;left:0;z-index:12;padding:6px 8px;min-width:var(--ark-name);width:var(--ark-name);max-width:var(--ark-name);font-size:10px;background:#140175;text-align:left}
 .ark-t-board th.ark-t-corner small{font-size:8px;margin-top:3px;line-height:1.15}
 .ark-t-board tbody th{min-width:var(--ark-name);width:var(--ark-name);max-width:var(--ark-name);padding:3px 7px;font-size:10px;line-height:1.1}
 .ark-t-board tbody th .ark-t-row-title{font-size:10px;line-height:1.2;display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0}
 .ark-t-board tbody th .ark-t-row-sub{font-size:8px;line-height:1.1;margin-top:2px}
-.ark-t-row-turno{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#eefaf0;color:#e46900;border:1px solid #d1f5d5;font-size:9px;font-weight:900}
-.ark-t-board tbody td{padding:1px;width:var(--ark-cell);min-width:var(--ark-cell);max-width:var(--ark-cell);height:31px;line-height:1;border-color:#f3f0fa}
-.ark-t-board tbody td[data-start~="ark-t-start-day"]{border-left:2px solid #00c7fa}
-.ark-t-board tbody td[data-start~="ark-t-start-turno"]:not([data-start~="ark-t-start-day"]){border-left:2px solid #d1f5d5}
+.ark-t-row-turno{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#EDF3FF;color:#3454D1;border:1px solid #DCE8FF;font-size:9px;font-weight:900}
+.ark-t-board tbody td{padding:1px;width:var(--ark-cell);min-width:var(--ark-cell);max-width:var(--ark-cell);height:31px;line-height:1;border-color:#F4F6FB}
+.ark-t-board tbody td[data-start~="ark-t-start-day"]{border-left:2px solid #00CFFD}
+.ark-t-board tbody td[data-start~="ark-t-start-turno"]:not([data-start~="ark-t-start-day"]){border-left:2px solid #DCE8FF}
 .ark-t-slot{height:28px;min-height:28px;max-height:28px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;border-radius:2px}
 .ark-t-slot .ark-t-free{font-size:10px;line-height:1}
 .ark-t-slot.occupied{color:#140175;box-shadow:inset 0 -2px 0 #143f5b15;border:1px solid #fff7}
@@ -61,7 +61,7 @@
 .ark-t-ultra-compact .ark-t-slot.occupied .ark-t-abbr{font-size:8px}
 .ark-t-slot.blocked{background:#edf1f4;color:#aebac5;border:1px dashed #d7e0e8}
 .ark-t-slot.blocked .ark-t-free{font-size:10px;opacity:1}
-.ark-t-board td.ark-t-interval{background:repeating-linear-gradient(135deg,#eefaf0 0,#eefaf0 3px,#eefaf0 3px,#eefaf0 6px)!important;color:#91a6b4;font-size:10px}
+.ark-t-board td.ark-t-interval{background:repeating-linear-gradient(135deg,#EDF3FF 0,#EDF3FF 3px,#EDF3FF 3px,#EDF3FF 6px)!important;color:#91a6b4;font-size:10px}
 .ark-t-grid-footer{font-size:9px;padding:7px 11px}
 .ark-t-tray{margin:9px 0 0;padding:13px}
 .ark-t-tray h2{font-size:15px}

@@ -131,7 +131,7 @@
 
 .btn-success{
 
-    background:#ff7900;
+    background:#3454D1;
 
     color:white;
 
@@ -210,7 +210,7 @@
 .btn-success:hover,
 .btn-success:focus,
 .btn-success:active {
-    background: #ff7900;
+    background: #3454D1;
     color: #fff;
     transform: none;
 }

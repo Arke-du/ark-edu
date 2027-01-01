@@ -2,9 +2,9 @@
    Plataforma Educacional — TABELAS, MENUS DE AÇÃO E MODAIS
    Paleta atualizada para:
    --azul: #140175;
-   --ciano: #ff7900;
+   --ciano: #3454D1;
    --ciano-escuro: #159d42;
-   --fundo: #f3f0fa;
+   --fundo: #F4F6FB;
    --texto: #140175;
    --borda: #E5E7EB;
 ===================================================== */
@@ -54,7 +54,7 @@
 }
 
 .tabela tbody tr:hover {
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 .tabela small {
@@ -140,7 +140,7 @@
 
 .btn-menu-acoes:hover,
 .btn-menu-acoes:focus {
-    background: #eefaf0;
+    background: #EDF3FF;
     border-color: rgba(27, 203, 50, 0.22);
     color: var(--azul-escuro);
     outline: none;
@@ -359,13 +359,13 @@
 }
 
 .btn-modal-cancelar {
-    background: #f3f0fa;
+    background: #F4F6FB;
     border: 1px solid var(--borda);
     color: var(--texto);
 }
 
 .btn-modal-cancelar:hover {
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 .btn-modal-confirmar {
@@ -497,7 +497,7 @@
 }
 
 .tabela-padrao tbody tr:hover {
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 .coluna-acoes {
@@ -582,7 +582,7 @@
     font-weight: 600;
     text-decoration: none;
 
-    border-bottom: 1px solid #f3f0fa;
+    border-bottom: 1px solid #F4F6FB;
 }
 
 .dropdown-acoes a:last-child {
@@ -591,7 +591,7 @@
 
 .dropdown-acoes a:hover {
     color: var(--azul);
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 .dropdown-acoes .acao-excluir {

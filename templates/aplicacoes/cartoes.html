@@ -40,7 +40,7 @@ body.print-a5 .pagina{
 html,body{
     margin:0;
     padding:0;
-    background:#f3f0fa;
+    background:#F4F6FB;
     color:#111;
     font-family:Arial,Helvetica,sans-serif;
 }
@@ -53,7 +53,7 @@ html,body{
     border:0;
     border-radius:10px;
     padding:11px 18px;
-    background:#2b1889;
+    background:#2944AB;
     color:#fff;
     font-size:14px;
     font-weight:700;
@@ -62,7 +62,7 @@ html,body{
 }
 
 .print-formatos{display:flex;gap:8px;background:transparent;box-shadow:none;padding:0}
-.print-formatos button{border:0;border-radius:10px;padding:11px 16px;background:#2b1889;color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.print-formatos button{border:0;border-radius:10px;padding:11px 16px;background:#2944AB;color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
 @media print{.print-formatos{display:none!important}}
 
 .pagina{
@@ -813,8 +813,10 @@ html,body{
     }
 }
 </style>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270102">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270104">
     <link rel="stylesheet" href="{{ url_for('css_cores_publicas', ambito='plataforma') }}">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-final-2027.css') }}?v=20270104">
 </head>
 
 <body>

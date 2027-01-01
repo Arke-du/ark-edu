@@ -16,7 +16,7 @@
 
 </div>
 
-<div class="card" style="padding:18px;margin:15px 0;border-left:4px solid #2b1889">
+<div class="card" style="padding:18px;margin:15px 0;border-left:4px solid #2944AB">
   <h3>▦ Matriz de aulas por componente curricular</h3>
   <p>Configure a quantidade semanal de aulas de cada componente por turma para utilizar no editor de horários.</p>
   <a class="btn btn-primary" href="{{ url_for('horarios_novo.matriz', escola_id=escola['id']) }}">Configurar matriz curricular em lote</a>
@@ -29,12 +29,12 @@
 >
 
     <!-- Acesso por instituição (o Admin Geral define os módulos permitidos). -->
-    <section class="card form-card" style="border:1px solid #f3f0fa;border-radius:14px;padding:20px;margin:18px 0;background:#eefaf0">
+    <section class="card form-card" style="border:1px solid #F4F6FB;border-radius:14px;padding:20px;margin:18px 0;background:#EDF3FF">
       <h2 style="color:#140175;margin:0 0 8px">Módulos habilitados nesta instituição</h2>
       <p style="font-size:13px;color:#587388;margin-bottom:14px">Desmarcar um módulo oculta o acesso dos usuários vinculados e bloqueia suas páginas principais. Novas instituições começam com todos habilitados.</p>
       <div style="display:flex;gap:18px;flex-wrap:wrap">
        {% for codigo,nome in [('horarios','Horários'),('diario','Diário de Classe'),('avaliacoes','Avaliações / Provas')] %}
-        <label style="display:flex;gap:9px;align-items:center;border:1px solid #d1f5d5;background:white;border-radius:10px;padding:12px 15px;font-weight:700;color:#140175">
+        <label style="display:flex;gap:9px;align-items:center;border:1px solid #DCE8FF;background:white;border-radius:10px;padding:12px 15px;font-weight:700;color:#140175">
          <input type="checkbox" name="modulos_instituicao" value="{{ codigo }}" {% if codigo in modulos_habilitados %}checked{% endif %}>
          {{ nome }}
         </label>
@@ -783,7 +783,7 @@
     padding: 24px;
     margin-top: 22px;
     background: #ffffff;
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 18px;
 }
 
@@ -861,7 +861,7 @@
     gap: 12px;
     margin-top: 20px;
     padding: 18px;
-    background: #f3f0fa;
+    background: #F4F6FB;
     border: 1px dashed #cedfec;
     border-radius: 14px;
 }
@@ -899,7 +899,7 @@
 }
 
 #card-componentes .novo-componente-input:focus {
-    border-color: #2b1889;
+    border-color: #2944AB;
     box-shadow: 0 0 0 3px rgba(18, 80, 121, .12);
 }
 
@@ -916,8 +916,8 @@
     font-size: 15px;
     font-weight: 750;
     white-space: nowrap;
-    background: #2b1889;
-    border: 1px solid #2b1889;
+    background: #2944AB;
+    border: 1px solid #2944AB;
     border-radius: 11px;
     cursor: pointer;
     transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
@@ -950,8 +950,8 @@
     gap: 22px;
     margin: 14px 0 24px;
     padding: 18px;
-    background: #f3f0fa;
-    border: 1px solid #f3f0fa;
+    background: #F4F6FB;
+    border: 1px solid #F4F6FB;
     border-radius: 14px;
 }
 
@@ -963,7 +963,7 @@
     min-height: 120px;
     padding: 12px;
     background: #ffffff;
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 12px;
 }
 
@@ -1014,12 +1014,12 @@
 }
 
 .upload-logo-caixa:hover {
-    background: #f3f0fa;
-    border-color: #2b1889;
+    background: #F4F6FB;
+    border-color: #2944AB;
 }
 
 .upload-logo-input:focus + .upload-logo-caixa {
-    border-color: #2b1889;
+    border-color: #2944AB;
     box-shadow: 0 0 0 3px rgba(18, 80, 121, .12);
 }
 
@@ -1034,7 +1034,7 @@
     font-size: 14px;
     font-weight: 750;
     white-space: nowrap;
-    background: #2b1889;
+    background: #2944AB;
     border-radius: 9px;
 }
 

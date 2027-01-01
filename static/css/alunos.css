@@ -23,7 +23,7 @@
     display: inline-block;
     margin-bottom: 7px;
 
-    color: #2b1889;
+    color: #2944AB;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.07em;
@@ -56,10 +56,10 @@
     align-items: center;
     justify-content: center;
 
-    color: #2b1889;
+    color: #2944AB;
     background: #ffffff;
 
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 12px;
 
     font-size: 13px;
@@ -69,7 +69,7 @@
 
 .alunos-btn-voltar:hover {
     color: #140175;
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 
@@ -113,7 +113,7 @@
 .alunos-card {
     background: #ffffff;
 
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 20px;
 
     box-shadow: 0 10px 30px rgba(1, 36, 86, 0.055);
@@ -151,7 +151,7 @@
     align-items: center;
 
     color: #ffffff;
-    background: linear-gradient(135deg, #2b1889, #3a248c);
+    background: linear-gradient(135deg, #2944AB, #3a248c);
 
     border-radius: 14px;
 }
@@ -222,7 +222,7 @@
 .alunos-campo input:disabled,
 .alunos-campo select:disabled {
     color: #94a3b8;
-    background: #f3f0fa;
+    background: #F4F6FB;
     cursor: not-allowed;
 }
 
@@ -248,7 +248,7 @@
     padding: 0 20px;
 
     color: #ffffff;
-    background: linear-gradient(135deg, #2b1889, #3a248c);
+    background: linear-gradient(135deg, #2944AB, #3a248c);
 
     border: 0;
     border-radius: 12px;
@@ -294,7 +294,7 @@
 .alunos-resumo-numero {
     margin: 7px 0 22px;
 
-    color: #2b1889;
+    color: #2944AB;
     font-size: 42px;
     font-weight: 900;
     line-height: 1;
@@ -308,7 +308,7 @@
     justify-content: space-between;
     gap: 12px;
 
-    border-top: 1px solid #f3f0fa;
+    border-top: 1px solid #F4F6FB;
 }
 
 .alunos-resumo-item span {
@@ -368,7 +368,7 @@
     justify-content: space-between;
     gap: 20px;
 
-    border-bottom: 1px solid #f3f0fa;
+    border-bottom: 1px solid #F4F6FB;
 }
 
 .alunos-total {
@@ -379,8 +379,8 @@
     flex-direction: column;
     align-items: center;
 
-    color: #2b1889;
-    background: #f3f0fa;
+    color: #2944AB;
+    background: #F4F6FB;
 
     border-radius: 13px;
 
@@ -410,7 +410,7 @@
 .alunos-tabela td {
     padding: 15px 17px;
 
-    border-bottom: 1px solid #f3f0fa;
+    border-bottom: 1px solid #F4F6FB;
 
     text-align: left;
     vertical-align: middle;
@@ -421,7 +421,7 @@
 
 .alunos-tabela th {
     color: #53677d;
-    background: #f3f0fa;
+    background: #F4F6FB;
 
     font-size: 11px;
     font-weight: 800;
@@ -430,7 +430,7 @@
 }
 
 .alunos-tabela tbody tr:hover {
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 .alunos-identificacao {
@@ -449,7 +449,7 @@
     flex: 0 0 auto;
 
     color: #ffffff;
-    background: linear-gradient(135deg, #2b1889, #2b1889);
+    background: linear-gradient(135deg, #2944AB, #2944AB);
 
     border-radius: 12px;
 
@@ -486,8 +486,8 @@
     display: inline-flex;
     align-items: center;
 
-    color: #2b1889;
-    background: #f3f0fa;
+    color: #2944AB;
+    background: #F4F6FB;
 
     border-radius: 999px;
 
@@ -516,10 +516,10 @@
     margin: 0;
     padding: 0;
 
-    color: #2b1889;
+    color: #2944AB;
     background: #ffffff;
 
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 11px;
 
     font-size: 22px;
@@ -529,8 +529,8 @@
 
 .alunos-btn-menu:hover,
 .alunos-btn-menu.ativo {
-    background: #f3f0fa;
-    border-color: #00c7fa;
+    background: #F4F6FB;
+    border-color: #00CFFD;
 }
 
 .alunos-dropdown {
@@ -543,7 +543,7 @@
 
     background: #ffffff;
 
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 13px;
 
     box-shadow: 0 18px 38px rgba(1, 36, 86, .16);
@@ -572,7 +572,7 @@
 }
 
 .alunos-dropdown a:hover {
-    color: #2b1889;
+    color: #2944AB;
     background: #f2f7fb;
 }
 
@@ -609,7 +609,7 @@
     place-items: center;
 
     color: #3a248c;
-    background: #f3f0fa;
+    background: #F4F6FB;
 
     border-radius: 18px;
 }
@@ -710,18 +710,18 @@
     gap: 9px;
 
     color: #334155;
-    background: #f3f0fa;
+    background: #F4F6FB;
 
-    border: 1px solid #f3f0fa;
+    border: 1px solid #F4F6FB;
     border-radius: 12px;
 
     cursor: pointer;
 }
 
 .alunos-radio-card:has(input:checked) {
-    color: #2b1889;
-    background: #f3f0fa;
-    border-color: #00c7fa;
+    color: #2944AB;
+    background: #F4F6FB;
+    border-color: #00CFFD;
     box-shadow: 0 0 0 2px rgba(18, 80, 121, .09);
 }
 
@@ -731,7 +731,7 @@
     min-height: auto;
     margin: 3px 0 0;
     padding: 0;
-    accent-color: #2b1889;
+    accent-color: #2944AB;
     box-shadow: none;
 }
 

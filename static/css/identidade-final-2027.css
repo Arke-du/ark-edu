@@ -1,0 +1,22 @@
+/* Fixed 2027 brand finishing layer */
+@media screen {
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]),select,textarea) {border-color:#D1D5DB!important;}
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]),select,textarea):is(:focus,:focus-visible) {border-color:#9CA3AF!important;box-shadow:none!important;outline:2px solid #9CA3AF!important;outline-offset:2px!important;}
+.menu svg,.aluno-menu svg,.aluno-sidebar svg,.sidebar svg,.topbar svg {stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+.menu a svg,.menu summary svg {width:21px;height:21px;}
+.menu a:is(.ativo-menu,.ativo,[aria-current=page]) svg {color:#3454D1!important;}
+.site-editorial .pe-hero {background:linear-gradient(125deg,#F4F6FB,#FFFFFF 65%,#E8F9FF);}
+.site-editorial .pe-hero h1 span {color:#3454D1!important;}
+.site-editorial .pe-product-window {border:1px solid #DCE5FA;box-shadow:0 24px 64px rgba(20,1,117,.12);transform:none;}
+.site-editorial .pe-product-tile-orange {background:#3454D1!important;color:#fff!important;}
+.site-editorial .pe-product-tile-orange :is(strong,small,span) {color:#fff!important;}
+.site-editorial .pe-module-glyph {color:#3454D1!important;}
+.site-editorial .pe-module-diary .pe-module-glyph {color:#00CFFD!important;}
+.site-editorial :is(.pe-tile-icon,.pe-module-glyph,.pe-feature-icon,.pe-audience-symbol,.pe-note-icon) svg {width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+.site-editorial .pe-feature-icon svg {width:25px;height:25px;}
+.site-editorial .pe-module-glyph svg {width:44px;height:44px;}
+.site-editorial .pe-feature {border:1px solid #E0E4EB;box-shadow:none;}
+.site-editorial .pe-feature:hover {border-color:#B9C7E8;}
+.site-editorial .pe-hero-notes span:before {background:#E5F8FF;color:#140175;}
+.site-editorial .pe-floating-label {background:#fff;color:#140175;border:1px solid #DCE5FA;}
+}

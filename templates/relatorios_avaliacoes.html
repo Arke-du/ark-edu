@@ -2,7 +2,7 @@
 {% block titulo %}Relatórios das Avaliações | Plataforma Educacional{% endblock %}
 {% block conteudo %}
 <style>
-.ra-wrap{max-width:1250px;margin:25px auto;padding:20px;color:#140175}.ra-wrap h1{font-size:30px;font-weight:800}.ra-wrap h2{font-size:21px;margin:10px 0}.ra-card{background:#fff;border:1px solid #f3f0fa;border-radius:14px;padding:20px;margin:18px 0;box-shadow:0 3px 14px #123b8210}.ra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.ra-number{font-size:30px;font-weight:800;color:#140175}.ra-muted{color:#61758e}.ra-wrap button,.ra-wrap input[type=search]{padding:10px;border:1px solid #cedfec;border-radius:8px;max-width:100%}.ra-wrap button{background:#140175;color:white;cursor:pointer}.ra-wrap button.ra-secondary{background:white;color:#140175}.ra-scroll{overflow-x:auto}.ra-wrap table{width:100%;border-collapse:collapse}.ra-wrap th,.ra-wrap td{text-align:left;padding:12px;border-bottom:1px solid #f3f0fa}.ra-wrap th{background:#140175;color:white}.ra-bar{background:#f3f0fa;height:15px;border-radius:8px;overflow:hidden;min-width:100px}.ra-bar>div{background:#ff7900;height:100%}.ra-choose{max-height:300px;overflow:auto;display:grid;gap:8px;margin:12px 0;padding:8px;border:1px solid #f3f0fa;border-radius:8px}.ra-choose label{display:flex;gap:8px;align-items:center;padding:5px}.ra-filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.ra-filter details{border:1px solid #cedfec;border-radius:8px;padding:10px;position:relative}.ra-filter summary{cursor:pointer;font-weight:600}.ra-options{max-height:170px;overflow:auto;display:grid;gap:8px;padding:12px 2px 2px}.ra-options label{display:flex;gap:7px;align-items:center;font-size:13px}.ra-link{color:#2b1889;font-weight:700}.ra-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ra-status{font-size:12px;color:#a36513;font-weight:600}.ra-wrap input[type=checkbox]{accent-color:#140175}
+.ra-wrap{max-width:1250px;margin:25px auto;padding:20px;color:#140175}.ra-wrap h1{font-size:30px;font-weight:800}.ra-wrap h2{font-size:21px;margin:10px 0}.ra-card{background:#fff;border:1px solid #F4F6FB;border-radius:14px;padding:20px;margin:18px 0;box-shadow:0 3px 14px #123b8210}.ra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.ra-number{font-size:30px;font-weight:800;color:#140175}.ra-muted{color:#61758e}.ra-wrap button,.ra-wrap input[type=search]{padding:10px;border:1px solid #cedfec;border-radius:8px;max-width:100%}.ra-wrap button{background:#140175;color:white;cursor:pointer}.ra-wrap button.ra-secondary{background:white;color:#140175}.ra-scroll{overflow-x:auto}.ra-wrap table{width:100%;border-collapse:collapse}.ra-wrap th,.ra-wrap td{text-align:left;padding:12px;border-bottom:1px solid #F4F6FB}.ra-wrap th{background:#140175;color:white}.ra-bar{background:#F4F6FB;height:15px;border-radius:8px;overflow:hidden;min-width:100px}.ra-bar>div{background:#3454D1;height:100%}.ra-choose{max-height:300px;overflow:auto;display:grid;gap:8px;margin:12px 0;padding:8px;border:1px solid #F4F6FB;border-radius:8px}.ra-choose label{display:flex;gap:8px;align-items:center;padding:5px}.ra-filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.ra-filter details{border:1px solid #cedfec;border-radius:8px;padding:10px;position:relative}.ra-filter summary{cursor:pointer;font-weight:600}.ra-options{max-height:170px;overflow:auto;display:grid;gap:8px;padding:12px 2px 2px}.ra-options label{display:flex;gap:7px;align-items:center;font-size:13px}.ra-link{color:#2944AB;font-weight:700}.ra-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ra-status{font-size:12px;color:#a36513;font-weight:600}.ra-wrap input[type=checkbox]{accent-color:#140175}
 @page{size:A4 portrait;margin:14mm 12mm 16mm}
 .ra-print-identity{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:12px}
 .ra-print-ark-logo{width:148px;max-height:68px;object-fit:contain;object-position:left center}
@@ -25,21 +25,21 @@
  .ra-wrap{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;color:#140175!important}
  .sidebar,.sidebar-wrapper,aside,nav,header,.topbar,footer,.ra-no-print,#raFiltros,#raPanorama,.ra-link{display:none!important}
  .ra-print-head,.ra-print-meta,.ra-print-footer{display:block!important}
- .ra-print-head{border-bottom:3px solid #ff7900!important;break-inside:avoid!important}
- .ra-print-identity{border-bottom:1px solid #f3f0fa!important}
+ .ra-print-head{border-bottom:3px solid #3454D1!important;break-inside:avoid!important}
+ .ra-print-identity{border-bottom:1px solid #F4F6FB!important}
  .ra-print-ark-logo,.ra-print-school img{visibility:visible!important;display:block!important}
  .ra-print-school{break-inside:avoid!important}
- .ra-print-meta{background:#f3f0fa!important;padding:10px!important;border-left:3px solid #ff7900!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+ .ra-print-meta{background:#F4F6FB!important;padding:10px!important;border-left:3px solid #3454D1!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
 
  .ra-wrap>h1,.ra-wrap>p.ra-muted{display:none!important}
  .ra-card{border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:15px 0!important;break-inside:auto!important}
- .ra-card .ra-card{border:1px solid #f3f0fa!important;border-radius:5px!important;padding:10px!important;margin:4px 0!important;break-inside:avoid!important}
+ .ra-card .ra-card{border:1px solid #F4F6FB!important;border-radius:5px!important;padding:10px!important;margin:4px 0!important;break-inside:avoid!important}
  .ra-grid{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
  .ra-number{font-size:22px!important}
  .ra-wrap h2{font-size:14px!important;color:#140175!important;margin:18px 0 10px!important;break-after:avoid!important}
  .ra-bar,.ra-bar>div,.ra-wrap th{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
- .ra-bar{background:#f3f0fa!important;border:1px solid #cedfec!important}
- .ra-bar>div{background:#ff7900!important}
+ .ra-bar{background:#F4F6FB!important;border:1px solid #cedfec!important}
+ .ra-bar>div{background:#3454D1!important}
  .ra-scroll{overflow:visible!important}
  .ra-wrap table{font-size:8pt!important;table-layout:fixed!important;width:100%!important}
  .ra-wrap th,.ra-wrap td{padding:6px 5px!important;overflow-wrap:anywhere!important;vertical-align:top!important}

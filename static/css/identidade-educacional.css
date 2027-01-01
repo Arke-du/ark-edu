@@ -8,16 +8,16 @@
   --pe-navy: #140175;
   --pe-navy-deep: #0f0156;
   --pe-navy-soft: #2a1687;
-  --pe-green: #ff7900;
-  --pe-green-dark: #db6200;
-  --pe-lime: #62f50b;
-  --pe-green-tint: #fff4e9;
+  --pe-green: #3454D1;
+  --pe-green-dark: #2944AB;
+  --pe-lime: #00CFFD;
+  --pe-green-tint: #EDF3FF;
   --pe-bg: #f8f7fc;
   --pe-paper: #ffffff;
   --pe-ink: #241c42;
   --pe-muted: #64748b;
-  --pe-border: #e4def2;
-  --pe-focus: rgba(255,121,0,.20);
+  --pe-border: #E0E4EB;
+  --pe-focus: rgba(52,84,209,.20);
   --pe-shadow: 0 10px 32px rgba(20,1,117,.075);
   --pe-radius: 16px;
   --pe-font: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
@@ -47,20 +47,20 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
 :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
   outline: 3px solid var(--pe-green) !important; outline-offset: 3px;
 }
-::selection {background: #bef2c2; color:var(--pe-navy);}
+::selection {background: #C9F5FF; color:var(--pe-navy);}
 /* Navigation, visual hierarchy and global page structure */
 .sidebar { background: #fff; border-right: 1px solid var(--pe-border); }
 .sidebar-logo { border-color: var(--pe-border); }
 .sidebar-logo img { width: 210px; max-width: 100%; height: auto; object-fit: contain; }
 .menu a, .menu summary { color: var(--pe-ink); border-radius: 11px; }
 .menu a:hover, .menu summary:hover {
-  color: var(--pe-navy) !important; background: #eefaf0 !important;
-  border-color: #ffe3cf !important;
+  color: var(--pe-navy) !important; background: #EDF3FF !important;
+  border-color: #DCE5FA !important;
 }
 .menu a.ativo-menu, .menu a.ativo, .menu a[aria-current="page"] {
   background: var(--pe-green-tint) !important;
   color: var(--pe-navy) !important;
-  border-color: #fbd4b1 !important;
+  border-color: #DCE5FA !important;
   box-shadow: none !important;
 }
 .menu a.ativo-menu::before, .menu a.ativo::before {
@@ -83,7 +83,7 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
   border-radius: var(--pe-radius) !important;
   box-shadow: var(--pe-shadow) !important;
 }
-.content .card:hover, .content .card-listagem:hover { border-color: #b4e5bc !important; }
+.content .card:hover, .content .card-listagem:hover { border-color: #C9E0F8 !important; }
 :where(.content, .aluno-conteudo) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
   border-color: #c9d6e2 !important;
   border-radius: 11px !important;
@@ -95,7 +95,7 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
   box-shadow: 0 0 0 4px var(--pe-focus) !important;
 }
 .content :is(table th,table thead td) { background: var(--pe-navy) !important; color: #fff !important; }
-.content table tbody tr:hover td { background: #fff7f0 !important; }
+.content table tbody tr:hover td { background: #F3F6FF !important; }
 .content :is(.status-ativo,.badge-sucesso,.tag-sucesso) { background:#fef2e8; color:#0c6e2b; }
 /* Primary actions stay navy, green is the active/progress color. */
 :where(.content,.main,.site-header,.site-footer) :is(.btn-primary,.btn-primario,
@@ -122,7 +122,7 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
   border-color:#cbd9e4 !important; box-shadow:none !important;
 }
 :where(.content,.main) :is(.btn-secundario,.btn-secondary,.btn-outline):hover {
-  background:#effaf0 !important; border-color:#a4dfaf !important;
+  background:#EDF3FF !important; border-color:#B9D5F7 !important;
 }
 /* Student area: same visual language, without changing portal interactions. */
 .aluno-conteudo { background:var(--pe-bg); }
@@ -144,7 +144,7 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
 /* Standalone auth screen: no obsolete background photo or overlaid tint. */
 body:has(.login-area) {
   min-height:100vh;
-  background:radial-gradient(circle at 14% 12%,#e4f8e8 0,transparent 32%),
+  background:radial-gradient(circle at 14% 12%,#E5F8FF 0,transparent 32%),
              radial-gradient(circle at 85% 92%,#dbe9f8 0,transparent 40%),
              var(--pe-bg) !important;
 }
@@ -184,14 +184,14 @@ body:has(.login-area) .esqueci a {color:var(--pe-navy) !important;}
 }
 
 /* Nova identidade institucional: roxo da marca, laranja para ações, verde e ciano para indicadores. */
-:root { --pe-purple:#140175; --pe-orange:#ff7900; --pe-cyan:#00c7fa; --pe-lime:#62f50b; --pe-cyan-tint:#e2f9ff; --pe-green-tint:#fff3e8; --pe-focus:rgba(255,121,0,.22); }
+:root { --pe-purple:#140175; --pe-orange:#3454D1; --pe-cyan:#00CFFD; --pe-lime:#00CFFD; --pe-cyan-tint:#e2f9ff; --pe-green-tint:#EDF3FF; --pe-focus:rgba(52,84,209,.22); }
 .topbar {background:#140175 !important;}
 .content h1,.content h2,.content h3,.pf-head h2 {color:#140175 !important;}
-.menu a.ativo-menu,.menu a.ativo,.menu a[aria-current="page"] {background:#fff3e8!important;color:#140175!important;border-color:#ffdbbb!important;}
-.menu a.ativo-menu::before,.menu a.ativo::before {background:#ff7900!important;}
-.menu a.ativo-menu svg,.menu a.ativo svg {color:#e16b00!important;}
+.menu a.ativo-menu,.menu a.ativo,.menu a[aria-current="page"] {background:#EDF3FF!important;color:#140175!important;border-color:#DCE5FA!important;}
+.menu a.ativo-menu::before,.menu a.ativo::before {background:#3454D1!important;}
+.menu a.ativo-menu svg,.menu a.ativo svg {color:#2944AB!important;}
 .content :is(button.btn-primary, .btn-primary, .pf-btn, .btn-salvar, input[type=submit]) {background:#140175!important;color:#fff!important;}
 .content :is(button.btn-primary, .btn-primary, .pf-btn, .btn-salvar, input[type=submit]):hover{background:#31129b!important;}
-:where(.content,.aluno-conteudo) :is(input,select,textarea):focus{border-color:#ff7900!important;box-shadow:0 0 0 3px rgba(255,121,0,.15)!important;}
-:where(.content,.aluno-conteudo) input[type=checkbox]{accent-color:#ff7900;}
-::selection{background:#ffdbbb;color:#140175;}
+:where(.content,.aluno-conteudo) :is(input,select,textarea):focus{border-color:#3454D1!important;box-shadow:0 0 0 3px rgba(52,84,209,.15)!important;}
+:where(.content,.aluno-conteudo) input[type=checkbox]{accent-color:#3454D1;}
+::selection{background:#DCE5FA;color:#140175;}

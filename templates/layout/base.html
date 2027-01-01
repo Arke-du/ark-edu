@@ -86,7 +86,7 @@
         }
 
         .ark-toast {
-            --ark-toast-cor: #2b1889;
+            --ark-toast-cor: #2944AB;
             --ark-toast-fundo-icone: #eef4fa;
             --ark-toast-cor-icone: #140175;
             position: relative;
@@ -97,7 +97,7 @@
             min-height: 70px;
             overflow: hidden;
             padding: 13px 13px 13px 15px;
-            border: 1px solid #f3f0fa;
+            border: 1px solid #F4F6FB;
             border-left: 5px solid var(--ark-toast-cor);
             border-radius: 15px;
             background: #ffffff;
@@ -143,7 +143,7 @@
         .ark-toast-info,
         .ark-toast-informacao,
         .ark-toast-message {
-            --ark-toast-cor: #2b1889;
+            --ark-toast-cor: #2944AB;
             --ark-toast-fundo-icone: #eef4fa;
             --ark-toast-cor-icone: #140175;
         }
@@ -206,7 +206,7 @@
         }
 
         .ark-toast-fechar:hover {
-            background: #f3f0fa;
+            background: #F4F6FB;
             color: #122640;
         }
 
@@ -293,8 +293,8 @@
 
         .sidebar-usuario-link:hover,
         .sidebar-usuario-ativo {
-            border-color: #d1f5d5;
-            background: #eefaf0;
+            border-color: #DCE8FF;
+            background: #EDF3FF;
             transform: translateY(-1px);
         }
 
@@ -304,8 +304,8 @@
             width: 38px;
             height: 38px;
             border-radius: 11px;
-            background: #eefaf0;
-            color: #ff7900;
+            background: #EDF3FF;
+            color: #3454D1;
         }
 
         .sidebar-usuario-icone svg {
@@ -331,7 +331,7 @@
         }
 
         .sidebar-usuario-seta {
-            color: #ff7900;
+            color: #3454D1;
             font-size: 25px;
             font-weight: 700;
             line-height: 1;
@@ -349,14 +349,16 @@
 .menu .ark-diario-subnav>a{min-height:39px!important;padding:8px 11px!important;margin:0 0 2px!important;border-radius:10px!important;font-size:13px!important;font-weight:600!important;gap:10px!important}
 .menu .ark-diario-subnav svg{width:17px;min-width:17px;height:17px}
 </style>
-<style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4fa;color:#2b1889;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
+<style>.plano-upgrade-mini{display:block;margin:12px;padding:10px 12px;border-radius:10px;background:#eef4fa;color:#2944AB;font-weight:800;text-decoration:none;font-size:12px;text-align:center}</style><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-navigation-fix.css') }}">
     <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
     <meta name="theme-color" content="{{ tema_cores['plataforma']['principal'] }}">
     <link rel="apple-touch-icon" href="{{ marca_url('icone_app', 192) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270102">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270104">
     <link rel="stylesheet" href="{{ url_for('css_cores_publicas', ambito='plataforma') }}">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-final-2027.css') }}?v=20270104">
 </head>
 
 <body>
@@ -962,7 +964,7 @@
         <section class="content">
             {% block conteudo %}{% endblock %}
         </section>
-        <footer style="padding:18px 24px;text-align:center;color:#64748b;font-size:12px;border-top:1px solid #f3f0fa;margin-top:24px">
+        <footer style="padding:18px 24px;text-align:center;color:#64748b;font-size:12px;border-top:1px solid #F4F6FB;margin-top:24px">
             © 2026 Plataforma Educacional · <a href="{{ url_for('site_termos') }}" target="_blank">Termos de Uso</a> · <a href="{{ url_for('site_privacidade') }}" target="_blank">Política de Privacidade</a> · <a href="{{ url_for('seguranca_privacidade') }}">LGPD</a>
         </footer>
     </main>

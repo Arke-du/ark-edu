@@ -6,13 +6,13 @@
     --azul: #140175;
     --azul-escuro: #140175;
     --azul-hover: #159d42;
-    --azul-claro: #eefaf0;
+    --azul-claro: #EDF3FF;
 
-    --ciano: #ff7900;
+    --ciano: #3454D1;
     --ciano-escuro: #159d42;
     --ciano-claro: rgba(27, 203, 50, 0.12);
 
-    --fundo: #f3f0fa;
+    --fundo: #F4F6FB;
     --branco: #FFFFFF;
     --borda: #E5E7EB;
 
@@ -194,13 +194,13 @@ a:hover {
 }
 
 ::-webkit-scrollbar-track {
-    background: #f3f0fa;
+    background: #F4F6FB;
 }
 
 ::-webkit-scrollbar-thumb {
     background: #B7C4D4;
     border-radius: 999px;
-    border: 2px solid #f3f0fa;
+    border: 2px solid #F4F6FB;
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -6,7 +6,7 @@
 .editar-cabecalho{display:flex;justify-content:space-between;align-items:start;gap:18px;flex-wrap:wrap}
 .editar-cabecalho h1{font-size:28px;color:#140175;margin:6px 0 4px}
 .editar-cabecalho p{color:#64748b;margin:0}
-.editar-card{background:#fff;border:1px solid #f3f0fa;border-radius:18px;padding:26px;box-shadow:0 10px 30px #0f172a09}
+.editar-card{background:#fff;border:1px solid #F4F6FB;border-radius:18px;padding:26px;box-shadow:0 10px 30px #0f172a09}
 .editar-card h2{font-size:19px;color:#140175;margin:0 0 6px}
 .editar-card p{font-size:13px;color:#64748b;margin:0 0 15px}
 .editar-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -15,19 +15,19 @@
 .editar-campo input,.editar-campo select{width:100%;min-height:45px;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;background:white;font:inherit;color:#140175}
 .editar-campo small{color:#64748b;font-size:12px}
 .editar-span{grid-column:1/-1}
-.editar-acesso{border-top:1px solid #f3f0fa;margin-top:23px;padding-top:23px}
+.editar-acesso{border-top:1px solid #F4F6FB;margin-top:23px;padding-top:23px}
 .editar-acesso-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .editar-switch{display:flex;align-items:center;gap:8px;color:#140175;font-weight:800;font-size:13px;cursor:pointer}
-.editar-switch input{width:18px;height:18px;accent-color:#2b1889}
+.editar-switch input{width:18px;height:18px;accent-color:#2944AB}
 .editar-acoes{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
 .editar-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #cbd5e1;border-radius:11px;padding:0 17px;color:#140175;background:#fff;text-decoration:none;font:inherit;font-weight:800;cursor:pointer}
-.editar-btn-principal{background:linear-gradient(135deg,#140175,#2b1889);border:0;color:#fff}
+.editar-btn-principal{background:linear-gradient(135deg,#140175,#2944AB);border:0;color:#fff}
 @media(max-width:650px){.editar-grid{grid-template-columns:1fr}.editar-span{grid-column:auto}.editar-card{padding:19px}.editar-acoes>*{flex:1}}
 </style>
 {% endblock %}
 {% block conteudo %}
 <div class="editar-pagina">
- <div class="editar-cabecalho"><div><span style="color:#2b1889;font-weight:800;font-size:12px;text-transform:uppercase">Gestão de alunos</span><h1>Editar cadastro</h1><p>Atualize os dados e o acesso de {{ aluno['nome'] }} em uma única tela.</p></div><a class="editar-btn" href="{{ url_for('alunos') }}">← Voltar para alunos</a></div>
+ <div class="editar-cabecalho"><div><span style="color:#2944AB;font-weight:800;font-size:12px;text-transform:uppercase">Gestão de alunos</span><h1>Editar cadastro</h1><p>Atualize os dados e o acesso de {{ aluno['nome'] }} em uma única tela.</p></div><a class="editar-btn" href="{{ url_for('alunos') }}">← Voltar para alunos</a></div>
  <form action="{{ url_for('atualizar_aluno', aluno_id=aluno['id']) }}" method="post" class="editar-card">
  <input type="hidden" name="portal_csrf" value="{{ portal_csrf }}">
  <h2>Dados do aluno</h2><p>Informações do cadastro e da turma.</p>

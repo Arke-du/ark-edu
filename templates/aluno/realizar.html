@@ -22,7 +22,7 @@
   <form id="formFinalizar" action="{{ url_for('aluno_finalizar_prova',aplicacao_id=prova.id) }}" method="post"><input type="hidden" name="portal_csrf" value="{{ csrf }}"><button type="submit" class="aluno-btn aluno-btn-sec aluno-exam-fim">Finalizar avaliação</button></form></div>
   <div class="aluno-card"><h2 style="font-size:17px;color:#140175;margin:0 0 13px">Informações da avaliação</h2>
   <div class="aluno-lista-item"><strong>Quantidade de questões</strong><p>{{ questoes|length }}</p><strong>Tempo de realização</strong><p>{{ prova.duracao_minutos }} minutos</p><strong>Aplicação até</strong><p>{{ prova.fim_em|replace('T',' ') }}</p></div>
-  <p style="background:#eefaf0;border-radius:10px;padding:12px;color:#e46900;font-size:12px;line-height:1.5;margin-bottom:0">✓ Suas respostas são gravadas automaticamente, enquanto houver conexão e tempo disponível.</p></div>
+  <p style="background:#EDF3FF;border-radius:10px;padding:12px;color:#3454D1;font-size:12px;line-height:1.5;margin-bottom:0">✓ Suas respostas são gravadas automaticamente, enquanto houver conexão e tempo disponível.</p></div>
  </aside>
 </div>
 {% endblock %}
