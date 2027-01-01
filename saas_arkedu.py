@@ -540,8 +540,17 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
             escola_id = usuario['escola_id']
             escola = None
             if escola_id:
-                escola = cur.execute("SELECT id FROM escolas WHERE id=? LIMIT 1", (escola_id,)).fetchone()
+                escola = cur.execute("""SELECT e.id FROM escolas e
+                    WHERE e.id=? AND COALESCE(e.workspace_autonomo,0)=1
+                    AND lower(trim(COALESCE(e.tipo_instituicao,'')))='professor autônomo'
+                    AND NOT EXISTS (
+                        SELECT 1 FROM usuarios ui
+                        LEFT JOIN cargos ci ON ci.id=ui.cargo_id
+                        WHERE ui.escola_id=e.id AND ci.nome='Administrador da Instituição'
+                    ) LIMIT 1""", (escola_id,)).fetchone()
 
+            # Nunca transforma uma escola real no workspace de um autônomo:
+            # cria um espaço separado e preserva os vínculos institucionais.
             if not escola:
                 ano = datetime.now().year
                 cur.execute("""
@@ -883,7 +892,15 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                     cur.execute("UPDATE escolas SET plano_codigo=? WHERE id=?", (plano, escola_id))
                 else:
                     escola_id = registro_id
-                    escola = cur.execute("SELECT id FROM escolas WHERE id=? AND COALESCE(workspace_autonomo,0)=0", (escola_id,)).fetchone()
+                    # Não rejeita uma instituição real por um flag de workspace antigo
+                    # marcado incorretamente. Exige administrador institucional nesses casos.
+                    escola = cur.execute("""SELECT e.id FROM escolas e WHERE e.id=? AND (
+                        COALESCE(e.workspace_autonomo,0)=0 OR EXISTS (
+                            SELECT 1 FROM usuarios ux
+                            LEFT JOIN cargos cx ON cx.id=ux.cargo_id
+                            WHERE ux.escola_id=e.id AND cx.nome='Administrador da Instituição'
+                        )
+                    )""", (escola_id,)).fetchone()
                     if not escola:
                         flash('Instituição não encontrada.', 'erro')
                         return redirect(url_for('gestao_cortesias'))
@@ -900,7 +917,12 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                     cur.execute("UPDATE usuarios SET plano_codigo=?, assinatura_status=? WHERE escola_id=?",
                                 (plano, 'isenta' if isento else 'pendente', escola_id))
 
-                assinatura = cur.execute("SELECT id FROM assinaturas_saas WHERE usuario_id=? ORDER BY id DESC LIMIT 1", (usuario_id,)).fetchone()
+                # A isenção da escola pertence à escola, não à conta pessoal
+                # de quem for seu administrador naquele momento.
+                if tipo == 'instituicao':
+                    assinatura = cur.execute("SELECT id FROM assinaturas_saas WHERE escola_id=? ORDER BY id DESC LIMIT 1", (escola_id,)).fetchone()
+                else:
+                    assinatura = cur.execute("SELECT id FROM assinaturas_saas WHERE usuario_id=? AND (escola_id=? OR escola_id IS NULL) ORDER BY id DESC LIMIT 1", (usuario_id, escola_id)).fetchone()
                 valores = (plano, 'isenta' if isento else 'pendente', isento, motivo, inicio, fim,
                            session.get('usuario_id'), usuario_id)
                 if assinatura:
@@ -934,9 +956,13 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
                 FROM escolas e
                 LEFT JOIN usuarios u ON u.id=(SELECT u2.id FROM usuarios u2 LEFT JOIN cargos c2 ON c2.id=u2.cargo_id
                     WHERE u2.escola_id=e.id ORDER BY CASE WHEN c2.nome='Administrador da Instituição' THEN 0 ELSE 1 END, u2.id LIMIT 1)
-                LEFT JOIN assinaturas_saas a ON a.id=(SELECT a2.id FROM assinaturas_saas a2 WHERE a2.usuario_id=u.id ORDER BY a2.id DESC LIMIT 1)
-                WHERE COALESCE(e.workspace_autonomo,0)=0
-                ORDER BY e.nome_instituicao""").fetchall()
+                LEFT JOIN assinaturas_saas a ON a.id=(SELECT a2.id FROM assinaturas_saas a2 WHERE a2.escola_id=e.id ORDER BY a2.id DESC LIMIT 1)
+                WHERE COALESCE(e.workspace_autonomo,0)=0 OR EXISTS (
+                    SELECT 1 FROM usuarios ux
+                    LEFT JOIN cargos cx ON cx.id=ux.cargo_id
+                    WHERE ux.escola_id=e.id AND cx.nome='Administrador da Instituição'
+                )
+                ORDER BY e.nome_instituicao COLLATE NOCASE""").fetchall()
             return render_template('saas/cortesias.html', professores=professores, instituicoes=instituicoes, hoje=date.today().isoformat())
         finally:
             db.close()
