@@ -11,3 +11,12 @@ plataforma.db
 
 # Uploads locais; em produção ficam no Persistent Disk.
 static/uploads/
+
+# Arquivos transitórios do Python e testes
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.vscode/
+.DS_Store
+Thumbs.db

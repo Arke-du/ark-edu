@@ -14,6 +14,7 @@
 .sheet-footer{margin-top:15px;border-top:1px solid #f3f0fa;padding-top:10px;display:flex;justify-content:space-between;color:#667c90;font-size:10px;gap:20px}.empty{padding:30px;text-align:center;color:#607185}
 @media print{@page{size:A4 landscape;margin:9mm}body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-controls{display:none!important}.sheets{padding:0}.sheet{width:100%;max-width:none;min-height:0;border:0;border-radius:0;box-shadow:none;margin:0;padding:0;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.school-logo{width:65px;height:65px}.school-name{font-size:18px}.sheet-meta{padding:12px 0}.schedule th{padding:7px 4px}.schedule td{padding:5px 4px;height:30px}.shift-heading{margin:8px 0 4px}.sheet-footer{margin-top:9px}}
 </style>    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270102">
+    <link rel="stylesheet" href="{{ url_for('css_cores_publicas', ambito='plataforma') }}">
 </head><body>
 <div class="print-controls"><div><strong>Plataforma Educacional · Prévia de impressão</strong> <span>— {{ paginas|length }} página(s), uma por {{ 'turma' if modo=='turmas' else 'professor(a)' }}.</span></div><button onclick="window.print()" type="button">Imprimir / Salvar PDF</button></div>
 <main class="sheets">

@@ -95,7 +95,10 @@ def init_identidade_marca(app, db_path, upload_folder):
                     imagem = ImageOps.exif_transpose(origem).convert('RGBA')
                     lado = round(tamanho * .76) if maskable else tamanho
                     imagem.thumbnail((lado, lado), Image.Resampling.LANCZOS)
-                    canvas = Image.new('RGBA', (tamanho, tamanho), (20, 1, 117, 255) if maskable else (0, 0, 0, 0))
+                    obter_paleta = app.extensions.get('tema_cores_atual')
+                    cor_principal = (obter_paleta()['plataforma']['principal'] if obter_paleta else CORES['roxo'])
+                    cor_rgb = tuple(int(cor_principal[i:i+2], 16) for i in (1, 3, 5))
+                    canvas = Image.new('RGBA', (tamanho, tamanho), (*cor_rgb, 255) if maskable else (0, 0, 0, 0))
                     canvas.alpha_composite(imagem, ((tamanho-imagem.width)//2, (tamanho-imagem.height)//2))
                     buff = BytesIO()
                     canvas.save(buff, format='PNG', optimize=True)
@@ -179,12 +182,14 @@ def init_identidade_marca(app, db_path, upload_folder):
 
     # A rota de manifesto é registrada no app principal; esta função fornece o JSON.
     def manifesto():
+        obter_paleta = app.extensions.get('tema_cores_atual')
+        cor_principal = (obter_paleta()['plataforma']['principal'] if obter_paleta else CORES['roxo'])
         resposta = jsonify({
             'id': '/login', 'name': 'Plataforma Educacional', 'short_name': 'Plataforma',
-            'description': 'Avaliações digitais, correção de cartões-resposta e resultados escolares.',
+            'description': 'Diário de Classe e Avaliações: frequência, conteúdos, notas, provas, correção e resultados escolares.',
             'lang':'pt-BR', 'start_url':'/login?origem=app', 'scope':'/',
             'display':'standalone','orientation':'any',
-            'background_color':CORES['roxo'], 'theme_color':CORES['roxo'],
+            'background_color':cor_principal, 'theme_color':cor_principal,
             'icons': [
                 {'src':marca_url('icone_app',192),'sizes':'192x192','type':'image/png','purpose':'any'},
                 {'src':marca_url('icone_app',512),'sizes':'512x512','type':'image/png','purpose':'any'},

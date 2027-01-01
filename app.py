@@ -19404,7 +19404,7 @@ def aplicar_seguranca_sessao():
         return None
     session.setdefault('portal_csrf',secrets.token_hex(32))
     session.permanent = True
-    rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static", "pwa_manifest", "pwa_service_worker", "pwa_offline", "marca_publica"}
+    rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static", "pwa_manifest", "pwa_service_worker", "pwa_offline", "marca_publica", "css_cores_publicas"}
     if request.endpoint in rotas_livres or request.path.startswith("/static/"):
         return None
     try:
@@ -27455,6 +27455,10 @@ def provisionar_acessos_estudantes():
 # Identidade visual global gerenciada pelo Administrador Geral.
 from identidade_marca import init_identidade_marca
 init_identidade_marca(app, DB_PATH, app.config["UPLOAD_FOLDER"])
+
+# Paletas independentes para plataforma e site, editáveis pelo Administrador Geral.
+from tema_personalizado import init_tema_personalizado
+init_tema_personalizado(app, DB_PATH)
 
 
 if __name__ == "__main__":

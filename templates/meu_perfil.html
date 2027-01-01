@@ -14,13 +14,41 @@
 .pf-marca-tipo label{display:block;font-weight:800;font-size:13px;margin:14px 0 7px}
 .pf-marca-tipo input[type=file]{width:100%;max-width:100%;font-size:12px}
 @media(max-width:850px){.pf-marca-grid{grid-template-columns:1fr}}
+
+/* Cores de marca — painel exclusivo do Administrador Geral. */
+.pf-cores-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pf-cores-card{min-width:0;border:1px solid var(--pe-border,#e6e0f4);border-radius:17px;padding:20px;background:#fff;display:flex;flex-direction:column}
+.pf-cores-card h3{color:var(--pe-navy,#140175);margin:0 0 5px;font-size:19px}
+.pf-cores-card>p{font-size:13px;color:#666178;line-height:1.5;margin:0 0 18px}
+.pf-cores-controles{display:grid;gap:12px}
+.pf-cores-controle{display:flex;align-items:center;gap:13px;padding:11px 13px;background:#f9f8fc;border:1px solid #eeeaf6;border-radius:12px}
+.pf-cores-controle label{flex:1;display:grid;gap:3px;min-width:0;font-size:13px;font-weight:800;color:#25223f}
+.pf-cores-controle label small{color:#666178;font-size:11px;font-weight:400}
+.pf-cores-controle input[type=color]{width:62px;height:45px;padding:3px;border:1px solid #ddd7ed;border-radius:9px;background:#fff;cursor:pointer;flex-shrink:0}
+.pf-cores-controle output{color:#59526a;font-size:12px;font-weight:750;width:78px;text-align:right}
+.pf-cores-pre-titulo{font-weight:800;font-size:12px;color:#534b6c;margin:19px 0 9px}
+.pf-cores-previa{--demo-p:#140175;--demo-s:#ff7900;--demo-d:#62f50b;--demo-texto:#fff;overflow:hidden;border-radius:12px;border:1px solid #e5dfef;background:#fff}
+.pf-cores-previa-head{display:flex;align-items:center;justify-content:space-between;background:var(--demo-p);color:var(--demo-texto);padding:16px 17px;gap:14px}
+.pf-cores-previa-head strong{font-size:15px;color:inherit}
+.pf-cores-previa-head span{font-size:11px;color:inherit;opacity:.86}
+.pf-cores-previa-corpo{display:flex;align-items:center;gap:13px;padding:16px 17px;flex-wrap:wrap}
+.pf-cores-previa-botao{background:var(--demo-s);color:var(--demo-s-texto,#fff);font-size:12px;font-weight:900;border-radius:9px;padding:10px 16px}
+.pf-cores-previa-destaque{background:var(--demo-d);height:12px;min-width:75px;flex:1;max-width:125px;border-radius:20px}
+.pf-cores-previa-corpo small{color:#625a6d}
+.pf-cores-acoes{display:flex;gap:11px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:16px}
+.pf-cores-acoes form{margin:0}
+.pf-cores-reset-btn{border:1px solid #cbc5d8;background:#fff;color:#3e3757;padding:11px 15px;border-radius:10px;font-weight:800;cursor:pointer}
+.pf-cores-reset-btn:hover{border-color:var(--pe-navy,#140175)}
+.pf-cores-acoes .pf-btn{margin-left:auto}
+@media(max-width:850px){.pf-cores-grid{grid-template-columns:1fr}}
+@media(max-width:460px){.pf-cores-controle{gap:8px}.pf-cores-controle output{width:67px;font-size:11px}}
 </style>
 {% endblock %}
 {% block conteudo %}
 <div class="pf">
 <a href="/" style="text-decoration:none;color:#140175;font-weight:800">← Voltar ao painel</a>
 <h1>Meu perfil</h1><p class="pf-sub">Gerencie seus dados pessoais{% if eh_autonomo %}, seu espaço profissional e sua identidade visual{% endif %}.</p>
-<div class="pf-tabs"><a href="#pessoal">Dados pessoais</a>{% if eh_autonomo %}<a href="#institucional">Informações institucionais</a><a href="#academico">Dados acadêmicos</a><a href="#identidade">Identidade visual</a>{% endif %}{% if usuario['cargo'] == 'Administrador Geral' %}<a href="#marca-plataforma">Marca da plataforma</a>{% endif %}<a href="#privacidade-admin">Privacidade e administração</a><a href="#seguranca">Senha</a></div>
+<div class="pf-tabs"><a href="#pessoal">Dados pessoais</a>{% if eh_autonomo %}<a href="#institucional">Informações institucionais</a><a href="#academico">Dados acadêmicos</a><a href="#identidade">Identidade visual</a>{% endif %}{% if usuario['cargo'] == 'Administrador Geral' %}<a href="#marca-plataforma">Marca da plataforma</a><a href="#cores-sistema">Cores do sistema</a>{% endif %}<a href="#privacidade-admin">Privacidade e administração</a><a href="#seguranca">Senha</a></div>
 
 {% if usuario['cargo'] == 'Administrador Geral' %}
 <section class="pf-card" id="marca-plataforma">
@@ -57,6 +85,47 @@
     <p class="pf-marca-ajuda">Formatos: PNG, JPG ou WEBP · até 5 MB por imagem. Use fundo transparente para as logos. O ícone de um app já instalado pode precisar de reinstalação para atualizar na tela inicial.</p>
     <div class="pf-actions"><button type="submit" class="pf-btn">Salvar identidade visual</button></div>
   </form>
+</section>
+
+<section class="pf-card" id="cores-sistema">
+  <div class="pf-head"><h2>Personalizar cores do sistema</h2><p>Configure separadamente as cores da plataforma e do site institucional. As alterações entram em vigor após salvar e permanecem entre atualizações e anos letivos.</p></div>
+  <div class="pf-form">
+    <div class="pf-note">As logos continuam independentes das cores. Esta configuração não modifica a identidade visual particular das escolas, seus cadastros ou as assinaturas. A prévia abaixo é apenas uma simulação local.</div>
+    <div class="pf-cores-grid">
+      {% for ambito, titulo, descricao in [('plataforma', 'Sistema educacional', 'Painel, menus, login, formulários e área do estudante.'), ('site', 'Site institucional', 'Página inicial, recursos, professores, instituições e planos.')] %}
+      <div class="pf-cores-card" data-cores-card>
+        <h3>{{ titulo }}</h3><p>{{ descricao }}</p>
+        <form method="post" action="{{ url_for('salvar_cores_sistema') }}" id="form-cores-{{ ambito }}" data-cores-form>
+          <input type="hidden" name="csrf_marca" value="{{ csrf_marca() }}">
+          <input type="hidden" name="ambito" value="{{ ambito }}">
+          <input type="hidden" name="operacao" value="salvar">
+          <div class="pf-cores-controles">
+            {% for campo, rotulo, ajuda in [('principal','Cor principal','Menus, títulos e cabeçalho'), ('secundaria','Cor secundária','Botões, links e ações'), ('destaque','Cor de destaque','Indicadores e elementos especiais')] %}
+            <div class="pf-cores-controle">
+              <label for="cor-{{ ambito }}-{{ campo }}">{{ rotulo }}<small>{{ ajuda }}</small></label>
+              <input type="color" name="{{ campo }}" id="cor-{{ ambito }}-{{ campo }}" value="{{ tema_cores[ambito][campo] }}" aria-label="{{ rotulo }} — {{ titulo }}" required>
+              <output for="cor-{{ ambito }}-{{ campo }}" data-cor-valor="{{ campo }}">{{ tema_cores[ambito][campo] }}</output>
+            </div>
+            {% endfor %}
+          </div>
+        </form>
+        <div class="pf-cores-pre-titulo">Prévia das cores selecionadas</div>
+        <div class="pf-cores-previa" data-cores-previa>
+          <div class="pf-cores-previa-head"><strong>{{ 'Painel Educacional' if ambito == 'plataforma' else 'Site Institucional' }}</strong><span>Plataforma Educacional</span></div>
+          <div class="pf-cores-previa-corpo"><span class="pf-cores-previa-botao">Ação principal</span><span class="pf-cores-previa-destaque"></span><small>Indicador</small></div>
+        </div>
+        <div class="pf-cores-acoes">
+          <form method="post" action="{{ url_for('salvar_cores_sistema') }}" onsubmit="return confirm('Restaurar as cores originais desta área?')">
+            <input type="hidden" name="csrf_marca" value="{{ csrf_marca() }}"><input type="hidden" name="ambito" value="{{ ambito }}"><input type="hidden" name="operacao" value="restaurar">
+            <button type="submit" class="pf-cores-reset-btn">Restaurar padrão</button>
+          </form>
+          <button type="submit" form="form-cores-{{ ambito }}" class="pf-btn">Salvar cores</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="pf-marca-ajuda" style="margin-top:17px">Por legibilidade, os textos sobre botões e fundos coloridos ajustam o contraste automaticamente. Alguns estilos específicos de relatórios impressos seguem regras próprias de impressão.</p>
+  </div>
 </section>
 {% endif %}
 
@@ -121,6 +190,40 @@ function renderManual(){document.getElementById('manualTags').innerHTML=manuals.
 function syncHidden(){let box=document.getElementById('hiddenComponents');box.innerHTML='';document.querySelectorAll('.compCheck:checked').forEach(x=>addHidden({etapa:x.dataset.etapa,nome:x.value,tipo:'padrao'}));manuals.forEach(addHidden)}
 function addHidden(obj){let i=document.createElement('input');i.type='hidden';i.name='componentes_curriculares';i.value=JSON.stringify(obj);document.getElementById('hiddenComponents').appendChild(i)}
 document.querySelectorAll('.etapaCheck').forEach(x=>x.addEventListener('change',render));document.addEventListener('change',e=>{if(e.target.classList.contains('compCheck'))syncHidden()});document.getElementById('formInstitucional').addEventListener('submit',syncHidden);render();
+</script>
+{% endif %}
+
+{% if usuario['cargo'] == 'Administrador Geral' %}
+<script>
+(function(){
+  function contraste(hex){
+    const nums=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+    const v=nums.map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+    const luz=.2126*v[0]+.7152*v[1]+.0722*v[2];
+    return luz>.179?'#151524':'#ffffff';
+  }
+  document.querySelectorAll('[data-cores-card]').forEach(card=>{
+    const form=card.querySelector('[data-cores-form]');
+    const demo=card.querySelector('[data-cores-previa]');
+    if(!form||!demo)return;
+    const campos=['principal','secundaria','destaque'];
+    function atualizar(){
+      const valores={};
+      campos.forEach(campo=>{
+        const input=form.elements.namedItem(campo);
+        valores[campo]=input.value.toUpperCase();
+        card.querySelector('[data-cor-valor="'+campo+'"]').textContent=valores[campo];
+      });
+      demo.style.setProperty('--demo-p',valores.principal);
+      demo.style.setProperty('--demo-s',valores.secundaria);
+      demo.style.setProperty('--demo-d',valores.destaque);
+      demo.style.setProperty('--demo-texto',contraste(valores.principal));
+      demo.style.setProperty('--demo-s-texto',contraste(valores.secundaria));
+    }
+    form.addEventListener('input',atualizar);
+    atualizar();
+  });
+})();
 </script>
 {% endif %}
 {% endblock %}
