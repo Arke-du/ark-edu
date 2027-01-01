@@ -5,25 +5,25 @@
    ================================================================ */
 :root {
   color-scheme: light;
-  --pe-navy: #012456;
-  --pe-navy-deep: #001b40;
-  --pe-navy-soft: #123e70;
-  --pe-green: #1bcb32;
-  --pe-green-dark: #0c8732;
-  --pe-lime: #a8e91d;
-  --pe-green-tint: #eefbef;
-  --pe-bg: #f5f8fc;
+  --pe-navy: #140175;
+  --pe-navy-deep: #0f0156;
+  --pe-navy-soft: #2a1687;
+  --pe-green: #ff7900;
+  --pe-green-dark: #db6200;
+  --pe-lime: #62f50b;
+  --pe-green-tint: #fff4e9;
+  --pe-bg: #f8f7fc;
   --pe-paper: #ffffff;
-  --pe-ink: #172d46;
+  --pe-ink: #241c42;
   --pe-muted: #64748b;
-  --pe-border: #dce5ed;
-  --pe-focus: rgba(27,203,50,.20);
-  --pe-shadow: 0 10px 32px rgba(1,36,86,.075);
+  --pe-border: #e4def2;
+  --pe-focus: rgba(255,121,0,.20);
+  --pe-shadow: 0 10px 32px rgba(20,1,117,.075);
   --pe-radius: 16px;
   --pe-font: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   /* compatibility aliases shared by classic, mobile, student and modules */
   --azul: var(--pe-navy); --azul-escuro: var(--pe-navy-deep);
-  --azul-hover: var(--pe-navy-soft); --azul-claro: #edf4f9;
+  --azul-hover: var(--pe-navy-soft); --azul-claro: #f2effc;
   --ciano: var(--pe-green); --ciano-escuro: var(--pe-green-dark);
   --ciano-claro: var(--pe-green-tint);
   --branco: var(--pe-paper); --fundo: var(--pe-bg);
@@ -55,12 +55,12 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
 .menu a, .menu summary { color: var(--pe-ink); border-radius: 11px; }
 .menu a:hover, .menu summary:hover {
   color: var(--pe-navy) !important; background: #eefaf0 !important;
-  border-color: #d8f3dd !important;
+  border-color: #ffe3cf !important;
 }
 .menu a.ativo-menu, .menu a.ativo, .menu a[aria-current="page"] {
   background: var(--pe-green-tint) !important;
   color: var(--pe-navy) !important;
-  border-color: #c5efce !important;
+  border-color: #fbd4b1 !important;
   box-shadow: none !important;
 }
 .menu a.ativo-menu::before, .menu a.ativo::before {
@@ -95,8 +95,8 @@ body { background-color: var(--pe-bg); color: var(--pe-ink); }
   box-shadow: 0 0 0 4px var(--pe-focus) !important;
 }
 .content :is(table th,table thead td) { background: var(--pe-navy) !important; color: #fff !important; }
-.content table tbody tr:hover td { background: #f1faF3 !important; }
-.content :is(.status-ativo,.badge-sucesso,.tag-sucesso) { background:#e7f8e9; color:#0c6e2b; }
+.content table tbody tr:hover td { background: #fff7f0 !important; }
+.content :is(.status-ativo,.badge-sucesso,.tag-sucesso) { background:#fef2e8; color:#0c6e2b; }
 /* Primary actions stay navy, green is the active/progress color. */
 :where(.content,.main,.site-header,.site-footer) :is(.btn-primary,.btn-primario,
   [class*="btn-principal"],[class*="btn-salvar"],[class*="btn-criar"],
@@ -182,3 +182,16 @@ body:has(.login-area) .esqueci a {color:var(--pe-navy) !important;}
 @media print {
   .content .card, .content .form-card {box-shadow:none !important;}
 }
+
+/* Nova identidade institucional: roxo da marca, laranja para ações, verde e ciano para indicadores. */
+:root { --pe-purple:#140175; --pe-orange:#ff7900; --pe-cyan:#00c7fa; --pe-lime:#62f50b; --pe-cyan-tint:#e2f9ff; --pe-green-tint:#fff3e8; --pe-focus:rgba(255,121,0,.22); }
+.topbar {background:#140175 !important;}
+.content h1,.content h2,.content h3,.pf-head h2 {color:#140175 !important;}
+.menu a.ativo-menu,.menu a.ativo,.menu a[aria-current="page"] {background:#fff3e8!important;color:#140175!important;border-color:#ffdbbb!important;}
+.menu a.ativo-menu::before,.menu a.ativo::before {background:#ff7900!important;}
+.menu a.ativo-menu svg,.menu a.ativo svg {color:#e16b00!important;}
+.content :is(button.btn-primary, .btn-primary, .pf-btn, .btn-salvar, input[type=submit]) {background:#140175!important;color:#fff!important;}
+.content :is(button.btn-primary, .btn-primary, .pf-btn, .btn-salvar, input[type=submit]):hover{background:#31129b!important;}
+:where(.content,.aluno-conteudo) :is(input,select,textarea):focus{border-color:#ff7900!important;box-shadow:0 0 0 3px rgba(255,121,0,.15)!important;}
+:where(.content,.aluno-conteudo) input[type=checkbox]{accent-color:#ff7900;}
+::selection{background:#ffdbbb;color:#140175;}

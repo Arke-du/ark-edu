@@ -1,33 +1,33 @@
 /* Plataforma Educacional • Currículo / cargas / turmas — criação e edição */
 .ark-curriculo-card { margin-top: 24px; }
 .ark-ct-topo { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
-.ark-ct-topo h2 { margin: 5px 0 7px; color: #012456; font-size: 1.35rem; }
+.ark-ct-topo h2 { margin: 5px 0 7px; color: #140175; font-size: 1.35rem; }
 .ark-ct-topo p { color: #607286; margin: 0 0 10px; line-height: 1.5; }
-.ark-ct-etiqueta { display: inline-flex; color: #0f8d49; background: #eefaf0; padding: 5px 11px; border-radius: 18px; font-weight: 800; font-size: .76rem; }
+.ark-ct-etiqueta { display: inline-flex; color: #e46900; background: #eefaf0; padding: 5px 11px; border-radius: 18px; font-weight: 800; font-size: .76rem; }
 .ark-ct-opcional { font-size: .68em; color:#708098; font-weight:600; }
-.ark-ct-btn { border:0; padding: 11px 18px; background: #012456; color:white; border-radius: 11px; font:inherit; font-weight:750; cursor:pointer; }
-.ark-ct-btn:hover { background:#012456; }
-.ark-ct-btn-sec { background:#eefaf0; color:#0f8d49; border:1px solid #d1f5d5; }
+.ark-ct-btn { border:0; padding: 11px 18px; background: #140175; color:white; border-radius: 11px; font:inherit; font-weight:750; cursor:pointer; }
+.ark-ct-btn:hover { background:#140175; }
+.ark-ct-btn-sec { background:#eefaf0; color:#e46900; border:1px solid #d1f5d5; }
 .ark-ct-legenda { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 18px; }
-.ark-ct-legenda span { background:#eef5fa; color:#012456; padding:9px 13px; border-radius:12px; font-size: .89rem; }
+.ark-ct-legenda span { background:#f3f0fa; color:#140175; padding:9px 13px; border-radius:12px; font-size: .89rem; }
 .ark-ct-nota { margin-top:12px; color:#647890; font-size:.88rem; line-height:1.5; }
-.ark-ct-grupo { padding: 16px 0 6px; border-top:1px solid #eef5fa; }
-.ark-ct-grupo h3 { color:#012456; font-size:1.08rem; margin:0 0 12px; }
-.ark-ct-item { display:grid; grid-template-columns:minmax(155px, 1.5fr) minmax(100px,.65fr) minmax(105px,.75fr) minmax(175px,1.2fr); align-items:start; gap:12px; margin:0 0 10px; padding:14px 16px; border:1px solid #eef5fa; border-radius:15px; background:#eef5fa; }
-.ark-ct-item-nome { font-weight:800; color:#012456; align-self:center; overflow-wrap:anywhere; }
+.ark-ct-grupo { padding: 16px 0 6px; border-top:1px solid #f3f0fa; }
+.ark-ct-grupo h3 { color:#140175; font-size:1.08rem; margin:0 0 12px; }
+.ark-ct-item { display:grid; grid-template-columns:minmax(155px, 1.5fr) minmax(100px,.65fr) minmax(105px,.75fr) minmax(175px,1.2fr); align-items:start; gap:12px; margin:0 0 10px; padding:14px 16px; border:1px solid #f3f0fa; border-radius:15px; background:#f3f0fa; }
+.ark-ct-item-nome { font-weight:800; color:#140175; align-self:center; overflow-wrap:anywhere; }
 .ark-ct-campo { display:flex; flex-direction:column; gap:5px; }
 .ark-ct-campo label { font-size:.8rem; color:#415d70; font-weight:700; }
-.ark-ct-campo input,.ark-ct-campo select { box-sizing:border-box; width:100%; min-height:40px; font:inherit; border:1px solid #cedfec; border-radius:9px; padding:8px 10px; background:white; color:#012456; }
-.ark-ct-campo input:focus,.ark-ct-campo select:focus { outline:2px solid #1bcb32; outline-offset:1px; }
+.ark-ct-campo input,.ark-ct-campo select { box-sizing:border-box; width:100%; min-height:40px; font:inherit; border:1px solid #cedfec; border-radius:9px; padding:8px 10px; background:white; color:#140175; }
+.ark-ct-campo input:focus,.ark-ct-campo select:focus { outline:2px solid #ff7900; outline-offset:1px; }
 .ark-ct-dropdown { border:1px solid #cedfec; border-radius:10px; background:white; min-width:0; }
-.ark-ct-dropdown summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px; color:#012456; font-size:.88rem; font-weight:700; }
-.ark-ct-dropdown summary::after { content:'⌄'; color:#0f8d49; font-size:1.2rem; }
-.ark-ct-dropdown[open] summary { border-bottom:1px solid #eef5fa; }
+.ark-ct-dropdown summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px; color:#140175; font-size:.88rem; font-weight:700; }
+.ark-ct-dropdown summary::after { content:'⌄'; color:#e46900; font-size:1.2rem; }
+.ark-ct-dropdown[open] summary { border-bottom:1px solid #f3f0fa; }
 .ark-ct-dropdown summary::-webkit-details-marker { display:none; }
 .ark-ct-links { padding:10px; max-height:200px; overflow:auto; display:grid; gap:8px; }
-.ark-ct-links label { display:flex; align-items:center; gap:9px; font-size:.83rem; color:#012456; cursor:pointer; }
-.ark-ct-links label input { width:17px; height:17px; flex-shrink:0; accent-color:#0f8d49; }
-.ark-ct-links .ark-ct-select-all { border-bottom:1px solid #eef5fa; padding-bottom:8px; font-weight:750; }
+.ark-ct-links label { display:flex; align-items:center; gap:9px; font-size:.83rem; color:#140175; cursor:pointer; }
+.ark-ct-links label input { width:17px; height:17px; flex-shrink:0; accent-color:#e46900; }
+.ark-ct-links .ark-ct-select-all { border-bottom:1px solid #f3f0fa; padding-bottom:8px; font-weight:750; }
 .ark-ct-sem-turma { color:#647890; font-size:.8rem; margin:0; }
 .ark-ct-turmas-iniciais { display:grid; gap:10px; }
 .ark-ct-turma-nova { display:grid; grid-template-columns:1.2fr .85fr 1.5fr .8fr auto; gap:10px; padding:14px; align-items:end; background:#eefaf0; border:1px solid #d1f5d5; border-radius:14px; }

@@ -367,7 +367,7 @@
         {% for t in consulta_curricular.turmas %}<tr><td><strong>{{ t.nome }}</strong></td><td>{{ t.etapa or '—' }}</td><td>{{ t.turno }}</td><td>{{ t.componentes }}</td><td><strong>{{ t.aulas }}</strong></td></tr>{% endfor %}
         </tbody></table></div>{% else %}<div class="ark-inst-vazio">Nenhuma turma disponível no ano letivo ativo.</div>{% endif %}
         {% if consulta_curricular.arquivadas %}
-        <details><summary style="cursor:pointer;color:#012456;font-weight:750">Consultar {{ consulta_curricular.arquivadas|length }} turma(s) de anos anteriores</summary>
+        <details><summary style="cursor:pointer;color:#140175;font-weight:750">Consultar {{ consulta_curricular.arquivadas|length }} turma(s) de anos anteriores</summary>
           <div class="ark-inst-table-wrap" style="margin-top:12px"><table><thead><tr><th>Turma</th><th>Ano letivo</th><th>Etapa</th><th>Turno</th></tr></thead><tbody>
           {% for t in consulta_curricular.arquivadas %}<tr><td>{{t.nome}}</td><td>{{t.ano_letivo or 'Não informado'}}</td><td>{{t.etapa or '—'}}</td><td>{{t.turno}}</td></tr>{% endfor %}
           </tbody></table></div>
@@ -652,7 +652,7 @@
     padding: 8px;
     overflow: hidden;
     background: #ffffff;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 18px;
     box-shadow: 0 8px 20px rgba(1, 36, 86, .06);
     box-sizing: border-box;
@@ -665,7 +665,7 @@
 }
 
 .instituicao-logo-sem-imagem {
-    color: #125079;
+    color: #2b1889;
     font-size: 31px;
     background: #eef4fa;
 }
@@ -693,7 +693,7 @@
     width: 5px;
     height: 100%;
     content: "";
-    background: #125079;
+    background: #2b1889;
 }
 
 .card-visualizacao-cabecalho {
@@ -710,7 +710,7 @@
 
 .card-visualizacao-etiqueta {
     display: inline-block;
-    color: #125079;
+    color: #2b1889;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: .08em;
@@ -741,7 +741,7 @@
 }
 
 .link-visualizacao {
-    color: #125079;
+    color: #2b1889;
     font-weight: 650;
     text-decoration: none;
 }
@@ -784,11 +784,11 @@
     align-items: center;
     min-height: 36px;
     padding: 7px 12px;
-    color: #125079;
+    color: #2b1889;
     font-size: 13px;
     font-weight: 700;
     background: #eef4fa;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 10px;
 }
 
@@ -801,8 +801,8 @@
 .componentes-etapa-card {
     min-width: 0;
     padding: 20px;
-    background: #eef5fa;
-    border: 1px solid #eef5fa;
+    background: #f3f0fa;
+    border: 1px solid #f3f0fa;
     border-radius: 15px;
 }
 
@@ -816,7 +816,7 @@
 
 .componentes-etapa-topo h3 {
     margin: 0;
-    color: #012456;
+    color: #140175;
     font-size: 16px;
     line-height: 1.4;
 }
@@ -828,7 +828,7 @@
     font-size: 11px;
     font-weight: 750;
     background: #ffffff;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 999px;
 }
 
@@ -837,8 +837,8 @@
     align-items: center;
     gap: 24px;
     padding: 20px;
-    background: #eef5fa;
-    border: 1px solid #eef5fa;
+    background: #f3f0fa;
+    border: 1px solid #f3f0fa;
     border-radius: 15px;
 }
 
@@ -851,7 +851,7 @@
     flex: 0 0 230px;
     padding: 16px;
     background: #ffffff;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 13px;
     box-sizing: border-box;
 }
@@ -866,7 +866,7 @@
 .logo-visualizacao strong {
     display: block;
     margin-bottom: 7px;
-    color: #012456;
+    color: #140175;
     font-size: 16px;
 }
 
@@ -880,14 +880,14 @@
 .estado-vazio-visualizacao {
     min-height: 130px;
     padding: 24px;
-    background: #eef5fa;
+    background: #f3f0fa;
     border: 1px dashed #cbd5e1;
     border-radius: 15px;
 }
 
 .estado-vazio-visualizacao h3 {
     margin: 0 0 7px;
-    color: #012456;
+    color: #140175;
     font-size: 16px;
 }
 
@@ -944,11 +944,11 @@
     justify-content: center;
     min-height: 32px;
     padding: 5px 12px;
-    color: #125079;
+    color: #2b1889;
     font-size: 12px;
     font-weight: 800;
     background: #eef4fa;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 999px;
 }
 
@@ -964,8 +964,8 @@
     gap: 14px;
     min-width: 0;
     padding: 16px;
-    background: #eef5fa;
-    border: 1px solid #eef5fa;
+    background: #f3f0fa;
+    border: 1px solid #f3f0fa;
     border-radius: 14px;
     transition:
         border-color .2s ease,
@@ -990,8 +990,8 @@
     color: #ffffff;
     font-size: 18px;
     font-weight: 800;
-    background: #125079;
-    border: 1px solid #eef5fa;
+    background: #2b1889;
+    border: 1px solid #f3f0fa;
     border-radius: 13px;
     box-sizing: border-box;
 }
@@ -1021,7 +1021,7 @@
 }
 
 .usuario-instituicao-dados strong {
-    color: #012456;
+    color: #140175;
     font-size: 15px;
     overflow-wrap: anywhere;
 }
@@ -1042,7 +1042,7 @@
 }
 
 .usuario-instituicao-email:hover {
-    color: #125079;
+    color: #2b1889;
     text-decoration: underline;
 }
 

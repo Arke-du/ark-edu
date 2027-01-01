@@ -1,15 +1,15 @@
 {
   "id": "/login",
   "name": "Plataforma Educacional",
-  "short_name": "PE",
+  "short_name": "Plataforma",
   "description": "Avaliações digitais, correção de cartões-resposta e resultados escolares.",
   "lang": "pt-BR",
   "start_url": "/login?origem=app",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#012456",
-  "theme_color": "#012456",
+  "background_color": "#140175",
+  "theme_color": "#140175",
   "icons": [
     {
       "src": "/static/img/plataforma-app-192.png",

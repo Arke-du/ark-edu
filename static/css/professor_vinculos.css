@@ -39,7 +39,7 @@
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #125079;
+    color: #2b1889;
 }
 
 .pv-voltar {
@@ -48,10 +48,10 @@
     justify-content: center;
     min-height: 42px;
     padding: 0 18px;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 12px;
     background: #ffffff;
-    color: #012456;
+    color: #140175;
     font-weight: 700;
     text-decoration: none;
     transition: 0.2s ease;
@@ -92,7 +92,7 @@
 .pv-card {
     margin-bottom: 22px;
     padding: 26px;
-    border: 1px solid #eef5fa;
+    border: 1px solid #f3f0fa;
     border-radius: 20px;
     background: #ffffff;
     box-shadow: 0 12px 30px rgba(1, 36, 86, 0.06);
@@ -112,7 +112,7 @@
     width: 64px;
     height: 64px;
     border-radius: 18px;
-    background: linear-gradient(135deg, #012456, #125079);
+    background: linear-gradient(135deg, #140175, #2b1889);
 }
 
 .pv-avatar svg {
@@ -174,7 +174,7 @@
     padding: 0 14px;
     border-radius: 999px;
     background: #eef4fa;
-    color: #012456;
+    color: #140175;
     font-size: 13px;
     font-weight: 800;
     white-space: nowrap;
@@ -197,7 +197,7 @@
 .pv-campo label {
     display: block;
     margin-bottom: 8px;
-    color: #012456;
+    color: #140175;
     font-size: 14px;
     font-weight: 800;
 }
@@ -216,15 +216,15 @@
 }
 
 .pv-campo select:focus {
-    border-color: #125079;
+    border-color: #2b1889;
     box-shadow: 0 0 0 4px rgba(18, 80, 121, 0.12);
 }
 
 .pv-campo select:disabled {
     cursor: not-allowed;
-    background: #eef5fa;
+    background: #f3f0fa;
     color: #94a3b8;
-    border-color: #eef5fa;
+    border-color: #f3f0fa;
     opacity: 1;
 }
 
@@ -238,7 +238,7 @@
 }
 
 .pv-ajuda-componente.carregando {
-    color: #125079;
+    color: #2b1889;
 }
 
 .pv-ajuda-componente.sucesso {
@@ -268,7 +268,7 @@
 }
 
 .pv-salvar {
-    background: linear-gradient(135deg, #012456, #125079);
+    background: linear-gradient(135deg, #140175, #2b1889);
     color: #ffffff;
     box-shadow: 0 8px 18px rgba(18, 80, 121, 0.22);
 }
@@ -311,13 +311,13 @@
 .pv-tabela th,
 .pv-tabela td {
     padding: 15px 14px;
-    border-bottom: 1px solid #eef5fa;
+    border-bottom: 1px solid #f3f0fa;
     text-align: left;
     vertical-align: middle;
 }
 
 .pv-tabela th {
-    background: #eef5fa;
+    background: #f3f0fa;
     color: #475569;
     font-size: 12px;
     font-weight: 800;
@@ -336,7 +336,7 @@
     padding: 0 11px;
     border-radius: 999px;
     background: #eef4fa;
-    color: #012456;
+    color: #140175;
     font-size: 13px;
     font-weight: 800;
 }
@@ -345,7 +345,7 @@
     padding: 24px;
     border: 1px dashed #cbd5e1;
     border-radius: 14px;
-    background: #eef5fa;
+    background: #f3f0fa;
     color: #64748b;
     text-align: center;
 }
@@ -400,6 +400,6 @@
     }
 }
 /* Vinculação rápida em lote */
-.pv-professor-card{justify-content:flex-start}.pv-resumo{margin-left:auto;display:flex;gap:10px}.pv-resumo>div{min-width:120px;padding:12px 16px;border:1px solid #eaf2fa;border-radius:14px;background:#f7fafc;text-align:center}.pv-resumo strong{display:block;font-size:24px;color:#012456}.pv-resumo span{font-size:12px;color:#64748b}.pv-filtros{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) auto;gap:14px;align-items:end;margin-bottom:18px}.pv-campo input,.pv-campo select{width:100%;min-height:46px;padding:0 14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit}.pv-secundario{min-height:44px;padding:0 16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-weight:800;cursor:pointer}.pv-turmas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pv-turma{border:1px solid #eef5fa;border-radius:16px;overflow:hidden;background:#fff}.pv-turma[hidden]{display:none}.pv-turma-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;background:#eef5fa;border-bottom:1px solid #eef5fa}.pv-turma-topo h3{margin:0 0 3px;font-size:17px}.pv-turma-topo p{margin:0;color:#64748b;font-size:13px}.pv-marcar-turma{border:1px solid #cbddea;background:#eef4fa;color:#012456;border-radius:10px;padding:8px 10px;font-weight:800;cursor:pointer}.pv-componentes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:14px}.pv-check{position:relative;display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 11px;border:1px solid #eef5fa;border-radius:11px;cursor:pointer}.pv-check:hover{background:#eef5fa}.pv-check input{width:18px;height:18px;accent-color:#125079;flex:0 0 auto}.pv-check span{font-weight:700;font-size:14px}.pv-check small{margin-left:auto;color:#15803d;font-size:10px;font-weight:800}.pv-vazio-mini,.pv-sem-resultado{padding:18px;color:#64748b;text-align:center}.pv-barra-salvar{position:sticky;bottom:14px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;padding:16px 18px;border:1px solid #cbddea;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 12px 28px rgba(1, 36, 86,.12);backdrop-filter:blur(8px)}.pv-barra-salvar>div:first-child{display:flex;flex-direction:column}.pv-barra-salvar span{color:#64748b;font-size:12px}.pv-barra-salvar .pv-acoes{margin:0;gap:10px}
+.pv-professor-card{justify-content:flex-start}.pv-resumo{margin-left:auto;display:flex;gap:10px}.pv-resumo>div{min-width:120px;padding:12px 16px;border:1px solid #eaf2fa;border-radius:14px;background:#f7fafc;text-align:center}.pv-resumo strong{display:block;font-size:24px;color:#140175}.pv-resumo span{font-size:12px;color:#64748b}.pv-filtros{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) auto;gap:14px;align-items:end;margin-bottom:18px}.pv-campo input,.pv-campo select{width:100%;min-height:46px;padding:0 14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit}.pv-secundario{min-height:44px;padding:0 16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-weight:800;cursor:pointer}.pv-turmas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pv-turma{border:1px solid #f3f0fa;border-radius:16px;overflow:hidden;background:#fff}.pv-turma[hidden]{display:none}.pv-turma-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;background:#f3f0fa;border-bottom:1px solid #f3f0fa}.pv-turma-topo h3{margin:0 0 3px;font-size:17px}.pv-turma-topo p{margin:0;color:#64748b;font-size:13px}.pv-marcar-turma{border:1px solid #cbddea;background:#eef4fa;color:#140175;border-radius:10px;padding:8px 10px;font-weight:800;cursor:pointer}.pv-componentes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:14px}.pv-check{position:relative;display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 11px;border:1px solid #f3f0fa;border-radius:11px;cursor:pointer}.pv-check:hover{background:#f3f0fa}.pv-check input{width:18px;height:18px;accent-color:#2b1889;flex:0 0 auto}.pv-check span{font-weight:700;font-size:14px}.pv-check small{margin-left:auto;color:#15803d;font-size:10px;font-weight:800}.pv-vazio-mini,.pv-sem-resultado{padding:18px;color:#64748b;text-align:center}.pv-barra-salvar{position:sticky;bottom:14px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;padding:16px 18px;border:1px solid #cbddea;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 12px 28px rgba(1, 36, 86,.12);backdrop-filter:blur(8px)}.pv-barra-salvar>div:first-child{display:flex;flex-direction:column}.pv-barra-salvar span{color:#64748b;font-size:12px}.pv-barra-salvar .pv-acoes{margin:0;gap:10px}
 @media(max-width:900px){.pv-turmas-grid{grid-template-columns:1fr}.pv-professor-card{align-items:flex-start;flex-wrap:wrap}.pv-resumo{width:100%;margin-left:0}.pv-filtros{grid-template-columns:1fr}.pv-barra-salvar{position:static;align-items:stretch;flex-direction:column}.pv-barra-salvar .pv-acoes{justify-content:stretch}.pv-barra-salvar button{flex:1}}
 @media(max-width:560px){.pv-pagina{padding:16px}.pv-componentes{grid-template-columns:1fr}.pv-turma-topo{align-items:flex-start;flex-direction:column}.pv-resumo>div{flex:1;min-width:0}}

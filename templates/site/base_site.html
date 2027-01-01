@@ -9,22 +9,22 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Plataforma Educacional — Avaliações inteligentes">
   <meta property="og:description" content="Avaliações, correção automática e relatórios completos em um só lugar.">
-  <link rel="icon" href="{{ url_for('static', filename='img/plataforma-educacional-icone.png') }}">
+  <link rel="icon" href="{{ marca_url('icone_app', 192) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site-mobile-experience.css') }}">
   {% block head %}{% endblock %}
     <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#012456">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/plataforma-app-192.png') }}">
+    <meta name="theme-color" content="#140175">
+    <link rel="apple-touch-icon" href="{{ marca_url('icone_app', 192) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270102">
 </head>
 <body>
 <header class="site-header">
   <div class="site-container nav-wrap">
     <a class="brand" href="{{ url_for('site_inicio') }}" aria-label="Plataforma Educacional — início">
-      <img class="pe-brand-full" src="{{ url_for('static', filename='img/plataforma-educacional-logo.png') }}" alt="Plataforma Educacional">
+      <img class="pe-brand-full" src="{{ marca_url('logo_site') }}" alt="Plataforma Educacional">
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">☰</button>
     <nav id="main-nav" class="main-nav">
@@ -64,7 +64,7 @@
 
 <footer class="site-footer">
   <div class="site-container footer-grid">
-    <div><a class="brand footer-brand" href="{{ url_for('site_inicio') }}"><img src="{{ url_for('static', filename='img/plataforma-educacional-icone.png') }}" alt=""><span>Plataforma Educacional</span></a><p>Tecnologia para transformar avaliações em decisões pedagógicas.</p></div>
+    <div><a class="brand footer-brand" href="{{ url_for('site_inicio') }}"><img class="pe-brand-footer" src="{{ marca_url('logo_site') }}" alt="Plataforma Educacional"></a><p>Tecnologia para transformar avaliações em decisões pedagógicas.</p></div>
     <div><h3>Produto</h3><a href="{{ url_for('site_recursos') }}">Recursos</a><a href="{{ url_for('site_planos') }}">Planos</a><a href="{{ url_for('login') }}">Entrar</a></div>
     <div><h3>Soluções</h3><a href="{{ url_for('site_professores') }}">Para professores</a><a href="{{ url_for('site_instituicoes') }}">Para instituições</a><a href="{{ url_for('site_contato') }}">Fale conosco</a></div>
     <div><h3>Legal</h3><a href="{{ url_for('site_termos') }}">Termos de uso</a><a href="{{ url_for('site_privacidade') }}">Privacidade</a><a href="{{ url_for('site_sobre') }}">Sobre</a></div>

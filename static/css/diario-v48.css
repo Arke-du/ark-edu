@@ -1,6 +1,6 @@
 /* Plataforma Educacional V48 — diferencia chamada parcial de divergência verdadeira. */
 @import url('diario-v47.css');
-.dc-root .dc-mini.dc-partial{background:#eefaf0;color:#0f8d49;border:1px solid #d1f5d5}
+.dc-root .dc-mini.dc-partial{background:#eefaf0;color:#e46900;border:1px solid #d1f5d5}
 .dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial{position:relative}
-.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial:after{content:'·';position:absolute;right:1px;top:-7px;font-size:26px;line-height:1;color:#0f8d49;font-weight:900;text-shadow:0 0 2px #fff}
-.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial:focus-visible{outline:2px solid #0f8d49;outline-offset:3px}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial:after{content:'·';position:absolute;right:1px;top:-7px;font-size:26px;line-height:1;color:#e46900;font-weight:900;text-shadow:0 0 2px #fff}
+.dc-root .dc-consolidated-attend-matrix .dc-consolidated-cell.is-partial:focus-visible{outline:2px solid #e46900;outline-offset:3px}

@@ -75,7 +75,7 @@ body{
 /* ==================== */
 
 h1{
-    color:#012456;
+    color:#140175;
     text-align:center;
     margin:0;
     font-size:38px;
@@ -115,14 +115,14 @@ input::placeholder{
 
 input:focus{
     outline:none;
-    border-color:#125079;
+    border-color:#2b1889;
     box-shadow:0 0 0 4px rgba(18, 80, 121,.12);
     background:#fff;
 }
 
 button{
     width:100%;
-    background:linear-gradient(135deg,#012456,#125079);
+    background:linear-gradient(135deg,#140175,#2b1889);
     color:#fff;
     border:none;
     padding:16px;
@@ -144,7 +144,7 @@ button:hover{
 }
 
 .esqueci a{
-    color:#012456;
+    color:#140175;
     text-decoration:none;
     font-weight:600;
     font-size:14px;
@@ -160,13 +160,13 @@ button:hover{
     border:1px solid #eaf2fa;
     border-radius:14px;
     padding:18px;
-    color:#012456;
+    color:#140175;
     font-size:14px;
     line-height:1.6;
 }
 
 .info strong{
-    color:#123b70;
+    color:#201277;
 }
 
 @media(max-width:500px){
@@ -204,10 +204,10 @@ button:hover{
 </style>
     <!-- Plataforma Educacional instalável: Android e iOS (PWA) -->
     <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
-    <meta name="theme-color" content="#012456">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/plataforma-app-192.png') }}">
+    <meta name="theme-color" content="#140175">
+    <link rel="apple-touch-icon" href="{{ marca_url('icone_app', 192) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arkedus-install.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270102">
 </head>
 
 <body>
@@ -226,7 +226,7 @@ button:hover{
             {% if mensagens %}
                 <div style="margin-bottom:18px">
                     {% for categoria, mensagem in mensagens %}
-                        <div role="alert" style="padding:13px 15px;margin-bottom:10px;border-radius:12px;font-weight:700;line-height:1.4;{% if categoria in ['erro','error'] %}background:#fff1f2;color:#b42318;border:1px solid #fecdd3{% elif categoria in ['sucesso','success'] %}background:#ecfdf3;color:#087443;border:1px solid #a7f3d0{% else %}background:#eef4fa;color:#125079;border:1px solid #cbddea{% endif %}">
+                        <div role="alert" style="padding:13px 15px;margin-bottom:10px;border-radius:12px;font-weight:700;line-height:1.4;{% if categoria in ['erro','error'] %}background:#fff1f2;color:#b42318;border:1px solid #fecdd3{% elif categoria in ['sucesso','success'] %}background:#ecfdf3;color:#087443;border:1px solid #a7f3d0{% else %}background:#eef4fa;color:#2b1889;border:1px solid #cbddea{% endif %}">
                             {{ mensagem }}
                         </div>
                     {% endfor %}
@@ -236,7 +236,7 @@ button:hover{
 
         <div class="logo">
             <img
-                src="{{ url_for('static', filename='img/plataforma-educacional-logo.png') }}"
+                src="{{ marca_url('logo_plataforma') }}"
                 alt="Plataforma Educacional"
             >
         </div>
@@ -279,10 +279,10 @@ button:hover{
             </a>
         </div>
 
-        <div class="login-novas-contas" style="margin-top:24px;padding-top:22px;border-top:1px solid #eef5fa;text-align:center">
+        <div class="login-novas-contas" style="margin-top:24px;padding-top:22px;border-top:1px solid #f3f0fa;text-align:center">
             <p style="margin:0 0 12px;color:#64748b">Ainda não possui uma conta?</p>
-            <a href="{{ url_for('cadastro_professor_autonomo') }}" style="display:block;padding:13px;border:1px solid #125079;border-radius:12px;color:#012456;text-decoration:none;font-weight:700">Criar conta de professor</a>
-            <a href="{{ url_for('pagina_planos') }}" style="display:inline-block;margin-top:13px;color:#012456;text-decoration:none;font-weight:600">Conhecer os planos</a>
+            <a href="{{ url_for('cadastro_professor_autonomo') }}" style="display:block;padding:13px;border:1px solid #2b1889;border-radius:12px;color:#140175;text-decoration:none;font-weight:700">Criar conta de professor</a>
+            <a href="{{ url_for('pagina_planos') }}" style="display:inline-block;margin-top:13px;color:#140175;text-decoration:none;font-weight:600">Conhecer os planos</a>
         </div>
 
     </div>

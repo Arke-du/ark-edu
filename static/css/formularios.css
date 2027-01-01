@@ -125,7 +125,7 @@ form {
 .campo input:disabled,
 .campo select:disabled,
 .campo textarea:disabled {
-    background: #eef5fa;
+    background: #f3f0fa;
     color: #94A3B8;
     cursor: not-allowed;
 }
@@ -178,7 +178,7 @@ form {
     min-height: 58px;
     padding: 13px 15px;
 
-    background: #eef5fa;
+    background: #f3f0fa;
     border: 1px solid var(--borda);
     border-radius: 12px;
 
@@ -257,7 +257,7 @@ form {
     min-height: 48px;
     padding: 14px 16px;
 
-    background: #eef5fa;
+    background: #f3f0fa;
     border: 1px solid var(--borda);
     border-radius: 12px;
 

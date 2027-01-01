@@ -3,21 +3,21 @@
        PALETA OFICIAL Plataforma Educacional
     =========================== */
 
-    --azul: #012456;
-    --azul-escuro: #012456;
+    --azul: #140175;
+    --azul-escuro: #140175;
     --azul-hover: #159d42;
     --azul-claro: #eefaf0;
 
-    --ciano: #1bcb32;
+    --ciano: #ff7900;
     --ciano-escuro: #159d42;
     --ciano-claro: rgba(27, 203, 50, 0.12);
 
-    --fundo: #eef5fa;
+    --fundo: #f3f0fa;
     --branco: #FFFFFF;
     --borda: #E5E7EB;
 
-    --texto: #012456;
-    --texto-forte: #012456;
+    --texto: #140175;
+    --texto-forte: #140175;
     --texto-suave: #64748B;
 
     --sombra: 0 12px 35px rgba(1, 36, 86, 0.10);
@@ -80,8 +80,8 @@ body {
 
     background: linear-gradient(
         90deg,
-        #012456 0%,
-        #012456 50%,
+        #140175 0%,
+        #140175 50%,
         #159d42 100%
     );
 
@@ -194,13 +194,13 @@ a:hover {
 }
 
 ::-webkit-scrollbar-track {
-    background: #eef5fa;
+    background: #f3f0fa;
 }
 
 ::-webkit-scrollbar-thumb {
     background: #B7C4D4;
     border-radius: 999px;
-    border: 2px solid #eef5fa;
+    border: 2px solid #f3f0fa;
 }
 
 ::-webkit-scrollbar-thumb:hover {

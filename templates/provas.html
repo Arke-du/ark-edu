@@ -6,9 +6,9 @@
 {% block estilos %}
 <style>
     .provas-pagina {
-        --provas-azul: #012456;
-        --provas-azul-claro: #125079;
-        --provas-borda: #eef5fa;
+        --provas-azul: #140175;
+        --provas-azul-claro: #2b1889;
+        --provas-borda: #f3f0fa;
         --provas-texto: #122640;
         --provas-texto-suave: #64748b;
         display: grid;
@@ -26,7 +26,7 @@
         align-items: center;
         gap: 8px;
         width: fit-content;
-        color: #012456;
+        color: #140175;
         font-size: 14px;
         font-weight: 800;
         text-decoration: none;
@@ -34,7 +34,7 @@
     }
 
     .provas-voltar:hover {
-        color: #125079;
+        color: #2b1889;
         transform: translateX(-2px);
     }
 
@@ -47,7 +47,7 @@
 
     .provas-titulo-pagina h1 {
         margin: 0;
-        color: #123b70;
+        color: #201277;
         font-size: clamp(28px, 3vw, 36px);
         font-weight: 900;
         line-height: 1.12;
@@ -145,7 +145,7 @@
         height: 42px;
         border-radius: 14px;
         background: #eef4fa;
-        color: #125079;
+        color: #2b1889;
     }
 
     .provas-indicador.finalizadas .provas-indicador-icone {
@@ -159,8 +159,8 @@
     }
 
     .provas-indicador.agendadas .provas-indicador-icone {
-        background: #eef5fa;
-        color: #7eb8d4;
+        background: #f3f0fa;
+        color: #00c7fa;
     }
 
     .provas-indicador.rascunhos .provas-indicador-icone {
@@ -294,7 +294,7 @@
 
     .provas-tabela td {
         padding: 15px 16px;
-        border-bottom: 1px solid #eef5fa;
+        border-bottom: 1px solid #f3f0fa;
         color: #334155;
         font-size: 13px;
         vertical-align: middle;
@@ -327,7 +327,7 @@
         flex: 0 0 38px;
         border-radius: 11px;
         background: #eef4fa;
-        color: #125079;
+        color: #2b1889;
     }
 
     .provas-nome strong {
@@ -373,8 +373,8 @@
     }
 
     .provas-badge-agendada {
-        background: #eef5fa;
-        color: #146b98;
+        background: #f3f0fa;
+        color: #3a248c;
     }
 
     .provas-badge-rascunho {
@@ -428,7 +428,7 @@
         min-height: 43px;
         padding: 0 14px;
         border: 0;
-        border-bottom: 1px solid #eef5fa;
+        border-bottom: 1px solid #f3f0fa;
         background: #ffffff;
         color: #334155;
         font: inherit;
@@ -446,7 +446,7 @@
 
     .provas-dropdown a:hover,
     .provas-dropdown button:hover {
-        background: #eef5fa;
+        background: #f3f0fa;
         color: var(--provas-azul);
     }
 
@@ -479,7 +479,7 @@
         margin-bottom: 17px;
         border-radius: 22px;
         background: #eef4fa;
-        color: #125079;
+        color: #2b1889;
     }
 
     .provas-vazio-icone svg {
@@ -692,13 +692,13 @@
       .provas-tabela-wrap { overflow:visible !important; width:100% !important; }
       .provas-tabela, .provas-tabela tbody { display:block !important; width:100% !important; min-width:0 !important; }
       .provas-tabela thead { display:none !important; }
-      .provas-tabela tbody tr[data-prova-linha] { display:flex !important; flex-direction:column !important; gap:8px; margin:0 0 14px; padding:16px; border:1px solid #eef5fa; border-radius:16px; background:#fff; box-shadow:0 3px 12px rgba(1, 36, 86,.05); }
+      .provas-tabela tbody tr[data-prova-linha] { display:flex !important; flex-direction:column !important; gap:8px; margin:0 0 14px; padding:16px; border:1px solid #f3f0fa; border-radius:16px; background:#fff; box-shadow:0 3px 12px rgba(1, 36, 86,.05); }
       .provas-tabela tbody tr[data-prova-linha][hidden] { display:none !important; }
       .provas-tabela tbody tr[data-prova-linha] > td { display:flex !important; align-items:flex-start; justify-content:space-between; gap:12px; width:100% !important; max-width:100% !important; box-sizing:border-box; padding:3px 0 !important; border:0 !important; white-space:normal !important; overflow-wrap:anywhere; font-size:13px; }
-      .provas-tabela tbody tr[data-prova-linha] > td:first-child { display:block !important; padding-bottom:10px !important; border-bottom:1px solid #eef5fa !important; }
+      .provas-tabela tbody tr[data-prova-linha] > td:first-child { display:block !important; padding-bottom:10px !important; border-bottom:1px solid #f3f0fa !important; }
       .provas-tabela tbody tr[data-prova-linha] > td:not(:first-child):not(.provas-acoes)::before { content:attr(data-mobile-label); color:#5d7088; font-weight:700; min-width:88px; flex:0 0 88px; }
-      .provas-tabela tbody tr[data-prova-linha] > td.provas-acoes { display:block !important; padding-top:10px !important; border-top:1px solid #eef5fa !important; }
-      .provas-tabela tbody tr[data-prova-linha] > td.provas-acoes > button[data-menu-prova] { display:flex !important; align-items:center; justify-content:center; width:100% !important; min-height:44px; border-radius:10px; background:#012456; color:#fff; }
+      .provas-tabela tbody tr[data-prova-linha] > td.provas-acoes { display:block !important; padding-top:10px !important; border-top:1px solid #f3f0fa !important; }
+      .provas-tabela tbody tr[data-prova-linha] > td.provas-acoes > button[data-menu-prova] { display:flex !important; align-items:center; justify-content:center; width:100% !important; min-height:44px; border-radius:10px; background:#140175; color:#fff; }
       .provas-tabela tbody tr[data-prova-linha] > td.provas-acoes > button[data-menu-prova]::after { content:' Ações da avaliação'; margin-left:8px; font-size:13px; font-weight:700; }
       .provas-dropdown { max-width:calc(100vw - 24px) !important; max-height:calc(100dvh - 24px); overflow-y:auto !important; }
     }
@@ -720,12 +720,12 @@
 
     #modalNovaProva .provas-modal-cabecalho {
         padding: 20px 22px 16px;
-        border-bottom: 1px solid #eef5fa;
+        border-bottom: 1px solid #f3f0fa;
         background: #ffffff;
     }
 
     #modalNovaProva .provas-modal-cabecalho h2 {
-        color: #123b70;
+        color: #201277;
         font-size: 22px;
         font-weight: 900;
     }
@@ -757,7 +757,7 @@
     }
 
     #modalNovaProva .provas-form-grupo label {
-        color: #012456;
+        color: #140175;
         font-size: 12px;
         font-weight: 850;
     }
@@ -767,7 +767,7 @@
         min-height: 43px !important;
         height: 43px !important;
         padding: 0 13px !important;
-        border: 1px solid #eef5fa !important;
+        border: 1px solid #f3f0fa !important;
         border-radius: 11px !important;
         background: #ffffff !important;
         color: #122640 !important;
@@ -792,7 +792,7 @@
     #modalNovaProva .provas-etapa-aviso strong {
         display: block;
         margin-bottom: 2px;
-        color: #012456;
+        color: #140175;
         font-size: 12px;
     }
 
@@ -807,7 +807,7 @@
     #modalNovaProva .provas-media-card {
         grid-column: 1 / -1;
         padding: 14px;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         border-radius: 13px;
         background: #f7fafc;
     }
@@ -821,7 +821,7 @@
 
     #modalNovaProva .provas-media-texto strong {
         display: block;
-        color: #012456;
+        color: #140175;
         font-size: 12px;
     }
 
@@ -867,7 +867,7 @@
         transition: .2s ease;
     }
 
-    #modalNovaProva .provas-switch input:checked + span { background: #125079; }
+    #modalNovaProva .provas-switch input:checked + span { background: #2b1889; }
     #modalNovaProva .provas-switch input:checked + span::after { transform: translateX(20px); }
 
     #modalNovaProva .provas-media-campo {
@@ -882,7 +882,7 @@
         bottom: 0;
         z-index: 2;
         padding: 14px 22px 18px;
-        border-top: 1px solid #eef5fa;
+        border-top: 1px solid #f3f0fa;
         background: #ffffff;
     }
 
@@ -898,9 +898,9 @@
         min-width: 165px !important;
         min-height: 44px !important;
         padding: 0 18px !important;
-        border: 1px solid #012456 !important;
+        border: 1px solid #140175 !important;
         border-radius: 12px !important;
-        background: linear-gradient(135deg, #012456, #125079) !important;
+        background: linear-gradient(135deg, #140175, #2b1889) !important;
         color: #ffffff !important;
         font: inherit !important;
         font-size: 13px !important;
@@ -966,7 +966,7 @@
     #modalExcluirProva .provas-modal {
         width: min(510px, calc(100vw - 32px));
         overflow: hidden;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         border-radius: 22px;
         background: #ffffff;
         box-shadow: 0 30px 80px rgba(1, 36, 86, .30);
@@ -974,12 +974,12 @@
 
     #modalExcluirProva .provas-modal-cabecalho {
         padding: 22px 24px 18px;
-        border-bottom: 1px solid #eef5fa;
+        border-bottom: 1px solid #f3f0fa;
         background: #ffffff;
     }
 
     #modalExcluirProva .provas-modal-cabecalho h2 {
-        color: #123b70;
+        color: #201277;
         font-size: 22px;
         font-weight: 900;
         letter-spacing: -.015em;
@@ -999,14 +999,14 @@
         border: 1px solid transparent;
         border-radius: 11px;
         background: transparent;
-        color: #123b70;
+        color: #201277;
         box-shadow: none;
     }
 
     #modalExcluirProva .provas-btn-fechar-exclusao:hover {
         border-color: #cbddea;
         background: #eef4fa;
-        color: #012456;
+        color: #140175;
     }
 
     #modalExcluirProva .provas-modal-corpo {
@@ -1090,16 +1090,16 @@
 
     #modalExcluirProva .provas-btn-cancelar-exclusao {
         min-width: 112px;
-        border: 1px solid #eef5fa !important;
+        border: 1px solid #f3f0fa !important;
         background: #ffffff !important;
-        color: #012456 !important;
+        color: #140175 !important;
         box-shadow: none !important;
     }
 
     #modalExcluirProva .provas-btn-cancelar-exclusao:hover {
         border-color: #afd1e2 !important;
         background: #eef4fa !important;
-        color: #012456 !important;
+        color: #140175 !important;
     }
 
     #modalExcluirProva .provas-btn-confirmar-exclusao {
@@ -1169,7 +1169,7 @@
         max-height: calc(100vh - 48px);
         overflow: hidden;
         border-radius: 24px;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         background: #ffffff;
     }
 
@@ -1181,7 +1181,7 @@
 
     #modalDuplicarProva .provas-modal-cabecalho {
         padding: 22px 26px 18px;
-        border-bottom: 1px solid #eef5fa;
+        border-bottom: 1px solid #f3f0fa;
         background: #ffffff;
     }
 
@@ -1198,13 +1198,13 @@
         height: 48px;
         flex: 0 0 48px;
         border-radius: 14px;
-        background: #eef5fa;
-        color: #123b70;
+        background: #f3f0fa;
+        color: #201277;
     }
 
     #modalDuplicarProva .provas-modal-cabecalho h2 {
         margin: 0;
-        color: #123b70;
+        color: #201277;
         font-size: 24px;
         font-weight: 900;
         letter-spacing: -.02em;
@@ -1230,7 +1230,7 @@
     }
 
     #modalDuplicarProva .provas-form-grupo label {
-        color: #012456;
+        color: #140175;
         font-size: 12px;
         font-weight: 900;
     }
@@ -1239,7 +1239,7 @@
     #modalDuplicarProva .provas-form-grupo select {
         min-height: 48px;
         height: 48px;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         border-radius: 12px;
         background: #ffffff;
         color: #122640;
@@ -1253,7 +1253,7 @@
 
     #modalDuplicarProva .provas-form-grupo input:disabled,
     #modalDuplicarProva .provas-form-grupo select:disabled {
-        background: #eef5fa;
+        background: #f3f0fa;
         color: #94a3b8;
         cursor: not-allowed;
     }
@@ -1268,7 +1268,7 @@
         align-items: center;
         gap: 7px;
         margin-bottom: 9px;
-        color: #012456;
+        color: #140175;
         font-size: 12px;
         font-weight: 900;
     }
@@ -1287,7 +1287,7 @@
         gap: 11px;
         min-height: 76px;
         padding: 13px 14px;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         border-radius: 13px;
         background: #ffffff;
         cursor: pointer;
@@ -1312,8 +1312,8 @@
     }
 
     .duplicar-media-opcao input:checked + .duplicar-media-radio {
-        border-color: #125079;
-        box-shadow: inset 0 0 0 5px #125079;
+        border-color: #2b1889;
+        box-shadow: inset 0 0 0 5px #2b1889;
     }
 
     .duplicar-media-opcao:has(input:checked) {
@@ -1328,7 +1328,7 @@
     }
 
     .duplicar-media-opcao strong {
-        color: #012456;
+        color: #140175;
         font-size: 13px;
     }
 
@@ -1345,7 +1345,7 @@
     }
 
     .duplicar-nova-media label {
-        color: #012456;
+        color: #140175;
         font-size: 12px;
         font-weight: 900;
     }
@@ -1354,7 +1354,7 @@
         width: 100%;
         min-height: 48px;
         padding: 0 13px;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         border-radius: 12px;
         font: inherit;
         outline: none;
@@ -1391,14 +1391,14 @@
     .duplicar-resumo {
         grid-column: 1 / -1;
         padding: 15px;
-        border: 1px solid #eef5fa;
+        border: 1px solid #f3f0fa;
         border-radius: 14px;
-        background: #eef5fa;
+        background: #f3f0fa;
     }
 
     .duplicar-resumo h3 {
         margin: 0 0 12px;
-        color: #012456;
+        color: #140175;
         font-size: 13px;
     }
 
@@ -1431,7 +1431,7 @@
 
     .duplicar-resumo-item strong {
         display: block;
-        color: #012456;
+        color: #140175;
         font-size: 12px;
     }
 
@@ -1440,7 +1440,7 @@
         bottom: 0;
         z-index: 3;
         padding: 15px 26px 20px;
-        border-top: 1px solid #eef5fa;
+        border-top: 1px solid #f3f0fa;
         background: #ffffff;
     }
 
@@ -1495,9 +1495,9 @@
         min-width: 210px !important;
         min-height: 46px !important;
         padding: 0 20px !important;
-        border: 1px solid #123b70 !important;
+        border: 1px solid #201277 !important;
         border-radius: 12px !important;
-        background: linear-gradient(135deg, #123b70, #125079) !important;
+        background: linear-gradient(135deg, #201277, #2b1889) !important;
         color: #ffffff !important;
         font: inherit !important;
         font-size: 13px !important;
@@ -1513,7 +1513,7 @@
 
     #modalDuplicarProva .provas-modal-rodape .provas-btn-principal:hover {
         transform: translateY(-1px) !important;
-        background: linear-gradient(135deg, #012456, #012456) !important;
+        background: linear-gradient(135deg, #140175, #140175) !important;
         box-shadow: 0 14px 28px rgba(18, 80, 121, .30) !important;
     }
 
@@ -1533,10 +1533,10 @@
     #modalDuplicarProva .provas-modal-rodape .provas-btn-secundario {
         min-width: 118px !important;
         min-height: 46px !important;
-        border: 1px solid #eef5fa !important;
+        border: 1px solid #f3f0fa !important;
         border-radius: 12px !important;
         background: #ffffff !important;
-        color: #123b70 !important;
+        color: #201277 !important;
         font-weight: 850 !important;
     }
 

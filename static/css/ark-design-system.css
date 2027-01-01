@@ -4,15 +4,15 @@
    ========================================================================== */
 
 :root {
-    --ark-primary: #012456;
-    --ark-primary-strong: #012456;
-    --ark-accent: #1bcb32;
+    --ark-primary: #140175;
+    --ark-primary-strong: #140175;
+    --ark-accent: #ff7900;
     --ark-accent-strong: #159d42;
     --ark-text: #122640;
     --ark-text-muted: #64748b;
     --ark-surface: #ffffff;
-    --ark-surface-soft: #eef5fa;
-    --ark-border: #eef5fa;
+    --ark-surface-soft: #f3f0fa;
+    --ark-border: #f3f0fa;
     --ark-border-strong: #cbd5e1;
     --ark-danger: #dc2626;
     --ark-success: #15803d;
@@ -85,7 +85,7 @@ body {
     border: 0 !important;
     border-radius: 999px !important;
     background: #eef4fa !important;
-    color: #012456 !important;
+    color: #140175 !important;
     font-size: 12px !important;
     font-weight: 800 !important;
     letter-spacing: .05em !important;
@@ -316,7 +316,7 @@ a[class*="botao"] {
 .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .content select:focus,
 .content textarea:focus {
-    border-color: #125079 !important;
+    border-color: #2b1889 !important;
     box-shadow: 0 0 0 4px rgba(18, 80, 121, .10) !important;
     outline: none !important;
 }
@@ -376,7 +376,7 @@ body.ark-legacy-page {
     margin: 0 !important;
     min-height: 100vh;
     padding: 36px !important;
-    background: #eef5fa !important;
+    background: #f3f0fa !important;
     color: var(--ark-text) !important;
     font-family: var(--ark-font) !important;
 }
@@ -446,12 +446,12 @@ body.ark-legacy-page .voltar {
    Plataforma Educacional — REFINAMENTO VISUAL INSTITUCIONAL
    ========================================================================== */
 :root {
-    --ark-primary: #012456;
-    --ark-primary-strong: #012456;
-    --ark-accent: #1bcb32;
-    --ark-text: #012456;
+    --ark-primary: #140175;
+    --ark-primary-strong: #140175;
+    --ark-accent: #ff7900;
+    --ark-text: #140175;
     --ark-text-muted: #64748b;
-    --ark-border: #eef5fa;
+    --ark-border: #f3f0fa;
     --ark-border-strong: #cedfec;
     --ark-radius-sm: 8px;
     --ark-radius-md: 12px;
@@ -467,7 +467,7 @@ html {
 }
 
 body {
-    background: #eef5fa;
+    background: #f3f0fa;
     color: var(--ark-text);
 }
 
@@ -480,7 +480,7 @@ body {
 body.ark-legacy-page > header h1,
 body.ark-legacy-page .container h1,
 body.ark-legacy-page main h1 {
-    color: #012456 !important;
+    color: #140175 !important;
     font-size: clamp(30px, 3vw, 38px) !important;
     font-weight: 750 !important;
     line-height: 1.12 !important;
@@ -488,14 +488,14 @@ body.ark-legacy-page main h1 {
 }
 
 .content h2 {
-    color: #012456 !important;
+    color: #140175 !important;
     font-weight: 720 !important;
     letter-spacing: -.025em !important;
 }
 
 .content h3,
 .content h4 {
-    color: #012456 !important;
+    color: #140175 !important;
     font-weight: 700 !important;
     letter-spacing: -.015em !important;
 }
@@ -514,9 +514,9 @@ body.ark-legacy-page main h1 {
 .ark-page-eyebrow,
 [class$="-etiqueta"],
 [class*="-etiqueta "] {
-    border: 1px solid #eef5fa !important;
-    background: #eef5fa !important;
-    color: #012456 !important;
+    border: 1px solid #f3f0fa !important;
+    background: #f3f0fa !important;
+    color: #140175 !important;
     font-size: 11px !important;
     font-weight: 750 !important;
     letter-spacing: .075em !important;
@@ -530,7 +530,7 @@ a[class*="voltar"]:hover,
 button[class*="voltar"]:hover,
 .ark-back-link:hover,
 .voltar:hover {
-    color: #012456 !important;
+    color: #140175 !important;
     font-weight: 650 !important;
 }
 
@@ -555,8 +555,8 @@ a[class*="botao"] {
 [class*="btn-criar"],
 [class*="btn-editar"],
 [class*="botao-principal"] {
-    border-color: #012456 !important;
-    background: #012456 !important;
+    border-color: #140175 !important;
+    background: #140175 !important;
     color: #fff !important;
     box-shadow: 0 7px 16px rgba(1, 36, 86,.16) !important;
 }
@@ -571,8 +571,8 @@ a[class*="botao"] {
 [class*="btn-criar"]:hover,
 [class*="btn-editar"]:hover,
 [class*="botao-principal"]:hover {
-    border-color: #012456 !important;
-    background: #012456 !important;
+    border-color: #140175 !important;
+    background: #140175 !important;
     color: #fff !important;
     box-shadow: 0 9px 20px rgba(1, 36, 86,.20) !important;
     transform: translateY(-1px) !important;
@@ -592,7 +592,7 @@ a[class*="botao"] {
 [class*="btn-cancelar"]:hover,
 [class*="btn-limpar"]:hover {
     background: #fff !important;
-    color: #012456 !important;
+    color: #140175 !important;
     border-color: #cedfec !important;
 }
 
@@ -600,7 +600,7 @@ a[class*="botao"] {
 .card,
 [class$="-card"],
 [class*="-card "] {
-    border-color: #eef5fa !important;
+    border-color: #f3f0fa !important;
     border-radius: 16px !important;
     box-shadow: 0 10px 28px rgba(1, 36, 86,.07) !important;
 }
@@ -627,7 +627,7 @@ a[class*="botao"] {
 
 .content table th,
 body.ark-legacy-page table th {
-    background: #012456 !important;
+    background: #140175 !important;
     color: #fff !important;
     font-size: 12px !important;
     font-weight: 700 !important;
@@ -636,11 +636,11 @@ body.ark-legacy-page table th {
 
 .content table td {
     color: #334155;
-    border-color: #eef5fa !important;
+    border-color: #f3f0fa !important;
 }
 
 .content table tbody tr:hover td {
-    background: #eef5fa !important;
+    background: #f3f0fa !important;
 }
 
 @media (max-width: 700px) {
@@ -670,12 +670,12 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
     border: 1px solid #cedfec;
     border-radius: 11px;
     min-height: 42px;
-    color: #012456;
+    color: #140175;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
 .content select:not([multiple]):not([size]):not(.select2-hidden-accessible):focus-visible {
     outline: none;
-    border-color: #0f8d49;
+    border-color: #e46900;
     box-shadow: 0 0 0 3px rgba(27, 203, 50,.16);
 }
-.content select:not([multiple]):not([size]):disabled {background-color:#eef5fa;color:#81939e;cursor:not-allowed}
+.content select:not([multiple]):not([size]):disabled {background-color:#f3f0fa;color:#81939e;cursor:not-allowed}

@@ -1,97 +1,97 @@
 /* Plataforma Educacional V10: aparência clara consistente com o sistema, sem alterar a matriz colorida. */
-:root{--ark-cell:54px;--ark-ink:#012456;--ark-navy:#012456;--ark-teal:#0f8d49;--ark-border:#eef5fa;color:#012456;background:#eef5fa}
-body{background:#eef5fa!important;color:#012456!important}
-.ark-t-page{background:transparent;max-width:100%;min-width:0;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:#012456}
-.ark-t-topbar{background:#fff;border:1px solid #eef5fa;border-radius:16px;box-shadow:0 6px 18px #1934540a;min-height:63px;padding:12px 22px;margin:0 0 14px}
-.ark-t-brand-name strong{color:#012456;font-size:17px}.ark-t-brand-name strong span{color:#0f8d49}.ark-t-brand-name small{color:#667b90;font-size:9px}
-.ark-t-top-right{color:#125079}.ark-t-top-right>a{border:1px solid #cedfec;background:#eef5fa;color:#012456;border-radius:9px;padding:10px 13px}
-.ark-t-live{color:#0f8d49;background:#eefaf0;border:1px solid #d1f5d5}.ark-t-live i{background:#1bcb32}
+:root{--ark-cell:54px;--ark-ink:#140175;--ark-navy:#140175;--ark-teal:#e46900;--ark-border:#f3f0fa;color:#140175;background:#f3f0fa}
+body{background:#f3f0fa!important;color:#140175!important}
+.ark-t-page{background:transparent;max-width:100%;min-width:0;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:#140175}
+.ark-t-topbar{background:#fff;border:1px solid #f3f0fa;border-radius:16px;box-shadow:0 6px 18px #1934540a;min-height:63px;padding:12px 22px;margin:0 0 14px}
+.ark-t-brand-name strong{color:#140175;font-size:17px}.ark-t-brand-name strong span{color:#e46900}.ark-t-brand-name small{color:#667b90;font-size:9px}
+.ark-t-top-right{color:#2b1889}.ark-t-top-right>a{border:1px solid #cedfec;background:#f3f0fa;color:#140175;border-radius:9px;padding:10px 13px}
+.ark-t-live{color:#e46900;background:#eefaf0;border:1px solid #d1f5d5}.ark-t-live i{background:#ff7900}
 .ark-t-main{padding:10px 0 35px;max-width:none}.ark-t-page-head{padding:5px 4px 4px}
-.ark-t-overline{color:#0f8d49}.ark-t-overline span{color:#8ba1b6}.ark-t-page-head h1{color:#012456;font-size:clamp(23px,2vw,30px)}
-.ark-t-page-head p{color:#61778a;font-size:13px;max-width:680px}.ark-t-version{background:#eefaf0;border-color:#d1f5d5;color:#0f8d49}
-.ark-t-ghost,.ark-t-tool-btn{background:#fff;border:1px solid #cedfec;color:#012456;border-radius:9px;font-weight:750;box-shadow:none}
-.ark-t-ghost:hover,.ark-t-tool-btn:hover{background:#eefaf0;border-color:#69d982;color:#0f8d49}
-.ark-t-toolbar{background:#fff;border:1px solid #eef5fa;border-radius:15px;padding:16px;box-shadow:0 6px 18px #1b3f610a}
-.ark-t-toolbar-label{color:#586e83}.ark-t-segment{background:#eef5fa;border-color:#cedfec;border-radius:9px}
-.ark-t-segment button{color:#125079}.ark-t-segment button.active{color:white;background:#0f8d49;box-shadow:0 2px 5px #057f9d24}
-.ark-t-toolbar select,.ark-t-toolbar input,.ark-t-tray-filters select{background:#fff;border:1px solid #cedfec;color:#012456;border-radius:9px;color-scheme:light}
-.ark-t-toolbar input::placeholder{color:#8295a7}.ark-t-tool-btn.ark-t-auto{background:linear-gradient(120deg,#0f8d49,#1bcb32);border-color:#0f8d49;color:#fff}
-.ark-t-status-row{color:#63788e}.ark-t-status-row>span{background:#fff;border:1px solid #eef5fa;color:#506982}
-.ark-t-status-row strong{color:#012456}.ark-t-status-row .ark-t-pending strong{color:#0f8d49}.ark-t-zoom{color:#60788a}
-.ark-t-grid-panel{background:#fff;border:1px solid #eef5fa;border-radius:16px;box-shadow:0 8px 24px #193b5910}
-.ark-t-grid-caption{background:#eef5fa;border-bottom:1px solid #eef5fa;padding:16px 18px;color:#012456}
-.ark-t-grid-caption strong{color:#012456;font-size:15px}.ark-t-grid-caption small{color:#657d91}.ark-t-tip{color:#68839b}.ark-t-tip-symbol{background:#eefaf0;color:#0f8d49}
+.ark-t-overline{color:#e46900}.ark-t-overline span{color:#8ba1b6}.ark-t-page-head h1{color:#140175;font-size:clamp(23px,2vw,30px)}
+.ark-t-page-head p{color:#61778a;font-size:13px;max-width:680px}.ark-t-version{background:#eefaf0;border-color:#d1f5d5;color:#e46900}
+.ark-t-ghost,.ark-t-tool-btn{background:#fff;border:1px solid #cedfec;color:#140175;border-radius:9px;font-weight:750;box-shadow:none}
+.ark-t-ghost:hover,.ark-t-tool-btn:hover{background:#eefaf0;border-color:#69d982;color:#e46900}
+.ark-t-toolbar{background:#fff;border:1px solid #f3f0fa;border-radius:15px;padding:16px;box-shadow:0 6px 18px #1b3f610a}
+.ark-t-toolbar-label{color:#586e83}.ark-t-segment{background:#f3f0fa;border-color:#cedfec;border-radius:9px}
+.ark-t-segment button{color:#2b1889}.ark-t-segment button.active{color:white;background:#e46900;box-shadow:0 2px 5px #057f9d24}
+.ark-t-toolbar select,.ark-t-toolbar input,.ark-t-tray-filters select{background:#fff;border:1px solid #cedfec;color:#140175;border-radius:9px;color-scheme:light}
+.ark-t-toolbar input::placeholder{color:#8295a7}.ark-t-tool-btn.ark-t-auto{background:linear-gradient(120deg,#e46900,#ff7900);border-color:#e46900;color:#fff}
+.ark-t-status-row{color:#63788e}.ark-t-status-row>span{background:#fff;border:1px solid #f3f0fa;color:#506982}
+.ark-t-status-row strong{color:#140175}.ark-t-status-row .ark-t-pending strong{color:#e46900}.ark-t-zoom{color:#60788a}
+.ark-t-grid-panel{background:#fff;border:1px solid #f3f0fa;border-radius:16px;box-shadow:0 8px 24px #193b5910}
+.ark-t-grid-caption{background:#f3f0fa;border-bottom:1px solid #f3f0fa;padding:16px 18px;color:#140175}
+.ark-t-grid-caption strong{color:#140175;font-size:15px}.ark-t-grid-caption small{color:#657d91}.ark-t-tip{color:#68839b}.ark-t-tip-symbol{background:#eefaf0;color:#e46900}
 .ark-t-board{max-height:none;min-height:0;overflow:visible;background:#fff;padding:0 0 7px;scrollbar-color:auto}
-.ark-t-shift-panel{margin:16px 14px 18px;border:1px solid #eef5fa;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 10px #113c6008}
-.ark-t-shift-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:linear-gradient(100deg,#012456,#0f8d49);color:#fff;font-size:13px}
+.ark-t-shift-panel{margin:16px 14px 18px;border:1px solid #f3f0fa;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 10px #113c6008}
+.ark-t-shift-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:linear-gradient(100deg,#140175,#e46900);color:#fff;font-size:13px}
 .ark-t-shift-header strong{font-size:14px}.ark-t-shift-header span{font-size:11px;color:#eefaf0}
-.ark-t-shift-board{overflow:auto;max-height:min(56vh,690px);overscroll-behavior:contain;scrollbar-color:#cedfec #eef5fa;scrollbar-width:thin}
+.ark-t-shift-board{overflow:auto;max-height:min(56vh,690px);overscroll-behavior:contain;scrollbar-color:#cedfec #f3f0fa;scrollbar-width:thin}
 .ark-t-board table{min-width:100%;width:max-content;table-layout:fixed;border-collapse:separate;border-spacing:0}
-.ark-t-board thead th{background:#eef5fa;color:#012456;border-color:#cedfec}
-.ark-t-board thead .ark-t-day{background:#012456;color:#eefaf0;border-color:#1bcb32}
-.ark-t-board thead .ark-t-period-head{background:#eef5fa;color:#125079;border-right:1px solid #cedfec}
+.ark-t-board thead th{background:#f3f0fa;color:#140175;border-color:#cedfec}
+.ark-t-board thead .ark-t-day{background:#140175;color:#eefaf0;border-color:#ff7900}
+.ark-t-board thead .ark-t-period-head{background:#f3f0fa;color:#2b1889;border-right:1px solid #cedfec}
 .ark-t-board thead .ark-t-period-head small{color:#657f92}
-.ark-t-board th.ark-t-corner{background:#012456;color:#fff;border-right-color:#1bcb32}
+.ark-t-board th.ark-t-corner{background:#140175;color:#fff;border-right-color:#ff7900}
 .ark-t-board th.ark-t-corner small{color:#cedfec}
-.ark-t-board tbody th{background:#eef5fa;color:#012456;border-right:2px solid #cedfec;border-bottom:1px solid #eef5fa}
+.ark-t-board tbody th{background:#f3f0fa;color:#140175;border-right:2px solid #cedfec;border-bottom:1px solid #f3f0fa}
 .ark-t-board tbody th:hover{background:#eefaf0}.ark-t-board tbody th .ark-t-row-sub{color:#6c869b}
-.ark-t-board tr.ark-t-row-active th{background:#eefaf0;box-shadow:inset 4px 0 #1bcb32}
-.ark-t-board tbody td{background:#fff;border-color:#eef5fa}.ark-t-board tbody tr:nth-child(even) td{background:#eef5fa}
+.ark-t-board tr.ark-t-row-active th{background:#eefaf0;box-shadow:inset 4px 0 #ff7900}
+.ark-t-board tbody td{background:#fff;border-color:#f3f0fa}.ark-t-board tbody tr:nth-child(even) td{background:#f3f0fa}
 .ark-t-board td.ark-t-first-day{border-left-color:#69d982}
-.ark-t-board td.ark-t-interval{background:repeating-linear-gradient(45deg,#eef5fa 0,#eef5fa 6px,#eef5fa 6px,#eef5fa 12px)!important;color:#8397a7}
-.ark-t-slot{background:#eef5fa;color:#a8b8c8;border-color:#eef5fa}
-.ark-t-slot.empty:hover{background:#eefaf0;border-color:#1bcb32;color:#0f8d49}
-.ark-t-slot.occupied{color:#012456;border-color:#ffffff9e;box-shadow:inset 0 -4px #28456612}
-.ark-t-slot.occupied:hover{filter:brightness(1.04);outline-color:#1bcb32}
-.ark-t-slot.ark-t-drop-target{background:#d1f5d5!important;outline-color:#1bcb32}
-.ark-t-grid-footer{background:#eef5fa;color:#637c90;border-color:#eef5fa}
+.ark-t-board td.ark-t-interval{background:repeating-linear-gradient(45deg,#f3f0fa 0,#f3f0fa 6px,#f3f0fa 6px,#f3f0fa 12px)!important;color:#8397a7}
+.ark-t-slot{background:#f3f0fa;color:#a8b8c8;border-color:#f3f0fa}
+.ark-t-slot.empty:hover{background:#eefaf0;border-color:#ff7900;color:#e46900}
+.ark-t-slot.occupied{color:#140175;border-color:#ffffff9e;box-shadow:inset 0 -4px #28456612}
+.ark-t-slot.occupied:hover{filter:brightness(1.04);outline-color:#ff7900}
+.ark-t-slot.ark-t-drop-target{background:#d1f5d5!important;outline-color:#ff7900}
+.ark-t-grid-footer{background:#f3f0fa;color:#637c90;border-color:#f3f0fa}
 .ark-t-empty{color:#70869a;background:#fff}
-.ark-t-tray{background:#fff;border:1px solid #eef5fa;border-radius:15px;box-shadow:0 6px 15px #11355909;color:#012456}
-.ark-t-tray h2{color:#012456}.ark-t-tray p,.ark-t-tray-filters label,.ark-t-progress-line,.ark-t-tray-bottom{color:#5f788f}
-.ark-t-progress-line strong{color:#012456}.ark-t-progress-bar{background:#eef5fa}
-.ark-t-chip.active{border-color:#0f8d49;box-shadow:0 0 0 3px #16cbd750}
-.ark-t-hint{background:#eef5fa;border-color:#d1f5d5;color:#53718a}
-.ark-t-notice{background:#eefaf0;border:1px solid #d1f5d5;color:#0f8d49}
+.ark-t-tray{background:#fff;border:1px solid #f3f0fa;border-radius:15px;box-shadow:0 6px 15px #11355909;color:#140175}
+.ark-t-tray h2{color:#140175}.ark-t-tray p,.ark-t-tray-filters label,.ark-t-progress-line,.ark-t-tray-bottom{color:#5f788f}
+.ark-t-progress-line strong{color:#140175}.ark-t-progress-bar{background:#f3f0fa}
+.ark-t-chip.active{border-color:#e46900;box-shadow:0 0 0 3px #16cbd750}
+.ark-t-hint{background:#f3f0fa;border-color:#d1f5d5;color:#53718a}
+.ark-t-notice{background:#eefaf0;border:1px solid #d1f5d5;color:#e46900}
 .ark-t-notice.success{background:#ecfdf5;color:#08784c;border-color:#a9dec6}
 .ark-t-notice.error{background:#fff1f2;color:#a42d40;border-color:#f3c5cd}
-.ark-t-dialog{background:#fff;color:#012456;border:1px solid #cedfec;box-shadow:0 22px 70px #0a20436b}
-.ark-t-dialog::backdrop{background:#0a244c88}.ark-t-dialog-top{background:linear-gradient(100deg,#012456,#0f8d49);color:#fff}
-.ark-t-dialog-body h2{color:#012456}.ark-t-dialog-body p{color:#61798f}.ark-t-dialog-body label{color:#125079}
-.ark-t-dialog-body input,.ark-t-dialog-body select{display:block;width:100%;margin-top:8px;border-radius:9px;border:1px solid #cedfec;background:#fff;color:#012456;padding:11px}
-.ark-t-dialog-footer button{background:#fff;color:#012456;border:1px solid #cedfec;border-radius:9px}
-.ark-t-dialog-footer #modalOk,.ark-t-dialog-footer .ark-t-primary{background:#0f8d49;border-color:#0f8d49;color:#fff}
+.ark-t-dialog{background:#fff;color:#140175;border:1px solid #cedfec;box-shadow:0 22px 70px #0a20436b}
+.ark-t-dialog::backdrop{background:#0a244c88}.ark-t-dialog-top{background:linear-gradient(100deg,#140175,#e46900);color:#fff}
+.ark-t-dialog-body h2{color:#140175}.ark-t-dialog-body p{color:#61798f}.ark-t-dialog-body label{color:#2b1889}
+.ark-t-dialog-body input,.ark-t-dialog-body select{display:block;width:100%;margin-top:8px;border-radius:9px;border:1px solid #cedfec;background:#fff;color:#140175;padding:11px}
+.ark-t-dialog-footer button{background:#fff;color:#140175;border:1px solid #cedfec;border-radius:9px}
+.ark-t-dialog-footer #modalOk,.ark-t-dialog-footer .ark-t-primary{background:#e46900;border-color:#e46900;color:#fff}
 .ark-t-dialog-footer #modalOk.delete{background:#b43144;border-color:#b43144}
 .ark-t-print-options{display:grid;grid-template-columns:1fr;gap:5px;margin:12px 0}
 .ark-t-print-options label{font-size:12px;font-weight:700}
 /* Layout claro da tela de configuração: cards e controles iguais às páginas da ArkEdus. */
-.ark-horarios{--ah-bg:#fff;--ah-panel:#fff;--ah-card:#eef5fa;--ah-line:#eef5fa;--ah-text:#012456;--ah-sub:#607a8f;--ah-cyan:#0f8d49;--ah-blue:#012456;--ah-danger:#ba3648;background:#fff;color:#012456;border:1px solid #eef5fa;box-shadow:0 9px 26px #0e335a12}
-.ark-horarios .ark-h-nav{color:#5e7891}.ark-horarios .ark-h-pill{color:#0f8d49;background:#eefaf0;border-color:#d1f5d5}
-.ark-horarios .ark-h-hero{background:linear-gradient(110deg,#012456,#0f8d49 66%,#0f8d49);border-color:#1bcb32}
-.ark-horarios .ark-h-eyebrow{color:#d1f5d5}.ark-horarios .ark-h-stats>div{background:#eef5fa;border-color:#eef5fa}
-.ark-horarios .ark-h-stats strong{color:#012456}.ark-horarios .ark-h-stats span{color:#647d92}
-.ark-horarios .ark-h-panel{background:#fff;border-color:#eef5fa;box-shadow:0 4px 14px #0a3d6208}
-.ark-horarios .ark-h-panel h2,.ark-horarios .ark-h-panel h3{color:#012456!important}
-.ark-horarios .ark-h-icon{background:#eefaf0;color:#0f8d49;border-color:#d1f5d5}
+.ark-horarios{--ah-bg:#fff;--ah-panel:#fff;--ah-card:#f3f0fa;--ah-line:#f3f0fa;--ah-text:#140175;--ah-sub:#607a8f;--ah-cyan:#e46900;--ah-blue:#140175;--ah-danger:#ba3648;background:#fff;color:#140175;border:1px solid #f3f0fa;box-shadow:0 9px 26px #0e335a12}
+.ark-horarios .ark-h-nav{color:#5e7891}.ark-horarios .ark-h-pill{color:#e46900;background:#eefaf0;border-color:#d1f5d5}
+.ark-horarios .ark-h-hero{background:linear-gradient(110deg,#140175,#e46900 66%,#e46900);border-color:#ff7900}
+.ark-horarios .ark-h-eyebrow{color:#d1f5d5}.ark-horarios .ark-h-stats>div{background:#f3f0fa;border-color:#f3f0fa}
+.ark-horarios .ark-h-stats strong{color:#140175}.ark-horarios .ark-h-stats span{color:#647d92}
+.ark-horarios .ark-h-panel{background:#fff;border-color:#f3f0fa;box-shadow:0 4px 14px #0a3d6208}
+.ark-horarios .ark-h-panel h2,.ark-horarios .ark-h-panel h3{color:#140175!important}
+.ark-horarios .ark-h-icon{background:#eefaf0;color:#e46900;border-color:#d1f5d5}
 .ark-horarios .ark-h-form label,.ark-horarios .ark-h-modal-body label{color:#506d83}
-.ark-horarios .ark-h-form input,.ark-horarios .ark-h-form select{background:#fff;border-color:#cedfec;color:#012456;color-scheme:light}
+.ark-horarios .ark-h-form input,.ark-horarios .ark-h-form select{background:#fff;border-color:#cedfec;color:#140175;color-scheme:light}
 .ark-horarios .ark-h-help{color:#607b92}
-.ark-horarios .ark-h-btn-outline{background:#fff;color:#012456!important;border-color:#cedfec}
+.ark-horarios .ark-h-btn-outline{background:#fff;color:#140175!important;border-color:#cedfec}
 .ark-horarios .ark-h-btn-outline:hover{background:#eefaf0}
 .ark-horarios .ark-h-btn-danger{background:#fff0f2;color:#b32843!important;border-color:#f0c1c8}
-.ark-horarios .ark-h-turno-row{border-color:#eef5fa}.ark-horarios .ark-h-turno-row strong{color:#012456}.ark-horarios .ark-h-turno-row small{color:#68829a}
-.ark-horarios .ark-h-table{color:#012456}.ark-horarios .ark-h-table th{background:#012456;color:#fff}
-.ark-horarios .ark-h-table td{background:#fff;border-color:#eef5fa}
+.ark-horarios .ark-h-turno-row{border-color:#f3f0fa}.ark-horarios .ark-h-turno-row strong{color:#140175}.ark-horarios .ark-h-turno-row small{color:#68829a}
+.ark-horarios .ark-h-table{color:#140175}.ark-horarios .ark-h-table th{background:#140175;color:#fff}
+.ark-horarios .ark-h-table td{background:#fff;border-color:#f3f0fa}
 .ark-horarios .ark-h-empty,.ark-horarios .ark-h-next p{color:#667f91}
-.ark-horarios .ark-h-modal{background:#fff;color:#012456;border-color:#cedfec}
-.ark-horarios .ark-h-modal-body input{background:#fff;color:#012456;border-color:#cedfec;color-scheme:light}
+.ark-horarios .ark-h-modal{background:#fff;color:#140175;border-color:#cedfec}
+.ark-horarios .ark-h-modal-body input{background:#fff;color:#140175;border-color:#cedfec;color-scheme:light}
 .ark-horarios .ark-h-modal-body p{color:#607a8f}
 .ark-horarios .ark-h-modal-body label{color:#506d83}
-.ark-horarios .ark-h-modal-body h2{color:#012456}
+.ark-horarios .ark-h-modal-body h2{color:#140175}
 .ark-horarios .ark-h-alert{background:#fff5f3;border-color:#efc5bc;color:#a44a37}
-.ark-horarios .ark-h-modal-actions .ark-h-btn-outline{color:#012456!important}
-.ark-horarios .ark-h-subtitle{color:#012456}
+.ark-horarios .ark-h-modal-actions .ark-h-btn-outline{color:#140175!important}
+.ark-horarios .ark-h-subtitle{color:#140175}
 .ark-h-edit-help{grid-column:1/-1;margin:0;font-size:12px;color:#568090;line-height:1.5}
-.ark-h-edit-banner{grid-column:1/-1;background:#eefaf0;border:1px solid #d1f5d5;border-radius:9px;color:#0f8d49;padding:9px 12px;font-size:12px;display:none}
+.ark-h-edit-banner{grid-column:1/-1;background:#eefaf0;border:1px solid #d1f5d5;border-radius:9px;color:#e46900;padding:9px 12px;font-size:12px;display:none}
 .ark-h-edit-banner.visible{display:block}
 /* Tela responsiva: cada turno possui grade independente e mesmo peso visual. */
 @media(max-width:780px){.ark-t-topbar{flex-wrap:wrap}.ark-t-toolbar{padding:12px}.ark-t-main{padding:9px 0 30px}.ark-t-shift-panel{margin:10px 8px}.ark-t-shift-board{max-height:480px}.ark-t-page-head{flex-wrap:wrap}.ark-t-status-row .ark-t-zoom{width:100%;margin-top:7px}}
@@ -111,7 +111,7 @@ body{background:#eef5fa!important;color:#012456!important}
 .ark-t-grid-caption{padding:14px 16px}
 .ark-t-board{overflow:visible;padding-bottom:10px}
 .ark-t-shift-panel{margin:12px;border-radius:14px}
-.ark-t-shift-panel-unified .ark-t-shift-header{background:linear-gradient(90deg,#012456,#0f8d49)}
+.ark-t-shift-panel-unified .ark-t-shift-header{background:linear-gradient(90deg,#140175,#e46900)}
 .ark-t-shift-header{padding:10px 14px}
 .ark-t-shift-board{overflow:auto;max-height:none}
 .ark-t-board table{width:max-content;min-width:100%}

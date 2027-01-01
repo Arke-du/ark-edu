@@ -1448,7 +1448,7 @@ def init_saas(app, conectar_banco, sincronizar_ano_letivo_instituicao=None):
             'upgrade_plano_professor', 'retorno_checkout_professor', 'checkout_professor', 'checkout_aguardando',
             'asaas_webhook', 'site_inicio', 'site_recursos', 'site_professores',
             'site_instituicoes', 'site_contato', 'site_sobre', 'site_termos',
-            'site_privacidade', 'gestao_cortesias', 'gestao_assinaturas'
+            'site_privacidade', 'gestao_cortesias', 'gestao_assinaturas', 'marca_publica', 'pwa_manifest', 'salvar_identidade_visual'
         }
         if not assinatura_ativa(info) and request.endpoint not in permitidos:
             flash('Sua assinatura não está ativa. Regularize o pagamento para liberar a plataforma.', 'erro')

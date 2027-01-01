@@ -40,7 +40,7 @@ body.print-a5 .pagina{
 html,body{
     margin:0;
     padding:0;
-    background:#eef5fa;
+    background:#f3f0fa;
     color:#111;
     font-family:Arial,Helvetica,sans-serif;
 }
@@ -53,7 +53,7 @@ html,body{
     border:0;
     border-radius:10px;
     padding:11px 18px;
-    background:#125079;
+    background:#2b1889;
     color:#fff;
     font-size:14px;
     font-weight:700;
@@ -62,7 +62,7 @@ html,body{
 }
 
 .print-formatos{display:flex;gap:8px;background:transparent;box-shadow:none;padding:0}
-.print-formatos button{border:0;border-radius:10px;padding:11px 16px;background:#125079;color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.print-formatos button{border:0;border-radius:10px;padding:11px 16px;background:#2b1889;color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
 @media print{.print-formatos{display:none!important}}
 
 .pagina{
@@ -130,10 +130,11 @@ html,body{
     align-items:flex-start;
     justify-content:center;
     padding-left:5mm;
-    font-size:18px;
-    line-height:.92;
+    font-size:13px;
+    line-height:1.17;
     font-weight:900;
-    letter-spacing:.02em;
+    letter-spacing:-.015em;
+    color:#140175;
     text-align:left;
 }
 
@@ -812,7 +813,7 @@ html,body{
     }
 }
 </style>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/identidade-educacional.css') }}?v=20270102">
 </head>
 
 <body>
@@ -849,10 +850,7 @@ html,body{
                 {% endif %}
             </div>
 
-            <div class="logo-arke">
-                <span>ARK<br>EDUS</span>
-                <small>TECNOLOGIA<br>PARA A<br>EDUCAÇÃO</small>
-            </div>
+            <div class="logo-arke" aria-label="Plataforma Educacional"><span>Plataforma<br>Educacional</span></div>
         </div>
 
         <div class="centro-cabecalho">
@@ -977,10 +975,7 @@ html,body{
                 {% endif %}
             </div>
 
-            <div class="logo-arke">
-                <span>ARK<br>EDUS</span>
-                <small>TECNOLOGIA<br>PARA A<br>EDUCAÇÃO</small>
-            </div>
+            <div class="logo-arke" aria-label="Plataforma Educacional"><span>Plataforma<br>Educacional</span></div>
         </div>
 
         <div class="centro-cabecalho">

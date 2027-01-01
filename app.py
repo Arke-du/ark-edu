@@ -112,9 +112,8 @@ app = Flask(__name__)
 # Plataforma Educacional MOBILE / PWA — arquivos públicos, sem dados de usuários.
 @app.get('/manifest.webmanifest')
 def pwa_manifest():
-    resposta = send_from_directory(app.static_folder, 'manifest.webmanifest', mimetype='application/manifest+json')
-    resposta.headers['Cache-Control'] = 'public, max-age=3600'
-    return resposta
+    """Manifesto atualizado conforme identidade visual administrada."""
+    return app.extensions['manifesto_identidade']()
 
 
 @app.get('/service-worker.js')
@@ -19405,7 +19404,7 @@ def aplicar_seguranca_sessao():
         return None
     session.setdefault('portal_csrf',secrets.token_hex(32))
     session.permanent = True
-    rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static", "pwa_manifest", "pwa_service_worker", "pwa_offline"}
+    rotas_livres = {"aceite_legal", "logout", "site_termos", "site_privacidade", "static", "pwa_manifest", "pwa_service_worker", "pwa_offline", "marca_publica"}
     if request.endpoint in rotas_livres or request.path.startswith("/static/"):
         return None
     try:
@@ -19491,7 +19490,7 @@ def acompanhar_ano_letivo_planejado():
     # Fallback: processa transições no primeiro acesso após a data.
     # Para execução sem acessos, configure cron autenticado no Render.
     global _ano_agendamento_ultimo
-    if request.path.startswith(('/static/', '/diario-experimental')) or request.endpoint == 'sincronizar_anos_cron':
+    if request.path.startswith(('/static/', '/marca/', '/diario-experimental')) or request.endpoint == 'sincronizar_anos_cron':
         return None
     instante=time.monotonic()
     if instante - _ano_agendamento_ultimo < 60:
@@ -27451,6 +27450,11 @@ def provisionar_acessos_estudantes():
     else:
         flash(f"{resultado['criados']} acessos provisórios criados sem sobrescrever contas existentes. Repita enquanto houver pendentes.",'sucesso')
     return redirect(url_for('alunos'))
+
+
+# Identidade visual global gerenciada pelo Administrador Geral.
+from identidade_marca import init_identidade_marca
+init_identidade_marca(app, DB_PATH, app.config["UPLOAD_FOLDER"])
 
 
 if __name__ == "__main__":
