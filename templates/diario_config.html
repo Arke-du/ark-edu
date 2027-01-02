@@ -42,14 +42,14 @@
  <input type="hidden" name="excecoes_json" id="dc-exceptions-json" value="{{ excecoes|tojson|forceescape }}">
  <section class="dc-panel-v39">
   <header class="dc-panel-heading"><div><h2>{{ icone('calendar') }} Bimestres e prazos</h2><p>Início, término e um prazo único de lançamento para frequência, notas e conteúdos.</p></div></header>
-  <div class="dc-periods-v39">
+  <p class="dc-year-total" aria-live="polite">Total do ano: <strong id="dc-year-days">—</strong> dias letivos</p><div class="dc-periods-v39">
   {% for n in range(1,5) %}
-   <article class="dc-period-v39"><h3><span>{{ '%02d'|format(n) }}</span> {{ n }}º Bimestre</h3>
+   <article class="dc-period-v39"><h3>{{ n }}º Bimestre</h3>
     <div class="dc-period-fields">
      <label><span>Início</span><input type="date" name="inicio_{{ n }}" value="{{ periodos[n].inicio }}"></label>
      <label><span>Término</span><input type="date" name="fim_{{ n }}" value="{{ periodos[n].fim }}"></label>
      <label class="dc-common-deadline"><span>Prazo único de lançamento</span><input type="date" name="prazo_geral_{{ n }}" value="{{ periodos[n].prazo_geral }}" title="Vale para notas, conteúdos e frequência"></label>
-    </div>
+    </div><p class="dc-period-total" aria-live="polite"><strong id="dc-days-{{ n }}">—</strong> dias letivos</p>
    </article>
   {% endfor %}
   </div>
@@ -66,7 +66,7 @@
      <p class="dc-help">A escola determina os dias letivos. Feriados e recessos não são cadastrados automaticamente.</p>
     </div>
     <div class="dc-calendar-mini" id="dc-calendar-mini">
-     <div class="dc-calendar-head"><button type="button" id="dc-month-prev" aria-label="Mês anterior">‹</button><strong id="dc-month-label">Calendário</strong><button type="button" id="dc-month-next" aria-label="Próximo mês">›</button></div>
+     <div class="dc-calendar-head"><button type="button" id="dc-month-prev" aria-label="Mês anterior"><svg viewBox="0 0 24 24" class="dc-icon"><path d="m15 18-6-6 6-6"/></svg></button><strong id="dc-month-label">Calendário</strong><button type="button" id="dc-month-next" aria-label="Próximo mês">{{ icone('chevron') }}</button></div>
      <div class="dc-calendar-grid" id="dc-calendar-grid"></div>
      <div class="dc-calendar-legend"> <span>● Dia letivo</span><span>● Sem aula</span><span>● Reposição</span></div>
     </div>

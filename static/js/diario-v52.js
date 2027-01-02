@@ -536,6 +536,11 @@
       rows.forEach(box=>{const label=box.closest('label');if(label)label.hidden=!label.textContent.toLocaleLowerCase('pt-BR').includes(term);});
     }));
     const count = byId('dc-count-grades'),formula = byId('dc-formula');
+    const noGrades=byId('dc-turma-sem-nota');
+    if(noGrades&&count){
+      noGrades.addEventListener('change',()=>{if(noGrades.checked){count.value='0';count.dispatchEvent(new Event('change'));}});
+      count.addEventListener('change',()=>{if(count.value!=='0')noGrades.checked=false;});
+    }
     if(count&&formula)count.addEventListener('change',()=>{
       const quantity=Number(count.value);
       if(!formula.dataset.custom && quantity>=1&&quantity<=8)formula.value=quantity===1?'N1':`(${Array.from({length:quantity},(_,i)=>`N${i+1}`).join('+')})/${quantity}`;

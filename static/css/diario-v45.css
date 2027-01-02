@@ -89,3 +89,5 @@
 .dc-root .dc-consolidated-table tr.dc-consolidated-student{display:table-row!important;min-height:0!important;padding:0!important;gap:0!important;border:0!important}
 .dc-root .dc-consolidated-table tr.dc-consolidated-student:nth-child(even){background:#EDF3FF!important}
 .dc-root .dc-consolidated-table tr.dc-consolidated-student:nth-child(odd){background:#fff!important}
+
+.dc-root .dc-icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}.dc-root .dc-calendar-head .dc-icon{width:18px;height:18px}.dc-year-total,.dc-period-total{background:#EDF3FF;color:#140175;padding:10px 12px;border-radius:8px;font-size:13px}.dc-period-total{margin:12px 0 0}.dc-year-total strong,.dc-period-total strong{color:#3454D1;font-size:18px}.dc-root .dc-btn .dc-icon{display:inline-block;width:18px;height:18px}

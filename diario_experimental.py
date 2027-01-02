@@ -1318,9 +1318,8 @@ def avaliacoes():
         a=a or next((r['id'] for r in anos if r['ativo']), None) or (anos[0]['id'] if anos else None)
         turmas=_turmas_autorizadas(c,e,a,pessoa) if a else []
         turma_ids={r['id'] for r in turmas}
-        comp_by_turma={int(r['id']):_componentes_autorizados(c,e,int(r['id']),pessoa) for r in turmas}
-        comps=list({int(cmp['id']):dict(cmp) for arr in comp_by_turma.values() for cmp in arr}.values())
-        compat={(t,cmp['id']) for t,arr in comp_by_turma.items() for cmp in arr}
+        comps=c.execute('SELECT id,nome,etapa_ensino FROM componentes_curriculares WHERE escola_id=? AND ativo=1 ORDER BY nome,etapa_ensino',(e,)).fetchall() if e else []
+        compat={(t,cmp['id']) for t in turma_ids for cmp in comps}
     if request.method=='POST':
         if not e or not a: abort(400, 'Selecione escola e ano letivo.')
         acao = request.form.get('acao','criar')
@@ -1400,6 +1399,9 @@ def avaliacoes():
                 raise ValueError('Selecione a avaliação a substituir, ou marque sem recuperação.')
             ts={int(i) for i in request.form.getlist('turmas')}
             cs={int(i) for i in request.form.getlist('componentes')}
+            if request.form.get('turma_sem_nota')=='1':
+                if quantidade!=0: raise ValueError('Selecione Sem nota para aplicar à turma inteira.')
+                cs=permitidos_comp
             if not ts or not cs or not ts.issubset(turma_ids) or not cs.issubset(permitidos_comp):
                 abort(403, 'Selecione turmas e disciplinas permitidas.')
             pares={(turma,comp) for turma in ts for comp in cs}.intersection(compat)

@@ -39,7 +39,27 @@ window.ArkDiarioConfigInit = function () {
   });
   renderCalendar();
  }
+ function renderTotals(){
+  const working=new Set([...form.querySelectorAll('input[name="dias_semana"]:checked')].map(x=>Number(x.value)));
+  const exceptions=new Map(entries.map(x=>[x.data,x.tipo]));
+  const total=new Set();
+  for(let n=1;n<=4;n++){
+   const start=form.elements['inicio_'+n].value,end=form.elements['fim_'+n].value;
+   let count=0;
+   if(start && end && start<=end){
+    for(let d=new Date(start+'T12:00:00Z');d<=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1)){
+     if(d.getUTCFullYear()!==year)continue;
+     const iso=d.toISOString().slice(0,10),ex=exceptions.get(iso);
+     if(ex==='reposicao'||(ex!=='sem_aula'&&working.has(d.getUTCDay()||7))){count++;total.add(iso);}
+    }
+   }
+   document.getElementById('dc-days-'+n).textContent=count;
+  }
+  document.getElementById('dc-year-days').textContent=total.size;
+ }
+ form.querySelectorAll('input[name^="inicio_"],input[name^="fim_"]').forEach(x=>x.addEventListener('change',renderCalendar));
  function renderCalendar(){
+  renderTotals();
   label.textContent=monthNames[month]+' de '+year;
   grid.replaceChildren();
   dias.forEach(x=>{const th=document.createElement('span');th.className='dc-cal-dayname';th.textContent=x;grid.append(th)});
