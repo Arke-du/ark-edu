@@ -128,7 +128,7 @@ def _configurar_turno(con, escola):
     for dia in range(1, 6):
         atuais = [dict(r) for r in con.execute('''SELECT * FROM horario_periodos
             WHERE escola_id=? AND turno=? AND dia=? ORDER BY ordem''', (escola, turno, dia))]
-        ocupados = con.execute('''SELECT g.professor_id, p.ordem FROM horario_grade g
+        ocupados = con.execute('''SELECT g.professor_id, g.turma_id, p.ordem FROM horario_grade g
             JOIN horario_periodos p ON p.id=g.periodo_id
             WHERE g.escola_id=? AND p.escola_id=? AND p.turno=? AND p.dia=?''',
             (escola, escola, turno, dia)).fetchall()
@@ -152,9 +152,11 @@ def _configurar_turno(con, escola):
                 inicio_a, fim_a = novo_por_ordem[alocacao['ordem']]
                 conflito = con.execute('''SELECT 1 FROM horario_grade g
                     JOIN horario_periodos p ON p.id=g.periodo_id
-                    WHERE g.escola_id=? AND p.escola_id=? AND g.professor_id=?
+                    JOIN turmas t ON t.id=g.turma_id
+                    JOIN turmas origem ON origem.id=?
+                    WHERE CAST(t.ano_letivo AS TEXT)=CAST(origem.ano_letivo AS TEXT) AND g.escola_id=? AND p.escola_id=? AND g.professor_id=?
                     AND p.dia=? AND p.turno<>? AND p.inicio<? AND p.fim>? LIMIT 1''',
-                    (escola, escola, uid, dia, turno, fim_a, inicio_a)).fetchone()
+                    (alocacao['turma_id'], escola, escola, uid, dia, turno, fim_a, inicio_a)).fetchone()
                 if conflito:
                     raise ValueError('A alteração criaria sobreposição de aulas de um professor entre turnos. Ajuste os horários informados.')
         # A atualização de turnos com aulas alocadas é não destrutiva.
@@ -553,7 +555,8 @@ def disponibilidade():
             con.commit()
             return jsonify(ok=True)
         estados = [dict(r) for r in con.execute('SELECT professor_id,periodo_id,estado FROM horario_disponibilidade WHERE escola_id=?',(escola,))]
-        ocupados = [dict(r) for r in con.execute('SELECT professor_id,periodo_id FROM horario_grade WHERE escola_id=?',(escola,))]
+        ids_ativos = {t['id'] for t in turmas_ativas(con, escola)}
+        ocupados = [dict(r) for r in con.execute('SELECT turma_id,professor_id,periodo_id FROM horario_grade WHERE escola_id=?',(escola,)) if r['turma_id'] in ids_ativos]
         return jsonify(professores=professores,periodos=periodos,estados=estados,ocupados=ocupados,turnos=turnos(con,escola))
     finally: con.close()
 
@@ -586,9 +589,10 @@ def _validar_alocacao(con, escola, tid, pid, cid, uid):
         # Mesmo professor não pode ser alocado simultaneamente em turmas distintas,
         # mesmo quando compartilham o ID do período, e em turnos sobrepostos.
         conflito = con.execute('''SELECT 1 FROM horario_grade g JOIN horario_periodos p ON p.id=g.periodo_id
-            WHERE g.professor_id=? AND p.dia=? AND p.inicio<? AND p.fim>?
+            JOIN turmas t ON t.id=g.turma_id AND t.escola_id=g.escola_id
+            WHERE CAST(t.ano_letivo AS TEXT)=CAST(? AS TEXT) AND g.professor_id=? AND p.dia=? AND p.inicio<? AND p.fim>?
             AND NOT (g.escola_id=? AND g.turma_id=? AND g.periodo_id=?) LIMIT 1''',
-            (uid, periodo['dia'], periodo['fim'], periodo['inicio'], escola, tid, pid)).fetchone()
+            (turma['ano_letivo'], uid, periodo['dia'], periodo['fim'], periodo['inicio'], escola, tid, pid)).fetchone()
         if conflito: raise ValueError('O professor já possui outra aula nesse horário.')
     return periodo
 
