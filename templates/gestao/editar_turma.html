@@ -308,7 +308,7 @@
             <h1>
                 <span>Editar</span>
                 <span class="et-separador-titulo">/</span>
-                <span>{{ turma["ano"] }} {{ turma["nome"] }}</span>
+                <span>{{ nome_completo_turma(turma.ano, turma.nome) }}</span>
             </h1>
 
             <p class="et-subtitulo">
@@ -427,7 +427,7 @@
                         type="text"
                         id="nome"
                         name="nome"
-                        value="{{ turma['nome'] }}"
+                        value="{{ identificacao_turma(turma.nome) }}"
                         placeholder='Ex.: A, B, 1ª Série "A"'
                         maxlength="100"
                         required
@@ -473,7 +473,7 @@
             <div class="et-resumo">
                 <span>Pré-visualização</span>
                 <strong id="preVisualizacaoTurma">
-                    {{ turma["ano"] }} / {{ turma["nome"] }}
+                    {{ nome_completo_turma(turma.ano, turma.nome) }}
                 </strong>
             </div>
 

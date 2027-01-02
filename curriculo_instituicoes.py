@@ -1,3 +1,4 @@
+from gestao_matriculas import nome_completo_turma
 """Carga horária e vinculação de turmas aos componentes da instituição.
 
 Sem exclusão física de componentes: preserva IDs utilizados em avaliações,
@@ -125,7 +126,7 @@ def criar_turmas_iniciais(cursor, escola_id, ano_letivo, ano_letivo_id, turmas):
         cursor.execute('''INSERT INTO turmas
             (nome, etapa, ano, turno, escola_id, ano_letivo, ano_letivo_id)
             VALUES (?, ?, ?, ?, ?, ?, ?)''',
-            (turma['nome'], turma['etapa'], turma['ano'], turma['turno'],
+            (nome_completo_turma(turma['ano'], turma['nome']), turma['etapa'], turma['ano'], turma['turno'],
              escola_id, str(ano_letivo), ano_letivo_id))
         ids[turma['temp_id']] = cursor.lastrowid
     return ids

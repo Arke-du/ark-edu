@@ -83,7 +83,7 @@ body .ap-container .ap-cabecalho p {color:#EDF3FF!important;-webkit-text-fill-co
         <div class="ap-resumo-scroll"><table class="ap-resumo-table">
             <thead><tr><th>Turma atual</th><th>Destino para {{ destino['ano'] }}</th><th>Estudantes</th><th>Decisão rápida</th><th>Planejamento</th></tr></thead>
             <tbody>{% for item in cards %}<tr data-resumo-turma="{{ item['turma']['id'] }}">
-                <td><strong>{{ item['turma']['ano'] }} {{ item['turma']['nome'] }}</strong><small>{{ item['turma']['turno'] }}</small></td>
+                <td><strong>{{ nome_completo_turma(item['turma'].ano, item['turma'].nome) }}</strong><small>{{ item['turma']['turno'] }}</small></td>
                 <td><strong class="ap-resumo-destino">{{ 'Concluída na instituição' if item['terminal'] else item['serie'] ~ ' · ' ~ item['nome'] }}</strong><small class="ap-resumo-turno">{{ item['turno'] }}</small></td>
                 <td><strong>{{ item['alunos']|length }}</strong><small class="ap-resumo-contagem"></small></td>
                 <td><label class="ap-visually-hidden" for="ap-resumo-acao-{{ item['turma']['id'] }}">Decisão rápida da turma {{ item['turma']['nome'] }}</label>
@@ -158,7 +158,7 @@ body .ap-container .ap-cabecalho p {color:#EDF3FF!important;-webkit-text-fill-co
         <h2>3. Finalizar planejamento</h2>
         <p class="ap-tip">Revise a lista abaixo. Todas as turmas de origem precisam ter a progressão salva, inclusive as que serão concluídas. Os vínculos dos professores ficam para depois.</p>
         <div style="overflow-x:auto"><table class="ap-tabela"><thead><tr><th>Turma</th><th>Destino</th><th>Turno</th><th>Alunos</th><th>Planejamento</th></tr></thead><tbody>
-        {% for item in cards %}<tr><td>{{ item['turma']['ano'] }} {{ item['turma']['nome'] }}</td>
+        {% for item in cards %}<tr><td>{{ nome_completo_turma(item['turma'].ano, item['turma'].nome) }}</td>
             <td>{{ 'Turma concluída' if item['terminal'] else item['serie'] ~ ' — ' ~ item['nome'] }}</td>
             <td>{{ item['turno'] }}</td><td>{{ item['alunos']|length }}</td>
             <td><strong style="color:{{ '#047857' if item['plano'] else '#b45309' }}">{{ 'Salvo' if item['plano'] else 'Pendente' }}</strong></td>

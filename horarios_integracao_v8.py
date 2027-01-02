@@ -28,7 +28,7 @@ def componentes_e_ofertas(con, escola, lista):
             links.setdefault(l['componente_id'], set()).add(l['turma_id'])
     pares = []
     for c in cs:
-        c_link = links.get(c['id'])
+        c_link = (links.get(c['id']) or set()) & {t['id'] for t in turmas_ativas(con, escola)}
         for t in lista:
             if str(c['etapa_ensino'] or '').strip().casefold() != str(t['etapa'] or '').strip().casefold():
                 continue
@@ -40,14 +40,18 @@ def componentes_e_ofertas(con, escola, lista):
 
 
 def preencher_matriz_institucional(con, escola, lista):
-    """Importa SOMENTE as cargas ausentes. Não sobrescreve ajustes da matriz."""
+    """Sincroniza cargas institucionais sem apagar aulas distribuídas."""
     componentes, pares = componentes_e_ofertas(con, escola, lista)
-    dados = [(escola, tid, c['id'], int(c['carga_horaria_semanal'])) for c, tid in pares
-             if c['carga_horaria_semanal'] is not None and int(c['carga_horaria_semanal']) > 0]
-    antes = con.total_changes
-    con.executemany('''INSERT OR IGNORE INTO horario_matriz(escola_id,turma_id,componente_id,aulas_semanais)
-                       VALUES (?,?,?,?)''', dados)
-    return con.total_changes - antes
+    avisos = 0
+    for c, tid in pares:
+        carga = max(0, int(c['carga_horaria_semanal'] or 0))
+        usadas = con.execute('SELECT COUNT(*) n FROM horario_grade WHERE escola_id=? AND turma_id=? AND componente_id=?', (escola,tid,c['id'])).fetchone()['n']
+        if usadas > carga:
+            avisos += 1
+        con.execute('''INSERT INTO horario_matriz(escola_id,turma_id,componente_id,aulas_semanais)
+            VALUES (?,?,?,?) ON CONFLICT(escola_id,turma_id,componente_id)
+            DO UPDATE SET aulas_semanais=excluded.aulas_semanais''', (escola,tid,c['id'],carga))
+    return avisos
 
 
 def consultar_curriculo(con, escola):
@@ -63,8 +67,7 @@ def consultar_curriculo(con, escola):
                 matrizes[(r['turma_id'],r['componente_id'])] = r['aulas_semanais']
     por_componente = {}
     for c, tid in pares:
-        semanal = matrizes.get((tid, c['id']))
-        if semanal is None: semanal = int(c['carga_horaria_semanal'] or 0)
+        semanal = int(c['carga_horaria_semanal'] or 0)
         turma = next(t for t in ts if t['id'] == tid)
         dados = {'id':tid, 'nome':turma['nome'], 'turno': turma['turno'], 'semanal':semanal}
         por_componente.setdefault(c['id'], []).append(dados)

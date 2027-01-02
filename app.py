@@ -3,7 +3,7 @@ import csv
 import json
 import os
 import sqlite3
-from gestao_matriculas import renovar_matriculas, transferir_aluno, identificacao_turma, corrigir_identificacoes_ativas
+from gestao_matriculas import renovar_matriculas, transferir_aluno, identificacao_turma, corrigir_identificacoes_ativas, nome_completo_turma
 from ano_letivo_fluxo import (preparar_schema, sincronizar_datas, alunos_origem,
     sugerir_destino, TURNOS, DECISOES, escola_termina_5_ano)
 import secrets
@@ -3709,7 +3709,7 @@ def cadastrar_turma():
 
     etapa = request.form.get("etapa", "").strip()
     ano_serie = request.form.get("ano", "").strip()
-    identificacao = identificacao_turma(request.form.get("nome", ""))
+    identificacao = nome_completo_turma(ano_serie, request.form.get("nome", ""))
     turno = request.form.get("turno", "").strip()
 
     cargo = session.get("usuario_cargo", "").strip()
@@ -4842,7 +4842,7 @@ def editar_turma(turma_id):
 
             etapa = request.form.get("etapa", "").strip()
             ano = request.form.get("ano", "").strip()
-            nome = identificacao_turma(request.form.get("nome", ""))
+            nome = nome_completo_turma(ano, request.form.get("nome", ""))
             turno = request.form.get("turno", "").strip()
 
             if not etapa or not ano or not nome or not turno:
@@ -19538,6 +19538,8 @@ def aplicar_cabecalhos_seguranca(resposta):
     return resposta
 
 
+app.jinja_env.globals.update(nome_completo_turma=nome_completo_turma, identificacao_turma=identificacao_turma)
+
 criar_tabelas()
 with conectar_banco() as _ano_banco:
     preparar_schema(_ano_banco.cursor())
@@ -20563,11 +20565,24 @@ def professor_vinculos(professor_id):
             )
             return redirect("/usuarios")
 
+        if cargo_logado == "Administrador Geral":
+            ano_visualizado = session.get("ano_letivo_visualizado") or datetime.now().year
+            ano_vinculos = cursor.execute("SELECT id, ano, encerrado FROM anos_letivos WHERE escola_id=? AND ano=? LIMIT 1", (escola_professor_id, ano_visualizado)).fetchone()
+        else:
+            ano_vinculos = obter_ano_letivo_selecionado(escola_professor_id)
+        if not ano_vinculos:
+            flash("Não existe ano letivo selecionado para esta instituição.", "erro")
+            return redirect("/usuarios")
+        ano_id = ano_vinculos["id"]
+
         # =================================================
         # SALVA VÍNCULOS EM LOTE
         # =================================================
 
         if request.method == "POST":
+            if ano_vinculos["encerrado"] or request.form.get("ano_letivo_id") != str(ano_id):
+                flash("Ano encerrado ou seleção alterada. Reabra a tela de vínculos.", "erro")
+                return redirect(f"/professor/{professor_id}/vinculos")
             selecionados = request.form.getlist("vinculos")
             pares = set()
             for valor in selecionados:
@@ -20586,14 +20601,14 @@ def professor_vinculos(professor_id):
                     ON cc.escola_id = t.escola_id
                    AND cc.ativo = 1
                    AND LOWER(TRIM(cc.etapa_ensino)) = LOWER(TRIM(t.etapa))
-                WHERE t.escola_id = ?
-            """, (escola_professor_id,))
+                WHERE t.escola_id = ? AND t.ano_letivo_id = ?
+            """, (escola_professor_id, ano_id))
             validos = {(int(r["turma_id"]), int(r["componente_id"])) for r in cursor.fetchall()}
             pares = pares.intersection(validos)
 
             # Sincroniza apenas os vínculos deste professor. Não altera turmas,
             # componentes, usuários ou qualquer outro cadastro.
-            cursor.execute("SELECT turma_id, componente_id FROM professor_vinculos WHERE professor_id = ?", (professor_id,))
+            cursor.execute("SELECT pv.turma_id, pv.componente_id FROM professor_vinculos pv JOIN turmas t ON t.id=pv.turma_id WHERE pv.professor_id = ? AND t.escola_id=? AND t.ano_letivo_id=?", (professor_id, escola_professor_id, ano_id))
             atuais = {(int(r["turma_id"]), int(r["componente_id"])) for r in cursor.fetchall()}
 
             adicionar = pares - atuais
@@ -20631,17 +20646,17 @@ def professor_vinculos(professor_id):
                 nome,
                 turno
             FROM turmas
-            WHERE escola_id = ?
+            WHERE escola_id = ? AND ano_letivo_id = ?
             ORDER BY
                 etapa COLLATE NOCASE ASC,
                 CAST(ano AS INTEGER) ASC,
                 nome COLLATE NOCASE ASC,
                 turno COLLATE NOCASE ASC
         """, (
-            escola_professor_id,
+            escola_professor_id, ano_id,
         ))
 
-        turmas = cursor.fetchall()
+        turmas = [dict(r, nome=nome_completo_turma(r["ano"], r["nome"])) for r in cursor.fetchall()]
 
         # =================================================
         # COMPONENTES DISPONÍVEIS POR ETAPA
@@ -20680,7 +20695,7 @@ def professor_vinculos(professor_id):
                 ON componentes_curriculares.id =
                    professor_vinculos.componente_id
 
-            WHERE professor_vinculos.professor_id = ?
+            WHERE professor_vinculos.professor_id = ? AND turmas.escola_id=? AND turmas.ano_letivo_id=?
 
             ORDER BY
                 turmas.etapa COLLATE NOCASE ASC,
@@ -20688,7 +20703,7 @@ def professor_vinculos(professor_id):
                 turmas.nome COLLATE NOCASE ASC,
                 componentes_curriculares.nome COLLATE NOCASE ASC
         """, (
-            professor_id,
+            professor_id, escola_professor_id, ano_id,
         ))
 
         vinculos = cursor.fetchall()
@@ -20698,7 +20713,7 @@ def professor_vinculos(professor_id):
             professor=professor,
             turmas=turmas,
             componentes=componentes,
-            vinculos=vinculos
+            vinculos=vinculos, ano_vinculos=ano_vinculos
         )
 
     except sqlite3.Error as erro:
@@ -20761,9 +20776,11 @@ def excluir_professor_vinculo(
         cursor.execute("""
             SELECT
                 professor_vinculos.id,
-                usuarios.escola_id
+                usuarios.escola_id, turmas.ano_letivo_id, anos_letivos.encerrado, anos_letivos.ano
 
             FROM professor_vinculos
+            JOIN turmas ON turmas.id=professor_vinculos.turma_id
+            JOIN anos_letivos ON anos_letivos.id=turmas.ano_letivo_id
 
             INNER JOIN usuarios
                 ON usuarios.id =
@@ -20799,6 +20816,11 @@ def excluir_professor_vinculo(
             )
             return redirect("/usuarios")
 
+        selecionado = (session.get("ano_letivo_visualizado") or datetime.now().year) if cargo_logado == "Administrador Geral" else None
+        ano_escola = obter_ano_letivo_selecionado(vinculo["escola_id"]) if selecionado is None else None
+        if vinculo["encerrado"] or (selecionado is not None and str(selecionado) != str(vinculo["ano"])) or (selecionado is None and (not ano_escola or ano_escola["id"] != vinculo["ano_letivo_id"])):
+            flash("Vínculo fora do ano letivo editável.", "erro")
+            return redirect(f"/professor/{professor_id}/vinculos")
         cursor.execute("""
             DELETE FROM professor_vinculos
             WHERE id = ?

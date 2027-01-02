@@ -1005,7 +1005,7 @@ body.modal-aberto {
                         data-instituicao="{{ turma['nome_instituicao'] or '' }}"
                         data-ano-letivo="{{ turma['ano_letivo_atual'] or turma['ano_letivo'] or '' }}"
                         data-etapa="{{ turma['etapa'] or '' }}"
-                        data-turma="{{ turma['ano'] or '' }} {{ turma['nome'] or '' }}"
+                        data-turma="{{ nome_completo_turma(turma.ano, turma.nome) }}"
                         data-ano="{{ turma['ano'] or '' }}"
                         data-turno="{{ turma['turno'] or '' }}"
                     >
@@ -1030,7 +1030,7 @@ body.modal-aberto {
 
                         <td>
                             <strong>
-                                {{ turma["ano"] }} "{{ turma["nome"] }}"
+                                {{ nome_completo_turma(turma.ano, turma.nome) }}
                             </strong>
                             {% if turma['situacao'] == 'Concluída' %}
                                 <span style="display:inline-flex;margin:6px 0 0;padding:4px 9px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800">Turma concluída</span>
@@ -1060,7 +1060,7 @@ body.modal-aberto {
                                 <a
                                     href="{{ url_for('visualizar_turma', turma_id=turma['id']) }}"
                                     class="btn-ver-turma"
-                                    aria-label="Ver turma {{ turma['ano'] }} {{ turma['nome'] }}"
+                                    aria-label="Ver turma {{ nome_completo_turma(turma.ano, turma.nome) }}"
                                 >
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"></path>
@@ -1075,14 +1075,14 @@ body.modal-aberto {
                                         action="{{ url_for('excluir_turma', turma_id=turma['id']) }}"
                                         method="POST"
                                         class="form-excluir-turma"
-                                        data-nome-turma="{{ turma['ano'] }} {{ turma['nome'] }}"
+                                        data-nome-turma="{{ nome_completo_turma(turma.ano, turma.nome) }}"
                                         data-etapa-turma="{{ turma['etapa'] or 'Etapa não informada' }}"
                                         data-turno-turma="{{ turma['turno'] or 'Turno não informado' }}"
                                     >
                                         <button
                                             type="submit"
                                             class="btn-excluir-turma"
-                                            aria-label="Excluir turma {{ turma['ano'] }} {{ turma['nome'] }}"
+                                            aria-label="Excluir turma {{ nome_completo_turma(turma.ano, turma.nome) }}"
                                         >
                                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                                 <path d="M3 6h18"></path>

@@ -1,5 +1,6 @@
 """Módulo Horários v1 refeito sem dependências do módulo anterior."""
 import sqlite3
+from gestao_matriculas import nome_completo_turma
 import secrets
 import random
 import json
@@ -83,7 +84,7 @@ def turmas(con, escola, cargo):
 
 
 def nome_turma(t):
-    return t['nome']
+    return nome_completo_turma(t['ano'], t['nome'])
 
 
 def _montar_periodos_turno(inicio, aulas, duracao, apos, intervalo):
@@ -370,8 +371,9 @@ def editor():
         turnos_visiveis = turnos_disponiveis if turno == 'todos' else [turno]
         lista = turmas(con, escola, cargo)
         if editable(cargo):
-            preencher_matriz_institucional(con, escola, lista)
+            avisos = preencher_matriz_institucional(con, escola, lista)
             con.commit()
+            if avisos: flash(f"{avisos} carga(s) abaixo das aulas já distribuídas. Confira a matriz institucional.", "erro")
         grade = con.execute('''SELECT * FROM horario_periodos WHERE escola_id=? ORDER BY dia,turno,ordem''', (escola,)).fetchall()
         grade = [p for p in grade if p['turno'] in turnos_visiveis]
         ts = [dict(t, rotulo=nome_turma(t)) for t in lista if t['turno'] in turnos_visiveis]
@@ -650,8 +652,6 @@ def gerar_assistido():
             WHERE escola_id=? AND (?='todos' OR turno=?) AND tipo='aula' ORDER BY dia,ordem''', (escola, turno, turno))]
         if not periodos or not lista:
             return jsonify(erro='Configure os períodos e cadastre as turmas deste turno antes de gerar.'), 400
-        for turma in lista:
-            con.execute("DELETE FROM horario_grade WHERE escola_id=? AND turma_id=? AND bloqueada=0", (escola,turma["id"]))
         random.shuffle(lista)
         adicionadas = 0
         pendentes = 0

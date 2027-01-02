@@ -710,7 +710,7 @@
                     <strong id="contador-selecionados">0 alunos selecionados</strong>
                     <select name="turma_destino_id" id="turma-destino-lote">
                         <option value="">Mover para outra turma...</option>
-                        {% for turma in turmas %}<option value="{{ turma['id'] }}">{{ turma['ano'] or '' }} {{ turma['nome'] }}{% if turma['turno'] %} — {{ turma['turno'] }}{% endif %}</option>{% endfor %}
+                        {% for turma in turmas %}<option value="{{ turma['id'] }}">{{ nome_completo_turma(turma.ano, turma.nome) }}{% if turma['turno'] %} — {{ turma['turno'] }}{% endif %}</option>{% endfor %}
                     </select>
                     <button class="btn-lote-mover" type="submit" name="acao" value="mover">Mover selecionados</button>
                     {% if not consultando_ano_antigo %}<button class="btn-lote-excluir" type="submit" name="acao" value="excluir" onclick="return confirm('Excluir permanentemente os alunos selecionados? Esta ação não poderá ser desfeita.')">Excluir selecionados</button>{% endif %}

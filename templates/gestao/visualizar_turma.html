@@ -1,7 +1,7 @@
 {% extends "layout/base.html" %}
 
 {% block titulo %}
-{{ turma["ano"] }} {{ turma["nome"] }} | Plataforma Educacional
+{{ nome_completo_turma(turma.ano, turma.nome) }} | Plataforma Educacional
 {% endblock %}
 
 {% block conteudo %}
@@ -1674,7 +1674,7 @@ body.vt-modal-aberto {
                 <div class="vt-dado">
                     <span>Turma selecionada</span>
                     <strong>
-                        {{ turma["ano"] }} / {{ turma["nome"] }} — {{ turma["turno"] }}
+                        {{ nome_completo_turma(turma.ano, turma.nome) }} — {{ turma["turno"] }}
                     </strong>
                 </div>
 
@@ -1862,13 +1862,13 @@ body.vt-modal-aberto {
             </div>
             <div class="vt-modal-corpo">
                 <div class="vt-dado"><span>Aluno selecionado</span><strong id="vt-transferir-nome">—</strong></div>
-                <div class="vt-dado"><span>Turma de origem</span><strong>{{ turma['ano'] }} {{ turma['nome'] }} — {{ turma['turno'] }}</strong></div>
+                <div class="vt-dado"><span>Turma de origem</span><strong>{{ nome_completo_turma(turma.ano, turma.nome) }} — {{ turma['turno'] }}</strong></div>
                 <div class="vt-campo" style="margin-top:15px">
                   <label for="vt-transferir-destino">Turma de destino no mesmo ano letivo</label>
                   <select name="turma_destino_id" id="vt-transferir-destino" required>
                     <option value="">Selecione a turma</option>
                     {% for destino in turmas_destino %}
-                    <option value="{{ destino['id'] }}">{{ destino['ano'] }} {{ destino['nome'] }} — {{ destino['turno'] }}</option>
+                    <option value="{{ destino['id'] }}">{{ nome_completo_turma(destino.ano, destino.nome) }} — {{ destino['turno'] }}</option>
                     {% endfor %}
                   </select>
                 </div>

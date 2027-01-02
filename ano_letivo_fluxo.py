@@ -4,7 +4,7 @@ Não copia professores nem destrói históricos. Chame aplicar_agenda em uma
 transação SQLite; cada escola/ano tem IDs distintos e únicos.
 """
 import re
-from gestao_matriculas import destino_progressao, identificacao_turma
+from gestao_matriculas import destino_progressao, identificacao_turma, nome_completo_turma
 
 DECISOES = {'promover', 'repetir', 'concluir', 'nao_matricular'}
 TURNOS = ('Matutino', 'Vespertino', 'Noturno', 'Integral')
@@ -99,14 +99,14 @@ def aplicar_progressao(cursor, destino):
                 existente = cursor.execute('''SELECT id FROM turmas WHERE escola_id=? AND ano_letivo_id=?
                    AND LOWER(TRIM(nome))=LOWER(TRIM(?)) AND LOWER(TRIM(ano))=LOWER(TRIM(?))
                    AND LOWER(TRIM(turno))=LOWER(TRIM(?)) LIMIT 1''',
-                   (destino['escola_id'], destino['id'], identificacao_turma(plano['nome_destino']),
+                   (destino['escola_id'], destino['id'], nome_completo_turma(serie, plano['nome_destino']),
                     serie, plano['turno_destino'])).fetchone()
                 if existente:
                     destinos_criados[chave] = existente['id']
                 else:
                     cursor.execute('''INSERT INTO turmas (nome, etapa, ano, turno, escola_id, ano_letivo, ano_letivo_id)
                            VALUES (?, ?, ?, ?, ?, ?, ?)''',
-                           (identificacao_turma(plano['nome_destino']), etapa, serie,
+                           (nome_completo_turma(serie, plano['nome_destino']), etapa, serie,
                             plano['turno_destino'], destino['escola_id'], destino['ano'], destino['id']))
                     destinos_criados[chave] = cursor.lastrowid
                     resumo['turmas'] += 1

@@ -46,7 +46,7 @@ body{background:#F4F6FB!important}
     </div>
     <div class="ark-t-toolbar-divider"></div>
     <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.index', escola_id=escola, configurar=1) }}" title="Configurar ou excluir turnos"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg> <span>Turnos</span></a>
-    <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" title="Consultar ou editar cargas semanais"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h8"/></svg> <span>Matriz curricular</span></a>
+    <a class="ark-t-tool-btn" href="{{ url_for('horarios_novo.matriz', escola_id=escola) }}" title="Consultar cargas semanais na instituição"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h8"/></svg> <span>Matriz curricular</span></a>
     {% if editavel %}<button class="ark-t-tool-btn" id="abrirDisponibilidade" type="button"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg> Disponibilidade dos professores</button><button class="ark-t-tool-btn ark-t-auto" id="autoGerar" type="button" title="Preencher aulas livres respeitando os conflitos conhecidos"><svg class="ark-v14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg> <span>Distribuição assistida</span></button>{% endif %}
   </section>
 
