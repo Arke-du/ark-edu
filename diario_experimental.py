@@ -170,18 +170,11 @@ def _turmas_autorizadas(c, e, a, pessoa):
 def _componentes_autorizados(c, e, t, pessoa):
     if not t:
         return []
-    sql = '''SELECT DISTINCT cc.id,cc.nome FROM componentes_curriculares cc
-        WHERE cc.escola_id=? AND cc.ativo=1 AND (
-          EXISTS (SELECT 1 FROM professor_vinculos pv WHERE pv.componente_id=cc.id AND pv.turma_id=?)
-          OR EXISTS (SELECT 1 FROM professor_componentes pc WHERE pc.componente_id=cc.id AND pc.turma_id=? AND pc.escola_id=?)'''
-    args = [e, t, t, e]
-    if _tabela(c, 'horario_matriz'):
-        sql += ' OR EXISTS (SELECT 1 FROM horario_matriz hm WHERE hm.componente_id=cc.id AND hm.turma_id=? AND hm.escola_id=? AND hm.aulas_semanais>0)'
-        args += [t, e]
-    sql += ')'
+    sql = "SELECT DISTINCT cc.id,cc.nome FROM componentes_curriculares cc WHERE cc.escola_id=? AND cc.ativo=1"
+    args = [e]
     if pessoa['cargo'] in PROFESSORES:
-        sql += ''' AND (EXISTS (SELECT 1 FROM professor_vinculos pv WHERE pv.componente_id=cc.id AND pv.turma_id=? AND pv.professor_id=?)
-                    OR EXISTS (SELECT 1 FROM professor_componentes pc WHERE pc.componente_id=cc.id AND pc.turma_id=? AND pc.professor_id=? AND pc.escola_id=?))'''
+        sql += """ AND (EXISTS (SELECT 1 FROM professor_vinculos pv WHERE pv.componente_id=cc.id AND pv.turma_id=? AND pv.professor_id=?)
+                    OR EXISTS (SELECT 1 FROM professor_componentes pc WHERE pc.componente_id=cc.id AND pc.turma_id=? AND pc.professor_id=? AND pc.escola_id=?))"""
         args += [t, pessoa['id'], t, pessoa['id'], e]
     return c.execute(sql + ' ORDER BY cc.nome', args).fetchall()
 
@@ -818,6 +811,21 @@ def index():
             with closing(beta()) as b, b:
                 b.execute('DELETE FROM registros WHERE escola=?',(e,))
                 b.execute('DELETE FROM avaliacao_notas WHERE escola=?',(e,))
+        elif acao == 'excluir_aula_manual' and tipo in ('conteudo','frequencia'):
+            chave_excluir = request.form.get('aula_excluir','')
+            aula = next((item for item in aulas_periodo if item['chave']==chave_excluir and item.get('manual')), None)
+            if not aula or modo_frequencia == 'consolidada': abort(404)
+            if pessoa['cargo'] in PROFESSORES and aula['professor_id'] != pessoa['id']: abort(403)
+            with closing(beta()) as b, b:
+                for registro_tipo in ('frequencia','conteudo'):
+                    _intervalo_lancamento(b,e,a,chave_excluir,registro_tipo,config,periodos)
+                b.execute('BEGIN IMMEDIATE')
+                resultado = b.execute('DELETE FROM aulas_manuais WHERE id=? AND escola=? AND ano=? AND turma=? AND componente=? AND data=?',
+                    (-aula['periodo_id'],e,a,t,d,aula['data']))
+                if resultado.rowcount != 1: abort(404)
+                b.execute("DELETE FROM registros WHERE escola=? AND ano=? AND turma=? AND componente=? AND chave=? AND tipo IN ('frequencia','conteudo')",(e,a,t,d,chave_excluir))
+            return redirect(url_for('diario_beta.index',escola=e,turma=t,componente=d,tipo=tipo,bimestre=bimestre,
+                mes=aula['data'][:7] if tipo=='conteudo' else None,semana=aula['data'] if tipo=='frequencia' else None,salvo=1))
         elif acao == 'adicionar_aula' and tipo in ('conteudo','frequencia'):
             data_aula = _validar_data(request.form.get('data_manual',''))
             if data_aula.year != ano_numero or not _dentro_bimestre(data_aula, periodos, bimestre):
@@ -825,23 +833,18 @@ def index():
             if calendario['excecoes'].get(data_aula.isoformat(),{}).get('tipo') == 'sem_aula':
                 abort(400, 'A data está bloqueada como dia sem aula. Ajuste o calendário antes.')
             try:
-                ordem = int(request.form.get('ordem_manual','1'))
-                if ordem not in range(1,13): raise ValueError
-                professor_id = int(request.form.get('professor_manual') or pessoa['id'])
-            except (ValueError,TypeError): abort(400, 'Professor ou período inválido.')
+                professor_id = int(request.form.get('professor_manual') or (pessoa['id'] if pessoa['cargo'] in PROFESSORES else 0))
+            except (ValueError,TypeError): abort(400, 'Professor inválido.')
             docentes_ids = {int(prof['id']) for prof in ctx['docentes']}
             if pessoa['cargo'] in PROFESSORES:
                 if professor_id != pessoa['id']: abort(403)
-            elif professor_id not in docentes_ids:
+            elif professor_id not in docentes_ids and not (professor_id == 0 and not docentes_ids and pessoa['cargo'] in GESTORES):
                 abort(403, 'Escolha um professor vinculado à disciplina e à turma.')
-            inicio_manual = request.form.get('inicio_manual','').strip()
-            fim_manual = request.form.get('fim_manual','').strip()
-            if any(v and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',v) for v in (inicio_manual,fim_manual)):
-                abort(400, 'Horário inválido.')
-            if inicio_manual and fim_manual and inicio_manual >= fim_manual:
-                abort(400, 'O horário final deve ser posterior ao inicial.')
+            inicio_manual = fim_manual = ''
             with closing(beta()) as b, b:
                 _intervalo_lancamento(b,e,a,data_aula.isoformat()+'@0',tipo,config,periodos)
+                b.execute('BEGIN IMMEDIATE')
+                ordem = b.execute('SELECT COALESCE(MAX(ordem),0)+1 FROM aulas_manuais WHERE escola=? AND ano=? AND turma=? AND componente=? AND data=? AND professor_id=?', (e,a,t,d,data_aula.isoformat(),professor_id)).fetchone()[0]
                 try:
                     b.execute('''INSERT INTO aulas_manuais(escola,ano,turma,componente,data,ordem,inicio,fim,professor_id)
                         VALUES (?,?,?,?,?,?,?,?,?)''',

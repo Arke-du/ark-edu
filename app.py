@@ -3,7 +3,7 @@ import csv
 import json
 import os
 import sqlite3
-from gestao_matriculas import renovar_matriculas, transferir_aluno
+from gestao_matriculas import renovar_matriculas, transferir_aluno, identificacao_turma, corrigir_identificacoes_ativas
 from ano_letivo_fluxo import (preparar_schema, sincronizar_datas, alunos_origem,
     sugerir_destino, TURNOS, DECISOES, escola_termina_5_ano)
 import secrets
@@ -3709,7 +3709,7 @@ def cadastrar_turma():
 
     etapa = request.form.get("etapa", "").strip()
     ano_serie = request.form.get("ano", "").strip()
-    identificacao = request.form.get("nome", "").strip()
+    identificacao = identificacao_turma(request.form.get("nome", ""))
     turno = request.form.get("turno", "").strip()
 
     cargo = session.get("usuario_cargo", "").strip()
@@ -4842,7 +4842,7 @@ def editar_turma(turma_id):
 
             etapa = request.form.get("etapa", "").strip()
             ano = request.form.get("ano", "").strip()
-            nome = request.form.get("nome", "").strip()
+            nome = identificacao_turma(request.form.get("nome", ""))
             turno = request.form.get("turno", "").strip()
 
             if not etapa or not ano or not nome or not turno:
@@ -4864,6 +4864,7 @@ def editar_turma(turma_id):
                   AND LOWER(TRIM(ano)) = LOWER(TRIM(?))
                   AND LOWER(TRIM(turno)) = LOWER(TRIM(?))
                   AND escola_id = ?
+                  AND ano_letivo_id IS ?
                   AND id != ?
                 LIMIT 1
             """, (
@@ -4872,6 +4873,7 @@ def editar_turma(turma_id):
                 ano,
                 turno,
                 turma["escola_id"],
+                turma["ano_letivo_id"],
                 turma_id
             ))
 
@@ -19539,6 +19541,7 @@ def aplicar_cabecalhos_seguranca(resposta):
 criar_tabelas()
 with conectar_banco() as _ano_banco:
     preparar_schema(_ano_banco.cursor())
+    corrigir_identificacoes_ativas(_ano_banco.cursor())
 
 # Migração defensiva para bancos persistentes criados por versões antigas.
 # IMPORTANTE: apenas cria estruturas ausentes; nunca apaga tabelas nem dados.
@@ -21513,7 +21516,7 @@ def configurar_progressao_ano(ano_letivo_id):
                                    'decisao':selecao['decisao'] if selecao else default})
                 cards.append({'turma':turma,'plano':plano,'etapa':etapa_sugerida,
                               'serie':serie_sugerida,'turno':plano['turno_destino'] if plano else turma['turno'],
-                              'nome':plano['nome_destino'] if plano else turma['nome'],
+                              'nome':identificacao_turma(plano['nome_destino'] if plano else turma['nome']),
                               'terminal':terminal,'alunos':alunos})
         return render_template('gestao/progressao_ano.html',destino=destino,origem=origem,
                                escola=escola,cards=cards,turnos=TURNOS,

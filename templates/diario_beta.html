@@ -2,6 +2,20 @@
 {% block titulo %}Diário de Classe | Plataforma Educacional{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/diario-v53.css') }}">{% endblock %}
 {% block conteudo %}
+{% macro excluir_manual(aula) %}
+{% if aula.manual and not frequencia_bloqueada.get(aula.chave) and not conteudo_bloqueado.get(aula.chave) %}
+<button type="submit" form="dc-delete-{{ -aula.periodo_id }}" title="Excluir aula manual" aria-label="Excluir aula manual" style="color:#b91c1c;background:transparent;border:0;cursor:pointer;padding:5px"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg> </button>
+{% endif %}
+{% endmacro %}
+{% if tipo in ['conteudo','frequencia'] and modo_frequencia != 'consolidada' %}
+{% for aula in aulas_periodo if aula.manual %}
+<form id="dc-delete-{{ -aula.periodo_id }}" method="post" onsubmit="return confirm('Excluir esta aula manual e seus registros de frequência e conteúdo? Esta ação não pode ser desfeita.')">
+<input type="hidden" name="csrf_token" value="{{ session.portal_csrf }}"><input type="hidden" name="acao" value="excluir_aula_manual"><input type="hidden" name="aula_excluir" value="{{ aula.chave }}">
+{% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('bimestre',bimestre_selecionado),('semana',inicio.isoformat())] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+{% if tipo=='conteudo' %}<input type="hidden" name="mes" value="{{ aula.data[:7] }}">{% endif %}
+</form>
+{% endfor %}{% endif %}
+
 {% macro icone(nome) -%}<svg class="dc-icon" aria-hidden="true"><use href="#diario-{{ nome }}"></use></svg>{%- endmacro %}
 <section class="dc-root" data-bimestre="{{ bimestre_selecionado }}" data-nota-maxima="{{ config.nota_maxima }}" data-media-aprovacao="{{ config.media_aprovacao }}" data-quantidade-notas="{{ regra.quantidade }}" data-justificada="{{ 'true' if config.permitir_justificada else 'false' }}">
 <input type="hidden" id="dc-autosave-csrf" name="csrf_token" value="{{ session.portal_csrf }}">
@@ -83,7 +97,7 @@
 </section>
 {% endif %}
 
-{% if e and a and t and d and tipo == 'conteudo' %}
+{% if e and a and t and d and (tipo == 'conteudo' or (tipo == 'frequencia' and modo_frequencia != 'consolidada')) %}
 <details class="dc-manual-lesson" id="dc-manual-lesson">
   <summary><span class="dc-manual-icon">{{ icone('calendar') }}</span><span><strong>Adicionar aula manualmente</strong><small>Registre uma aula fora da grade automática, sem alterar o horário oficial.</small></span><span class="dc-manual-open-label">+ Nova aula</span></summary>
   <form method="post" class="dc-manual-fields">
@@ -91,10 +105,7 @@
     <input type="hidden" name="acao" value="adicionar_aula">
     {% for k,v in [('escola',e),('ano',a),('turma',t),('componente',d),('tipo',tipo),('bimestre',bimestre_selecionado)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <label>Data da aula<input type="date" name="data_manual" required {% if periodo_escolhido.inicio %}min="{{ periodo_escolhido.inicio }}"{% endif %} {% if periodo_escolhido.fim %}max="{{ periodo_escolhido.fim }}"{% endif %} value="{{ aulas_periodo[0].data if aulas_periodo else periodo_escolhido.inicio }}"></label>
-    <label>Nº da aula / período<select name="ordem_manual">{% for n in range(1,13) %}<option value="{{ n }}">{{ n }}º período</option>{% endfor %}</select></label>
-    <label>Início (opcional)<input type="time" name="inicio_manual"></label>
-    <label>Fim (opcional)<input type="time" name="fim_manual"></label>
-    {% if pessoa.cargo not in ['Professor','Professor Autônomo'] %}<label>Professor responsável<select name="professor_manual" required><option value="">Selecione</option>{% for prof in docentes %}<option value="{{ prof.id }}">{{ prof.nome }}</option>{% endfor %}</select></label>{% else %}<input type="hidden" name="professor_manual" value="{{ pessoa.id }}">{% endif %}
+    {% if pessoa.cargo not in ['Professor','Professor Autônomo'] %}<label>Professor responsável<select name="professor_manual" required><option value="{{ '' if docentes else '0' }}">{{ 'Selecione' if docentes else 'Sem professor vinculado' }}</option>{% for prof in docentes %}<option value="{{ prof.id }}">{{ prof.nome }}</option>{% endfor %}</select></label>{% else %}<input type="hidden" name="professor_manual" value="{{ pessoa.id }}">{% endif %}
     <button type="submit" class="dc-btn dc-btn-primary">{{ icone('check') }} Adicionar aula</button>
   </form>
   <p class="dc-help">A data precisa estar no bimestre e não pode estar bloqueada como “sem aula”. O lançamento ficará disponível para frequência e conteúdo.</p>
@@ -160,7 +171,7 @@
     <thead><tr><th class="dc-a-num">Nº</th><th class="dc-a-student">Estudante</th>
     {% for aula in aulas_periodo %}
      <th class="dc-a-day {% if frequencia_bloqueada.get(aula.chave) %}dc-a-locked{% endif %}" title="{{ aula.dia_texto }} {{ aula.data[8:10] }}/{{ aula.data[5:7] }} – {{ aula.inicio }} às {{ aula.fim }}">
-      <span>{{ ('SEG','TER','QUA','QUI','SEX','SÁB','DOM')[aula.dia_real-1] }}</span><strong>{{ aula.data[8:10] }}/{{ aula.data[5:7] }}</strong><small>{{ aula.ordem }}º período{% if aula.reposicao %} · reposição{% endif %}</small>
+      <span>{{ ('SEG','TER','QUA','QUI','SEX','SÁB','DOM')[aula.dia_real-1] }}</span><strong>{{ aula.data[8:10] }}/{{ aula.data[5:7] }}</strong><small>{{ aula.ordem }}º período{% if aula.reposicao %} · reposição{% endif %}</small>{{ excluir_manual(aula) }}
      </th>
     {% else %}<th class="dc-empty-col">Sem aulas programadas</th>{% endfor %}</tr></thead>
     <tbody>{% for aluno in alunos %}<tr data-student="{{ aluno.nome|lower }}"><td class="dc-a-num">{{ '%02d'|format(loop.index) }}</td><td class="dc-a-student" title="{{ aluno.nome }}">{{ aluno.nome }}</td>
@@ -194,7 +205,7 @@
   <div class="dc-content-lines" id="dc-content-lines">
   {% for aula in aulas_periodo %}
     <div class="dc-content-line" data-pending="{{ 'false' if aula.conteudo else 'true' }}" data-lesson="{{ aula.chave }}">
-      <div class="dc-content-date"><strong>{{ aula.data[8:10] }}/{{ aula.data[5:7] }}/{{ aula.data[:4] }}</strong><small>{{ aula.dia_texto }} · {{ aula.ordem }}º período</small><small>{{ aula.inicio }}–{{ aula.fim }}{% if aula.reposicao %} · Reposição{% endif %}</small></div>
+      <div class="dc-content-date"><strong>{{ aula.data[8:10] }}/{{ aula.data[5:7] }}/{{ aula.data[:4] }}</strong><small>{{ aula.dia_texto }} · {{ aula.ordem }}º período</small><small>{{ aula.inicio }}–{{ aula.fim }}{% if aula.reposicao %} · Reposição{% endif %}</small>{{ excluir_manual(aula) }}</div>
       <label class="dc-content-entry"><span class="sr-only">Conteúdo da aula de {{ aula.data }}</span><textarea rows="2" maxlength="20000" class="dc-content-autosave" data-lesson="{{ aula.chave }}" placeholder="Digite o conteúdo e as atividades desta aula..." {% if conteudo_bloqueado.get(aula.chave) %}readonly title="Prazo de lançamento encerrado"{% endif %}>{{ aula.texto }}</textarea></label>
       <div class="dc-content-line-status" aria-live="polite">{{ 'Prazo encerrado' if conteudo_bloqueado.get(aula.chave) else 'Registrado' if aula.conteudo else 'Pendente' }}</div>
     </div>
@@ -237,6 +248,6 @@
 {% endif %}
 {% else %}<div class="dc-editor dc-empty dc-start-state">{{ icone('school') }}<h2>{{ 'Selecione a escola para começar' if not e else 'Escolha o ano letivo' if not a else 'Selecione a turma' if not t else 'Selecione a disciplina' }}</h2><p>Os registros aparecerão após escolher escola, ano, turma e disciplina. Cada área começa sem seleção.</p></div>{% endif %}
 </section>
-<script src="{{ url_for('static', filename='js/diario-v39-config.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/diario-v39-config.js') }}?v=20270102" defer></script>
 <script src="{{ url_for('static', filename='js/diario-v53.js') }}" defer></script>
 {% endblock %}

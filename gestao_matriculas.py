@@ -11,6 +11,34 @@ ETAPA_FINAIS = 'Ensino Fundamental - Anos Finais'
 ETAPA_MEDIO = 'Ensino Médio'
 
 
+def identificacao_turma(nome):
+    """A série é armazenada separadamente; conserva a identificação da turma."""
+    texto = (nome or '').strip()
+    while True:
+        novo = re.sub(r'^\d+\s*[º°ªoa]?\s*(?:ano|série|serie)\b\s*[-/–:]?\s*', '', texto, flags=re.I).strip()
+        if not novo or novo == texto:
+            return texto
+        texto = novo
+
+
+def corrigir_identificacoes_ativas(cursor):
+    """Corrige somente turmas de anos ativos, sem modificar IDs ou históricos."""
+    linhas = cursor.execute('''SELECT t.id,t.nome,t.etapa,t.ano,t.turno,t.escola_id,t.ano_letivo_id
+        FROM turmas t JOIN anos_letivos a ON a.id=t.ano_letivo_id
+        WHERE a.ativo=1 AND a.encerrado=0''').fetchall()
+    def chave(r):
+        return (r[5],r[6],*(str(v or '').strip().casefold() for v in (r[2],r[3],r[4],identificacao_turma(r[1]))))
+    from collections import Counter
+    contagem = Counter(chave(r) for r in linhas)
+    for r in linhas:
+        nome = identificacao_turma(r[1])
+        if nome == r[1]: continue
+        if contagem[chave(r)] > 1:
+            print(f'Conflito de identificação: turma {r[0]}; correção ignorada.')
+            continue
+        cursor.execute('UPDATE turmas SET nome=? WHERE id=?',(nome,r[0]))
+
+
 def destino_progressao(etapa, serie, situacao='Cursando'):
     """Retorna (etapa, serie) ou None quando não há progressão determinística."""
     serie = (serie or '').strip()
@@ -74,7 +102,7 @@ def renovar_matriculas(cursor, escola_id, ano_origem_id, ano_destino_id, numero_
                 resultado['ja_matriculados'] += 1
                 continue
             etapa, serie = destino
-            chave = (turma['nome'].strip().casefold(), etapa.casefold(),
+            chave = (identificacao_turma(turma['nome']).casefold(), etapa.casefold(),
                      serie.casefold(), (turma['turno'] or '').strip().casefold())
             if chave not in destinos:
                 cursor.execute('''SELECT id FROM turmas WHERE escola_id=? AND ano_letivo_id=?
@@ -88,7 +116,7 @@ def renovar_matriculas(cursor, escola_id, ano_origem_id, ano_destino_id, numero_
                     cursor.execute('''INSERT INTO turmas
                                       (nome, etapa, ano, turno, escola_id, ano_letivo, ano_letivo_id)
                                       VALUES (?, ?, ?, ?, ?, ?, ?)''',
-                                   (turma['nome'], etapa, serie, turma['turno'],
+                                   (identificacao_turma(turma['nome']), etapa, serie, turma['turno'],
                                     escola_id, numero_ano_destino, ano_destino_id))
                     destinos[chave] = cursor.lastrowid
                     resultado['turmas_criadas'] += 1

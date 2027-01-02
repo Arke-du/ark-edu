@@ -74,7 +74,7 @@ window.ArkDiarioConfigInit = function () {
    const btn=document.createElement('button');btn.type='button';btn.className='dc-cal-cell';btn.textContent=d;
    if(ex)btn.classList.add(ex.tipo==='reposicao'?'dc-cal-reposicao':'dc-cal-sem-aula');
    else if(working.has(isoDow))btn.classList.add('dc-cal-letivo');
-   btn.title=ex?(ex.tipo==='reposicao'?'Reposição':'Sem aula'):'Selecionar esta data';
+   btn.title=ex?(ex.tipo==='reposicao'?'Reposição · dia letivo':'Sem aula'):'Selecionar esta data';
    btn.setAttribute('aria-label',format(iso)+ (ex?', '+btn.title:''));
    btn.addEventListener('click',()=>{dateField.value=iso;dateField.focus();});
    grid.append(btn);
@@ -84,7 +84,7 @@ window.ArkDiarioConfigInit = function () {
  add.addEventListener('click',()=>{
   const iso=dateField.value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||Number(iso.slice(0,4))!==year){alert('Escolha uma data válida do ano letivo.');return;}
-  const end=document.getElementById('dc-date-exception-end').value||iso;
+  const end=typeField.value==='reposicao'?iso:(document.getElementById('dc-date-exception-end').value||iso);
   const firstDate=new Date(iso+'T12:00:00Z'),lastDate=new Date(end+'T12:00:00Z');
   const days=Math.round((lastDate-firstDate)/86400000);
   if(days<0||days>61||Number(end.slice(0,4))!==year){alert('O intervalo precisa estar no ano selecionado e ter até 62 dias.');return;}
@@ -99,7 +99,7 @@ window.ArkDiarioConfigInit = function () {
   if(entries.length>366){alert('O número de datas especiais excede o máximo do ano.');return;}
   render();
  });
- typeField.addEventListener('change',()=>{refLabel.hidden=typeField.value!=='reposicao'});
+ typeField.addEventListener('change',()=>{refLabel.hidden=typeField.value!=='reposicao';const end=document.getElementById('dc-date-exception-end');end.disabled=typeField.value==='reposicao';if(end.disabled)end.value='';});
  document.getElementById('dc-month-prev').addEventListener('click',()=>{month=(month+11)%12;renderCalendar()});
  document.getElementById('dc-month-next').addEventListener('click',()=>{month=(month+1)%12;renderCalendar()});
  form.querySelectorAll('input[name="dias_semana"]').forEach(c=>c.addEventListener('change',renderCalendar));
